@@ -4,7 +4,7 @@ AsOf is an offline balance journal with an Android pilot and an iPhone app in de
 
 ## Where to work
 
-Paths below start at the root of `unabrijed/hardbound`. Follow the relevant project skill for the change.
+Paths below start at the root of `unabrijed/asof`. Follow the relevant project skill for the change.
 
 | Task | Entry points | Skill |
 | --- | --- | --- |

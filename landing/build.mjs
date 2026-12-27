@@ -22,7 +22,7 @@ if (VERCEL_ENV === 'production' && local) throw new Error('Production requires a
 const waitlistOpen = !VERCEL_ENV || Boolean(process.env.SUPABASE_DB_PASSWORD &&
   process.env.SUPABASE_DB_PASSWORD !== '[YOUR-DATABASE-PASSWORD]');
 const name = 'AsOf';
-const repository = 'https://github.com/unabrijed/hardbound';
+const repository = 'https://github.com/unabrijed/asof';
 const title = `${name} — See your last saved bank balance offline`;
 const description = 'Bank app down? AsOf shows the last balance you entered by hand and when you saved it, even offline. ' +
   (waitlistOpen ? 'Join the waitlist for Android and iPhone launch updates.' : 'Keep an encrypted record on your phone.');

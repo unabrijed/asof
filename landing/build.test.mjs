@@ -49,7 +49,7 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
     assert.match(read(file), /AsOf/);
     assert.doesNotMatch(read(file), /Hardbound|brand\/hardbound/);
   }
-  const repository = 'https://github.com/unabrijed/hardbound';
+  const repository = 'https://github.com/unabrijed/asof';
   assert.equal(app.sameAs, repository);
   for (const tag of ['nav', 'footer']) {
     const section = html.split('<' + tag + ' ')[1].split('</' + tag + '>')[0];
