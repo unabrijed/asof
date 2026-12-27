@@ -11,22 +11,26 @@ function origin(value, name) {
   return url.origin;
 }
 
-const { SITE_ORIGIN, DEMO_ORIGIN, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_ENV } = process.env;
+const { SITE_ORIGIN, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_ENV } = process.env;
 const productionHost = VERCEL_PROJECT_PRODUCTION_URL && 'https://' + VERCEL_PROJECT_PRODUCTION_URL;
 const site = origin(SITE_ORIGIN || productionHost || 'http://127.0.0.1:4173', 'SITE_ORIGIN');
-const demo = origin(DEMO_ORIGIN || 'https://daybook-lake-zeta.vercel.app', 'DEMO_ORIGIN');
-if (new URL(site).host === new URL(demo).host) throw new Error('Use separate landing and demo hosts');
-const isLocal = url => ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
-const indexable = !isLocal(site) && (!VERCEL_ENV || VERCEL_ENV === 'production');
-if ((VERCEL_ENV === 'production' && isLocal(site)) || (indexable && isLocal(demo))) {
-  throw new Error('Production requires a public SITE_ORIGIN and DEMO_ORIGIN');
-}
+const local = ['127.0.0.1', 'localhost'].includes(new URL(site).hostname);
+const indexable = !local && (!VERCEL_ENV || VERCEL_ENV === 'production');
+if (VERCEL_ENV === 'production' && local) throw new Error('Production requires a public SITE_ORIGIN');
 
-const name = 'Hardbound';
-const title = 'Hardbound — Offline Balance Journal for Android';
-const description = 'Keep a private record of your bank balance on Android. Hardbound encrypts up to 30 recorded days on your phone so you can check your last entry offline.';
+// A hosted build without a server credential should never invite a failed signup.
+const waitlistOpen = !VERCEL_ENV || Boolean(process.env.SUPABASE_DB_PASSWORD &&
+  process.env.SUPABASE_DB_PASSWORD !== '[YOUR-DATABASE-PASSWORD]');
+const name = 'AsOf';
+const repository = 'https://github.com/unabrijed/hardbound';
+const title = `${name} — See your last saved bank balance offline`;
+const description = 'Bank app down? AsOf shows the last balance you entered by hand and when you saved it, even offline. ' +
+  (waitlistOpen ? 'Join the waitlist for Android and iPhone launch updates.' : 'Keep an encrypted record on your phone.');
 const home = site + '/';
-const social = home + 'brand/social.png';
+const socialFile = waitlistOpen ? 'brand/social-waitlist.png' : 'brand/social.png';
+const social = home + socialFile;
+const socialAlt = 'AsOf — Bank app down? See your last saved balance offline. A sample shows £4,862.40 saved on 24 December at 08:14.' +
+  (waitlistOpen ? ' Join the waitlist.' : '');
 const schema = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -43,13 +47,14 @@ const schema = {
     {
       '@type': 'MobileApplication', '@id': home + '#app', name, url: home,
       description: questions[0].answer, applicationCategory: 'FinanceApplication',
+      logo: home + 'brand/icon-512.png', inLanguage: 'en-GB',
       operatingSystem: 'Android 11 or later', softwareRequirements: 'Device screen lock',
-      image: home + 'brand/icon-512.png', headline: 'Built for blackouts.',
-      softwareHelp: { '@id': home + '#faq' },
+      image: home + 'brand/icon-512.png', headline: 'Your balance, offline.',
+      softwareHelp: { '@id': home + '#faq' }, sameAs: repository,
       featureList: ['Manual balance entry', 'Offline history for 30 recorded days', 'On-device encryption']
     },
     {
-      '@type': 'FAQPage', '@id': home + '#faq', url: home + '#faq', name: 'Hardbound questions',
+      '@type': 'FAQPage', '@id': home + '#faq', url: home + '#faq', name: name + ' questions',
       mainEntity: questions.map(({ id, title, answer }) => ({
         '@type': 'Question', url: home + '#' + id, name: title,
         acceptedAnswer: { '@type': 'Answer', text: answer }
@@ -59,8 +64,9 @@ const schema = {
 };
 
 const faq = questions.map(({ id, title, answer, link }) => {
-  const extra = link ? ` <a href="${demo}${link.path}">${link.label}</a>.`
-    : id === 'android' ? ' <button data-pilot aria-haspopup="dialog">Open the setup guide</button>.' : '';
+  const extra = link ? ` <a href="${link.path}">${link.label}</a>.`
+    : ['waitlist-privacy', 'iphone', 'android'].includes(id) && waitlistOpen ? ' <a href="#waitlist" data-join>Join the waitlist</a>.'
+    : '';
   return `<details id="${id}">
           <summary>${title}</summary>
           <p>${answer}${extra}</p>
@@ -68,7 +74,9 @@ const faq = questions.map(({ id, title, answer, link }) => {
 }).join('\n        ');
 
 const tokens = {
-  home, title, description, social, demo, faq,
+  home, title, description, social, socialAlt, faq, repository,
+  waitlistHidden: waitlistOpen ? '' : 'hidden',
+  waitlistNote: waitlistOpen ? 'Android &amp; iPhone launch emails.' : 'Waitlist opens soon.',
   schema: JSON.stringify(schema).replaceAll('<', '\\u003c'),
   robots: indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow'
 };
@@ -80,19 +88,38 @@ const html = (await readFile('src/index.html', 'utf8')).replace(/\{\{(\w+)\}\}/g
 await mkdir('dist/brand', { recursive: true });
 const files = ['style.css', 'preview.js', 'mark.svg', 'site.webmanifest',
   'brand/apple-touch-icon.png', 'brand/favicon-48.png', 'brand/icon-192.png',
-  'brand/icon-512.png', 'brand/hardbound.svg', 'brand/social.png'];
+  'brand/icon-512.png', 'brand/asof.svg', 'brand/social.png', ...(waitlistOpen ? [socialFile] : [])];
 for (const file of files) await copyFile('src/' + file, 'dist/' + file);
 
 await writeFile('dist/index.html', html);
 await writeFile('dist/robots.txt', indexable
-  ? `User-agent: *\nAllow: /\n\nSitemap: ${home}sitemap.xml\n`
+  ? `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${home}sitemap.xml\n`
   : 'User-agent: *\nDisallow: /\n');
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${home}</loc></url>
 </urlset>
 `);
+const resources = [
+  `- [AsOf](${home})`,
+  `- [How it works](${home}#how)`,
+  ...(waitlistOpen ? [`- [Join the waitlist](${home}#waitlist)`] : []),
+  `- [AsOf on GitHub](${repository})`
+];
 await writeFile('dist/llms.txt', [
-  '# Hardbound', '> ' + questions[0].answer, '## Android pilot',
+  '# AsOf', '> ' + questions[0].answer,
+  '## Resources',
+  [...resources, `- [Full product guide](${home}llms-full.txt)`].join('\n'),
+  '## Questions and answers',
   questions.slice(1).map(q => `- [${q.title}](${home}#${q.id}): ${q.answer}`).join('\n')
+].join('\n\n') + '\n');
+
+await writeFile('dist/llms-full.txt', [
+  '# ' + title,
+  '> ' + questions[0].answer,
+  '## Product and availability',
+  resources.join('\n'),
+  ...questions.slice(1).map(({title, answer, link}) => [
+    '## ' + title, answer, ...(link ? [`[${link.label}](${site}${link.path})`] : [])
+  ].join('\n\n'))
 ].join('\n\n') + '\n');

@@ -9,13 +9,14 @@ from collections import deque
 from http import HTTPStatus
 from pathlib import Path
 
-from starling_gateway import Gateway, TrueLayer, KEY
+from starling_gateway import Gateway, TrueLayer, KEY, WEB_STATE
+from starling_site import checks
 from plaid_demo import PlaidDemo
 
 def configured(prefix="STARLING",kind=Gateway):
     client=os.getenv(prefix+"_CLIENT_ID","").strip()
     secret=os.getenv(prefix+"_CLIENT_SECRET","").strip()
-    host=os.getenv("DAYBOOK_HOST") or os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+    host=os.getenv("HARDBOUND_HOST") or os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
     return kind(client,secret,host) if client and secret and host else None
 
 gateway=configured()
@@ -23,38 +24,56 @@ truelayer=configured("TRUELAYER",TrueLayer)
 plaid=PlaidDemo.configured(None if os.getenv("VERCEL") else Path(__file__).resolve().parents[1]/".env")
 template=Path(__file__).with_name("index.html").read_text()
 script=Path(__file__).with_name("preview.js").read_text()
+checks_script=Path(__file__).with_name("checks.js").read_text()
+landscape=Path(__file__).with_name("landscape.svg").read_text()
+checks_markup=Path(__file__).with_name("checks.html").read_text()
+web_return=Path(__file__).with_name("web_return.js").read_text()
 return_script=Path(__file__).with_name("return.js").read_text()
 asset_links=json.loads(Path(__file__).with_name("assetlinks.json").read_text())
 def script_hash(source):
     return base64.b64encode(hashlib.sha256(source.encode()).digest()).decode()
 digest=script_hash(script)
+checks_digest=script_hash(checks_script)
+web_digest=script_hash(web_return)
 return_digest=script_hash(return_script)
 calls=deque()
 pages={
-    "/": ("Hardbound balance demo", "Explore 30 days of fictional balances in the Hardbound browser demo. Your Android journal stays on your phone.", "Balance preview"),
+    "/demo": ("AsOf balance demo", "Try a fictional bank outage. See how a balance saved in AsOf stays readable on your phone when your bank app is down.", "Balance preview"),
+    "/checks": ("Bank API checks", "Request a sample balance from a provider sandbox and download the results.", "Bank API checks"),
+    "web": ("Sandbox approval", "Return to the bank API checks tab to continue.", "Bank API checks"),
     "/privacy": ("Your log stays on your phone.", "This sandbox uses simulated bank accounts. Do not use real account details or credentials here.", "Privacy"),
-    "/terms": ("For testing only.", "Use fictional accounts and test balances. This independent pilot offers no payments, financial advice or guarantee of a balance.", "Pilot terms"),
-    "ok": ("Return to Hardbound", "Open the app on this phone and unlock it to finish. If the button does not open Hardbound, check that you have the latest pilot installed.", "Bank connection"),
+    "/terms": ("For testing only.", "Use fictional accounts and test balances. This independent demo offers no payments, financial advice or guarantee of a balance.", "Demo terms"),
+    "ok": ("Return to AsOf", "Open the app on this phone and unlock it to finish. If the button does not open AsOf, check that you have the latest version installed.", "Bank connection"),
     "error": ("Connection incomplete.", "Return to the Android app to restart the connection. This can happen when approval is declined or the request expires.", "Bank connection"),
     "waiting": ("Setup in progress.", "The UK bank connection is not enabled yet. Try the SimpleFIN sample account or the offline demo in the Android app.", "Bank connection"),
 }
-def render(key):
+def render(key, host=None):
     heading,description,tag=pages[key]
-    show="home" if key=="/" else "privacy" if key=="/privacy" else "terms" if key=="/terms" else "result"
-    return template.replace("@@PAGE@@",show).replace("@@TITLE@@",heading).replace("@@TAG@@",tag).replace(
-        "@@COPY@@",html.escape(description)).replace("@@BRAND@@",html.escape(os.environ.get("PILOT_NAME") or "Hardbound")).replace(
-        "@@HIDE@@","hidden" if key=="/" else "").replace(
+    brand=(os.environ.get("PILOT_NAME") or "AsOf").strip()
+    if brand.lower() in ("", "hardbound", "daybook"):
+        brand="AsOf"
+    show={"/demo":"home","/checks":"checks","/privacy":"privacy","/terms":"terms"}.get(key,"result")
+    # The original demo host opens the journal at /, so waitlist links there
+    # must return to the public origin. All other pages can use local paths.
+    home = os.getenv("SITE_ORIGIN", "") if host in ("hardbound-demo.vercel.app", "daybook-lake-zeta.vercel.app") else ""
+    return template.replace("@@HOME@@",html.escape(home)).replace("@@CHECKS@@",checks_markup if key=="/checks" else "").replace(
+        "@@LAND@@",landscape if key=="/demo" else "").replace("@@PAGE@@",show).replace("@@TITLE@@",heading).replace("@@TAG@@",tag).replace(
+        "@@COPY@@",html.escape(description)).replace("@@BRAND@@",html.escape(brand)).replace(
+        "@@HIDE@@","hidden" if key in ("/demo","/checks") else "").replace(
         "@@PLAID@@","Configured" if plaid else "Setup pending").replace(
         "@@TRUE@@","Configured" if truelayer else "Access pending").replace(
         "@@STAR@@","Configured" if gateway else "Setup pending").replace(
-        "@@SCRIPT@@","<script>"+script+"</script>" if key=="/" else
+        "@@SCRIPT@@","<script>"+script+"</script>" if key=="/demo" else
+        '<script>'+checks_script+'</script>' if key=="/checks" else
+        '<script>'+web_return+'</script>' if key=="web" else
         '<script>'+return_script+'</script>' if key=="ok" else "")
 
 def valid_callback(query):
     if len(query)>8192:
         return False
     params=urllib.parse.parse_qs(query,keep_blank_values=True,max_num_fields=12)
-    if any(len(values)!=1 for values in params.values()) or not KEY.fullmatch(params["state"][0]):
+    state=params["state"][0]
+    if any(len(values)!=1 for values in params.values()) or not (KEY.fullmatch(state) or WEB_STATE.fullmatch(state)):
         return False
     if ("code" in params)==("error" in params):
         return False
@@ -65,12 +84,12 @@ def endpoint(env):
     path=env["PATH_INFO"]
     method=env["REQUEST_METHOD"]
     if method in ("GET","HEAD"):
-        if path in ("/","/privacy","/terms"):
-            return 200,render(path)
+        if path in ("/demo","/checks","/privacy","/terms"):
+            return 200,render(path,env.get("HTTP_HOST"))
         if path=="/.well-known/assetlinks.json":
             return 200,asset_links
         if path=="/health":
-            return 200,{"ok":True,"revision":os.getenv("VERCEL_GIT_COMMIT_SHA","local")[:12],"starlingConfigured":gateway is not None,
+            return 200,{"ok":True,"revision":(os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("HARDBOUND_RELEASE","local"))[:12],"starlingConfigured":gateway is not None,
                 "trueLayerConfigured":truelayer is not None,"plaidConfigured":plaid is not None}
         if path in ("/callback","/truelayer/callback") and method=="GET":
             provider=truelayer if path.startswith("/truelayer/") else gateway
@@ -79,14 +98,18 @@ def endpoint(env):
             try:
                 query=env.get("QUERY_STRING","")
                 if valid_callback(query):
-                    return 200,render("ok")
+                    state=urllib.parse.parse_qs(query)["state"][0]
+                    return 200,render("web" if WEB_STATE.fullmatch(state) else "ok",env.get("HTTP_HOST"))
             except (ValueError,KeyError,TypeError):
                 pass
             return 400,render("error")
         return 404,{}
     if method!="POST":
         return 404,{}
-    if path in ("/plaid/start","/plaid/balance"):
+    check=checks.ROUTES.get(path)
+    if check:
+        provider={"plaid":plaid,"simplefin":checks.simplefin,"starling":gateway,"truelayer":truelayer}[check]
+    elif path in ("/plaid/start","/plaid/balance"):
         provider=plaid
     else:
         provider=gateway
@@ -112,6 +135,8 @@ def endpoint(env):
         args=json.loads(env["wsgi.input"].read(n))
         if type(args)!=dict or not all(type(v)==str for v in args.values()):
             raise ValueError()
+        if check:
+            return checks.run(check,provider,path.endswith("/start"),args)
         if path=="/plaid/start":
             if args!={"demo":"UK"}:
                 return 400,{}
@@ -143,6 +168,17 @@ def endpoint(env):
         return 502,{}
 
 def application(env, start_response):
+    # BroadcastChannel requires the original checks tab and the bank callback
+    # to share an origin. Never redirect callback URLs or API requests.
+    if env["PATH_INFO"] == "/checks" and env["REQUEST_METHOD"] in ("GET", "HEAD"):
+        provider = gateway or truelayer
+        host = env.get("HTTP_HOST")
+        if provider and host and host != urllib.parse.urlsplit(provider.redirect).netloc:
+            start_response("307 Temporary Redirect", [
+                ("Location", urllib.parse.urljoin(provider.redirect, "/checks")),
+                ("Cache-Control", "no-store"), ("X-Robots-Tag", "noindex, nofollow"),
+                ("Referrer-Policy", "no-referrer")])
+            return [b""]
     try:
         code,data=endpoint(env)
     except Exception:
@@ -151,13 +187,19 @@ def application(env, start_response):
     page=isinstance(data,str)
     body=(data if page else json.dumps(data)).encode()
     allowed_script=return_digest if env["PATH_INFO"] in ("/callback","/truelayer/callback") else digest
+    connect=""
+    if env["PATH_INFO"]=="/checks":
+        allowed_script=checks_digest
+        connect="connect-src 'self'; "
+    elif page and '<script>'+web_return+'</script>' in data:
+        allowed_script=web_digest
     headers=[
         ("Content-Type","text/html; charset=utf-8" if page else "application/json"),
         ("Content-Length",str(len(body))),
         ("Cache-Control","no-store"),("X-Robots-Tag","noindex, nofollow"),
         ("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),
         ("Permissions-Policy","camera=(), microphone=(), geolocation=()"),
-        ("Content-Security-Policy","default-src 'none'; script-src 'sha256-"+allowed_script+"'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
+        ("Content-Security-Policy","default-src 'none'; "+connect+"script-src 'sha256-"+allowed_script+"'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
     ]
     start_response(str(code)+" "+HTTPStatus(code).phrase,headers)
     return [b"" if env["REQUEST_METHOD"]=="HEAD" else body]

@@ -17,7 +17,7 @@ def visit(path, data=None, query=""):
 class WebTest(unittest.TestCase):
     def test_no_credentials(self):
         with patch.object(site,"gateway",None):
-            for path in ("/","/privacy","/terms","/health"):
+            for path in ("/demo","/privacy","/terms","/health"):
                 status,body=visit(path)
                 self.assertEqual(status,200)
                 self.assertNotIn(b"@@",body)
@@ -33,7 +33,7 @@ class WebTest(unittest.TestCase):
 
     def test_configuration_without_storage(self):
         with patch.dict("os.environ",{"STARLING_CLIENT_ID":"pilot","STARLING_CLIENT_SECRET":"dummy",
-                                     "DAYBOOK_HOST":"example.invalid"},clear=True):
+                                     "HARDBOUND_HOST":"example.invalid"},clear=True):
             self.assertTrue(site.configured())
             self.assertIsNone(site.configured("TRUELAYER"))
 
@@ -63,7 +63,7 @@ class WebTest(unittest.TestCase):
             self.assertEqual(visit("/finish",payload)[0],400)
             status,page=visit("/callback",query="state="+state+"&code=synthetic-only")
             self.assertEqual(status,200)
-            self.assertIn(b"Open Hardbound",page)
+            self.assertIn(b"Open AsOf",page)
             for value in ("synthetic-only","fake-secret",state,result["ticket"]):
                 self.assertNotIn(value.encode(),page)
             for invalid in ("state=bad&code=fake","state="+state+"&code=x&code=y",

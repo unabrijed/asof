@@ -2,174 +2,703 @@
 <html lang="en-GB">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f6f6">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="@@COPY@@">
-<meta name="application-name" content="@@BRAND@@ Demo">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%20108%22%3E%0A%20%20%3Crect%20width%3D%22108%22%20height%3D%22108%22%20rx%3D%2224%22%20fill%3D%22%23101010%22%2F%3E%0A%20%20%3Cpath%20fill%3D%22%23fff%22%20fill-rule%3D%22evenodd%22%20d%3D%22M18%2018L37%2024V44L54%2050L71%2044V24L90%2018V84L71%2090V61L54%2067L37%2061V90L18%2084Z%22%2F%3E%0A%3C%2Fsvg%3E">
+<meta name="application-name" content="@@BRAND@@">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%20108%22%3E%0A%20%20%3Crect%20width%3D%22108%22%20height%3D%22108%22%20rx%3D%2224%22%20fill%3D%22%23101010%22%2F%3E%0A%20%20%3Cpath%20fill%3D%22%23fff%22%20fill-rule%3D%22evenodd%22%20d%3D%22M13%2089L43%2017H65L95%2089H73L54%2041L35%2089ZM64%2079A10%2010%200%201%201%2044%2079A10%2010%200%201%201%2064%2079Z%22%2F%3E%0A%3C%2Fsvg%3E%0A">
 <title>@@BRAND@@ Demo · @@TAG@@</title>
 <style>
-:root{--ink:#161616;--muted:#666666;--line:#e3e3e3;--paper:#f6f6f6;--highlight:#e3e3e3;--white:#fff;--display:Arial,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(18px,env(safe-area-inset-left))}
-a{color:inherit;text-underline-offset:4px}
-button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button{background:none;cursor:pointer;color:inherit;font:inherit;border:0;padding:0;border-radius:10px;user-select:none;transition:background-color .16s,transform .15s ease-out}
-button:active{transform:scale(.975)}
-a:active{opacity:.65}
-:focus-visible{outline:3px solid #808080;outline-offset:3px}
-[hidden],.legal,.dashboard,body:not(.home) .web-nav,body:not(.home) .guide{display:none!important}
-.home .dashboard,.terms .terms-text,.privacy .privacy-text,.result .result-text{display:block!important}
-main,header,footer{max-width:1144px;margin:auto}
-header,footer,.flex,.brand,.guide,.top,.account,.ring,.legend,.change,.link{display:flex;align-items:center}
-header,footer,.flex,.top{justify-content:space-between}
-header{border-bottom:1px solid var(--line);height:82px;gap:clamp(20px,5vw,70px)}
-.brand{text-decoration:none;font:bold 25px var(--display);letter-spacing:-1.2px;gap:10px}
-.web-nav{display:flex;align-self:stretch;gap:30px;margin-right:auto}
-.web-nav a{display:flex;align-items:center;text-decoration:none;color:var(--muted);font-size:14px;font-weight:550;position:relative}
-.web-nav [aria-current]{color:var(--ink)}
-.web-nav [aria-current]:after{position:absolute;content:"";height:3px;background:var(--ink);border-radius:5px;bottom:-1px;inset-inline:0}
-.guide{height:44px;border:1px solid #d5d5d5;gap:9px;border-radius:25px;padding:0 17px;font-size:14px;font-weight:600}
-main{padding:38px 0 46px}
-h1,h2,p{margin:0}
-h1,h2{font:normal 46px/1.1 var(--display);letter-spacing:-1.7px}
-h2{font-size:26px;letter-spacing:-.8px}
-p{color:var(--muted)}
-.top{margin-bottom:26px;gap:14px;flex-wrap:wrap}
-.top p{margin-top:9px}
-.legend{border:1px solid #e0e0e0;border-radius:30px;color:#575757;background:#f2f2f2;padding:6px 13px;gap:8px;font-size:13px;font-weight:550}
-.legend:before{content:"";width:7px;height:7px;border-radius:50%;background:#7f7f7f}
-.layout{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(300px,1fr);gap:24px}
-.stack{display:flex;flex-direction:column;gap:22px;min-width:0}
-.card{border:1px solid var(--line);background:var(--white);border-radius:22px;padding:26px 28px;box-shadow:0 3px 7px #10101004}
-.chart{background:radial-gradient(ellipse at 110% 120%,#505050,transparent 70%),#141414;color:white;border:none;padding:29px 32px 25px;position:relative;overflow:hidden}
-.chart .flex{align-items:flex-start;gap:8px}
-#label{color:#e7e7e7;font-size:15px;font-weight:500}
-#amount{font-size:clamp(38px,4.5vw,58px);letter-spacing:-2.4px;font-weight:500;line-height:1.22;margin:6px 0 4px}
-.change{gap:8px;font-size:14px;color:#dadada;flex-wrap:wrap}
-.change b{font-weight:550;color:var(--highlight)}
-.periods{display:flex;gap:2px;background:#ffffff13;padding:4px;border-radius:13px}
-.periods button{width:52px;height:37px;font-size:13px;font-weight:600;color:#eeeeee}
-.periods [aria-pressed=true]{background:var(--highlight);color:var(--ink)}
-#plot{position:relative;margin-top:22px;height:172px;touch-action:pan-y;cursor:crosshair}
-#plot svg{width:100%;height:100%;display:block;overflow:visible}
-#plot:focus-visible{outline-color:var(--highlight)}
-#tooltip{position:absolute;bottom:100%;transform:translateX(-50%);background:#fefefe;color:var(--ink);border-radius:10px;padding:8px 11px;box-shadow:0 5px 20px #00000033;text-align:center;pointer-events:none;font-size:13px;white-space:nowrap}
-.axis{display:flex;justify-content:space-between;color:#d2d2d2;font-size:12px;padding-top:8px}
-.link{font-size:14px;font-weight:600;color:#4f4f4f;text-decoration:none;gap:6px;min-height:42px}
-.link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
-.account{width:100%;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:16px;margin-top:12px}
-.account[aria-pressed=true]{background:#f3f3f3;border-color:#b2b2b2}
-.ring{width:42px;height:42px;border-radius:50%;justify-content:center;flex:none;background:#ececec;color:#606060}
-.account:first-of-type .ring{background:#dfdfdf;color:#4c4c4c}
-.ring svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-.account b{display:block;font-size:15px;font-weight:600}
-.account small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.account:after{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid #b1b1b1;margin-left:auto}
-.account[aria-pressed=true]:after{background:var(--ink);box-shadow:inset 0 0 0 4px #f3f3f3;border-color:var(--ink)}
-.accounts h2{margin-bottom:20px}
-.accounts p{margin-top:16px;font-size:13px}
-.android{background:#eaeaea;position:relative;overflow:hidden;border:0;padding-bottom:153px}
-.android p{margin:10px 0 4px;max-width:34ch;color:#525252}
-.land{display:block;position:absolute;bottom:-1px;left:0;width:100%;height:148px;pointer-events:none}
-.entries{padding-top:19px;padding-bottom:10px}
-table{width:100%;border-collapse:collapse;text-align:right}
-caption{text-align:left}
-th{font-size:12px;color:var(--muted);font-weight:500;padding:15px 0 11px}
-td{font-size:15px;padding:15px 0;border-top:1px solid #eaeaea}
-td:first-child,th:first-child{text-align:left}
-td:nth-child(2){font-weight:600}
-td:last-child{color:#5f5f5f}
-td.loss{color:#5b5b5b}
-footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);font-size:13px;flex-wrap:wrap;gap:12px}
-footer a{margin-left:20px}
-dialog{width:min(490px,94%);color:inherit;background:var(--paper);border:1px solid var(--line);padding:26px;border-radius:24px;max-height:88dvh;overscroll-behavior:contain}
-dialog::backdrop{background:#000000b0}
-dialog button{font-size:25px;width:44px;height:44px}
-dialog ol{padding-left:19px;margin:12px 0 22px}
-dialog li{padding:4px 0}
-dialog .flex:not(:first-child){border-top:1px solid #dddddd;padding:11px 0;font-size:14px}
-dialog p{font-size:13px;margin-top:12px}
-.prose{max-width:700px;margin:35px auto 60px}
-.prose h1{margin:20px 0}.prose p{margin:12px 0;line-height:1.75;font-size:16px}
-.prose h2{margin-top:28px}
-.prose small{font-weight:600;color:#666666}
-@media (hover:hover) and (pointer:fine){.account:hover,.guide:hover,dialog button:hover{background:#ececec}.periods button[aria-pressed=false]:hover{background:#ffffff15}.link:hover,.web-nav a:hover{text-decoration:underline}}
-@media(max-width:950px){.layout{gap:16px}.card{padding-inline:20px}.periods button{width:41px}.account{padding:12px;gap:9px}}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.stack{display:contents}.chart{order:0}.accounts{order:1}.entries{order:2}.android{order:3}.land{width:min(460px,100%);left:auto;right:0}.top{margin-bottom:18px}main{padding:25px 0}header{height:72px;gap:22px}.web-nav{gap:18px}.brand{font-size:25px}h1{font-size:37px}}
-@media(max-width:610px){header{flex-wrap:wrap;height:auto;padding-top:16px;gap:6px}.web-nav{order:2;width:100%;gap:26px}.web-nav a{height:48px}.guide{font-size:13px;padding:0 12px}.legend{font-size:12px;padding:4px 9px}.top{gap:6px}.top p{margin-top:6px;font-size:14px}.top h1{font-size:32px}.chart{padding:20px}.chart .flex{display:block}.periods{margin-top:15px;width:max-content}.periods button{width:51px;height:36px}#plot{height:135px;margin-top:14px}.axis{font-size:11px}.entries h2,.accounts h2{font-size:23px}td{font-size:14px}td:first-child{font-size:13px}.entries{padding:14px 16px 7px}.card{border-radius:18px}.account{min-height:74px}.top>div{display:contents}.top p{order:2;width:100%}.change{font-size:13px}.accounts{padding:20px}.accounts h2{margin-bottom:12px}footer a{margin:0 16px 0 0}.prose h1{font-size:36px}}
-@media(max-width:380px){.top h1{font-size:28px}.legend{font-size:11px}.guide svg{display:none}.brand{font-size:21px;gap:6px}.brand svg{width:28px}.account{padding-inline:10px}.link{font-size:13px}}
-@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+:root {
+  --ink: #131313;
+  --muted: #646464;
+  --soft: #f3f3f2;
+  --line: #e6e6e6;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --gutter: clamp(24px,5.5vw,92px);
+  color: var(--ink);
+  background: #fff;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.015em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, dl, dd { margin: 0 }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+h1, h2 { font-weight: 550; line-height: 1.16; letter-spacing: -.04em; text-wrap: balance }
+h2 { font-size: 23px }
+em { font: italic 1.12em/1 "Times New Roman", Times, serif; letter-spacing: -.04em }
+button, input { font: inherit; letter-spacing: inherit; color: inherit }
+button, a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer }
+button { border: 0; background: none; padding: 0; user-select: none }
+a { text-decoration: none; color: inherit; text-underline-offset: 4px }
+button:disabled { opacity: .45; cursor: default }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px }
+[tabindex="-1"]:focus { outline: none }
+[hidden], .legal, .journal, .return-link, .history-tools, .slash,
+body:not(.home) .web-nav, body:not(.home) [data-guide] { display: none !important }
+.home .journal, .privacy .privacy-text, .terms .terms-text, .result .result-text { display: block !important }
+body:not(.home) .return-link { display: inline-flex !important; align-items: center; gap: 8px }
+.return-link svg { transform: rotate(180deg) }
+.sr, .symbols { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap }
+.wrap { width: min(100% - var(--gutter)*2, 1112px); margin-inline: auto }
+button svg, a:not(.brand) svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.pill, .action, .icon, #all, #reset, [data-guide], #sort { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px }
+.pill, .action { min-height: 46px; border-radius: 99px; padding: 10px 20px; font-size: 14px; line-height: 1.3; font-weight: 550 }
+.primary { background: var(--ink); color: #fff }
+.line, .action:not(.primary) { border: 1px solid #d7d7d7 }
+.icon { width: 44px; flex: none; border-radius: 50% }
+.icon svg { width: 21px; height: 21px }
+
+/* Masthead */
+.mast { border-bottom: 1px solid var(--line) }
+.mast-inner, .identity, .web-nav, .tools, footer, footer nav { display: flex; align-items: center }
+.mast-inner { min-height: 84px; gap: clamp(32px,6vw,90px) }
+.identity { gap: 12px }
+.brand { display: flex; align-items: center; min-height: 44px; font-weight: 680; font-size: 24px; letter-spacing: -.05em; overflow-wrap: anywhere }
+.brand svg { width: 85px; height: auto }
+.brand[aria-label="AsOf"] .brand-label, .brand:not([aria-label="AsOf"]) svg { display: none }
+.badge { font-size: 12px; letter-spacing: 0; font-weight: 550; line-height: 1.6; background: #efefee; border-radius: 6px; padding: 2px 8px; color: #525252; margin-top: 2px }
+.web-nav, .tools { font-size: 14px; font-weight: 500 }
+.web-nav { align-self: stretch; gap: 32px }
+.web-nav a { display: flex; align-items: center; height: 100%; color: var(--muted); position: relative }
+.web-nav [aria-current] { color: var(--ink); font-weight: 600 }
+.web-nav [aria-current]::after { content: ""; position: absolute; bottom: -1px; inset-inline: 0; height: 2px; background: currentColor }
+.tools { margin-left: auto; gap: 26px }
+.tools [data-guide] { gap: 7px }
+.tools .pill { min-height: 44px; padding-inline: 17px; gap: 10px }
+.join-asof svg { width: 16px !important; height: 16px !important }
+
+/* Two accounts, one open journal */
+.workspace {
+  display: grid; grid-template-columns: minmax(0,1.8fr) minmax(312px,1fr);
+  grid-template-areas: "accounts actions" "summary entries" "story story";
+  column-gap: clamp(62px,7.8vw,114px); row-gap: 38px; margin-top: 38px;
+}
+.accounts, .actions, .amount-row, .plot-head, .periods, .list-head, .endnote { display: flex; align-items: center }
+.accounts { grid-area: accounts; gap: 9px }
+.account {
+  min-height: 62px; display: flex; align-items: center; text-align: left; gap: 13px;
+  padding: 10px 19px 10px 12px; border-radius: 14px; font-weight: 580;
+  font-size: 15px; line-height: 1.3; position: relative;
+}
+.account[aria-pressed=true] { background: var(--soft) }
+.account svg { width: 49px; height: 33px; color: #1a1a1a; stroke: none; --etch: #979797; --chip: #dadada }
+.account[data-index="1"] svg { color: #dbdbdb; --etch: #878787; --chip: white }
+.account small { display: block; font-size: 12px; font-weight: 450; color: #616161; letter-spacing: .02em; margin-top: 3px }
+.actions { grid-area: actions; justify-content: flex-end; gap: 22px }
+.sample-note, .eyebrow, .endnote, footer { color: var(--muted); font-size: 13px }
+.sample-note { display: flex; align-items: center; gap: 8px }
+.sample-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #8a8a8a }
+#edit { font-size: 15px; padding-inline: 21px 24px }
+.summary { grid-area: summary; min-width: 0 }
+.amount-row { gap: 12px }
+#amount { font-size: clamp(60px,5.9vw,82px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap }
+#amount span { color: #656565 }
+#amount.long { font-size: clamp(36px,4.15vw,58px) }
+#visibility { color: var(--muted) }
+#visibility svg { width: 24px; height: 24px; stroke-width: 1.65 }
+#as-of { color: var(--muted); font-size: 16px; margin: 6px 0 0 2px }
+.masked .slash { display: block !important }
+.chart { margin-top: 24px }
+.plot-head, .list-head, .endnote, footer { justify-content: space-between }
+.plot-head { flex-wrap: wrap; gap: 6px 12px }
+.comparison { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
+.comparison b { font-weight: 600; color: var(--ink); padding-right: 3px }
+.periods { gap: 3px }
+.periods button { border-radius: 30px; min-width: 48px; height: 44px; font-size: 13px; font-weight: 550; color: var(--muted); position: relative; z-index: 0 }
+.periods button::before { position: absolute; content: ""; inset: 5px 0; border-radius: inherit; z-index: -1 }
+.periods [aria-pressed=true] { color: white }
+.periods [aria-pressed=true]::before { background: var(--ink) }
+#plot { position: relative; height: clamp(180px,16vw,228px); margin-top: 11px; touch-action: pan-y pinch-zoom; cursor: crosshair }
+#plot svg { display: block; width: 100%; height: 100%; overflow: visible }
+.axis, .scale { color: #686868; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0 }
+.axis { position: relative; height: 18px; margin-top: 9px }
+.axis span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.axis span:first-child { transform: none }
+.scale { position: absolute; inset: 0 0 0 auto; pointer-events: none }
+.scale span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap }
+#tooltip { position: absolute; z-index: 1; transform: translateX(-50%); pointer-events: none; white-space: nowrap; font-size: 13px; padding: 8px 13px; border-radius: 10px; color: #fff; background: var(--ink); font-variant-numeric: tabular-nums }
+.masked .chart { display: none }
+.private-chart, .to-overview { display: none }
+@media (min-width: 611px) {
+  .masked:not(.history) .private-chart {
+    display: flex; gap: 12px; align-items: center; flex-direction: column; justify-content: center;
+    margin-top: 24px; min-height: clamp(142px,24vh,254px); border-radius: 16px;
+    font-size: 14px; color: var(--muted); background: radial-gradient(#ddd .9px,transparent 1px) 0 0/6px 6px;
+  }
+  .private-chart > * { box-shadow: 0 0 20px 14px white; background: white }
+  .private-chart svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round }
+}
+
+/* Entries */
+.entries { grid-area: entries; min-width: 0; position: relative }
+.journal:not(.history) .entries::before { content: ""; position: absolute; inset: 0 auto 0 calc(clamp(31px,3.9vw,57px) * -1); border-left: 1px solid var(--line) }
+.list-head { gap: 12px; margin-bottom: 14px }
+#all, #sort, #reset { font-size: 14px; font-weight: 500 }
+#all svg { width: 17px }
+table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; font-size: 15px }
+th { font-size: 13px; font-weight: 450; color: var(--muted); padding: 10px 0 13px }
+td { border-top: 1px solid var(--line); padding: clamp(16px,1.55vw,22px) 0; line-height: 1.45 }
+th:first-child, td:first-child { text-align: left }
+td:nth-child(2) { font-weight: 575 }
+td:last-child { color: #5b5b5b }
+tr td:not(:first-child) { padding-left: 6px }
+/* History pairs the selected day with the corresponding row. */
+.history .workspace { grid-template-columns: minmax(348px,1fr) minmax(0,1.65fr); row-gap: 30px }
+.history .summary { position: sticky; top: 27px; align-self: start }
+.journal:not(.history) .calendar { display: none }
+.calendar { margin-top: 24px; border-top: 1px solid var(--line) }
+.calendar summary { display: none }
+.calendar-inner { max-width: 380px; padding: 12px 0 0 }
+.month-switch { display: flex; align-items: center; justify-content: space-between }
+.month-switch h3 { margin: 0; font-weight: 550; font-size: 16px; letter-spacing: -.02em }
+.week, #dates { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); align-items: center; text-align: center }
+.week { padding-block: 12px; font-size: 12px; color: var(--muted) }
+#dates { font-size: 15px; font-variant-numeric: tabular-nums }
+#dates button, #dates span { height: 46px; line-height: 46px; text-align: center; color: var(--ink) }
+#dates span { color: #aaa }
+#dates button { border-radius: 50%; width: min(44px,100%); height: 44px; line-height: 44px; margin: 1px auto }
+#dates [aria-pressed=true] { background: var(--ink); color: #fff }
+.history tr { scroll-margin: 62px }
+.history tr.selected td { background: #f2f2f1 }
+.history tr.selected td:first-child { box-shadow: inset 2px 0 0 var(--ink) }
+.history .select-day { cursor: pointer; text-align: left; height: 44px; padding: 0 16px; font-size: inherit; font-variant-numeric: inherit }
+.history .select-day span { margin-left: 12px; color: var(--muted); font-size: 13px }
+.history td:first-child { padding: 0 }
+.history th:first-child { padding-left: 16px }
+.history td:last-child, .history th:last-child { padding-right: 12px }
+@media (min-width:861px) and (max-height:660px) { .history .summary { position: static } }
+.history .chart, .history #all { display: none }
+.history .to-overview { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-top: 12px; font-size: 14px; font-weight: 500 }
+.to-overview svg { transform: rotate(180deg) }
+.history .history-tools { display: flex !important; align-items: center; gap: 20px }
+.history #row-count { font-size: 14px; color: var(--muted) }
+.history #amount { font-size: clamp(42px,4.25vw,56px) }
+.history #amount.long { font-size: clamp(32px,2.6vw,38px) }
+.history .list-head { margin-bottom: 10px }
+.history thead { position: sticky; top: 0; background: #fff; box-shadow: 0 1px 0 var(--line) }
+.history td { padding-block: 17px }
+.history .entries { margin-bottom: 12px }
+#sort svg { width: 16px }
+
+/* Outage walkthrough */
+.story { grid-area: story; position: relative; overflow: hidden; border-radius: 23px; background: #f4f4f2; align-self: end; margin-top: 8px }
+.story .land { height: 100%; width: auto; position: absolute; right: 0; bottom: 0; pointer-events: none; user-select: none }
+.story-copy { position: relative; padding: 32px 40px; background: linear-gradient(90deg,#f4f4f2 0%,#f4f4f2 26%,#f4f4f2c0 39%,transparent 60%) }
+.story h2 { font-size: clamp(28px,2.8vw,36px); font-weight: 500; letter-spacing: -.045em }
+.story p { font-size: 15px; color: #4b4b4b; max-width: 400px; margin: 9px 0 22px; text-wrap: pretty }
+#try-outage { color: #fff; background: var(--ink); gap: 16px }
+#try-outage svg { width: 17px }
+.endnote { gap: 12px; min-height: 48px; margin: 10px 0 25px; flex-wrap: wrap }
+footer { gap: 18px; padding: 20px 0 26px; border-top: 1px solid var(--line) }
+footer nav { gap: 24px; flex-wrap: wrap }
+footer a { display: inline-flex; align-items: center; min-height: 44px }
+#feedback:empty { position: absolute }
+#feedback:not(:empty) {
+  display: flex; gap: 6px; align-items: center;
+  padding: 2px 2px 2px 14px; margin-top: 16px; max-width: 380px;
+  font-size: 14px; background: var(--soft); border-radius: 12px;
+}
+#feedback button { flex: none; font-weight: 550; min-width: 44px; height: 44px }
+#feedback button:first-child { margin-left: auto; text-decoration: underline; text-underline-offset: 3px }
+#feedback button:last-child { color: var(--muted); font-size: 21px; text-decoration: none; font-weight: 400 }
+dialog { width: min(432px,94%); background: white; color: inherit; border: none; outline: none; border-radius: 24px; max-height: 90dvh; padding: 26px 30px 30px; overscroll-behavior: contain; box-shadow: 0 20px 80px #0002 }
+dialog::backdrop { background: #10101075; backdrop-filter: blur(4px) }
+body:has(dialog[open]) { overflow: hidden }
+.dialog-head, .number-field, #guide dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.dialog-head .icon { margin-right: -10px }
+dialog h2 { font-size: 27px }
+dialog .pill { width: 100%; margin-top: 24px; font-size: 15px; height: 50px }
+dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
+#account-name { margin-top: 3px }
+#entry label { margin: 28px 0 7px; font-size: 14px; display: block; font-weight: 550 }
+.number-field { padding: 8px 10px 8px 16px; border: 1px solid #b7b7b7; border-radius: 16px }
+.number-field:focus-within { box-shadow: 0 0 0 1px var(--ink); border-color: var(--ink) }
+#sample { outline: none; background: none; font-size: 26px; font-variant-numeric: tabular-nums; width: 0; flex: 1; min-width: 0; letter-spacing: -.025em; border: 0; padding: 0 }
+#currency { font-size: 15px; color: var(--muted) }
+#sign { font-size: 22px; background: var(--soft) }
+#hint, #issue { font-size: 14px }
+#issue { color: #982318 }
+#issue:empty { display: none }
+#outage .eyebrow { font-weight: 550 }
+#outage { text-align: center; text-wrap: pretty }
+.offline-symbol { width: 62px; height: 62px; margin: 28px 0 18px }
+#outage h2 { font-size: 30px; font-weight: 500 }
+.receipt { background: var(--soft); border-radius: 16px; padding: 24px 10px; margin: 18px 0 26px; font-size: 14px; color: #565656 }
+.receipt strong { display: block; font-size: clamp(32px,10vw,46px); font-weight: 550; line-height: 1.2; margin: 10px 0; letter-spacing: -.05em; color: var(--ink) }
+.receipt strong.long { font-size: clamp(23px,7vw,34px) }
+#guide { width: min(480px,94%) }
+#guide ol { padding-left: 22px; margin: 20px 0; font-size: 15px }
+#guide li { padding: 6px 0 6px 4px }
+#guide details { border-top: 1px solid var(--line) }
+#guide summary { padding: 16px 0 6px; font-weight: 550 }
+#guide dl { margin-top: 16px; font-size: 14px }
+#guide dl div { padding: 10px 0; border-bottom: 1px solid var(--line) }
+#guide dd { color: var(--muted) }
+
+/* Service pages */
+.prose, .checks-main { margin: 64px auto 80px }
+.prose { max-width: 680px; line-height: 1.7 }
+.prose small { font-weight: 550; color: var(--muted) }
+.prose h1, .checks-main h1 { font-size: clamp(36px,4.8vw,56px); font-weight: 500; letter-spacing: -.05em; margin: 14px 0 16px }
+.prose > p, .checks-main .top p { font-size: 18px; color: var(--muted); max-width: 45ch; text-wrap: pretty }
+.prose h2 { margin-top: 34px }
+.legal p { margin-top: 12px; color: #484848; text-wrap: pretty }
+.legal a:not(.pill) { text-decoration: underline }
+.result-text { margin-top: 26px }
+.checks-main { max-width: 920px }
+.checks-main .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px }
+.check-actions { display: flex; gap: 10px }
+.providers { margin-top: 40px }
+#check-summary { padding-bottom: 15px; font-weight: 550; font-size: 14px }
+.provider { display: grid; grid-template-columns: 46px minmax(0,1fr) auto; gap: 18px; align-items: center; padding: 24px 0; border-top: 1px solid var(--line) }
+.provider h2, .checks-main aside h2 { font-size: 21px }
+.provider p, .checks-main aside p, .checks-main aside a { margin-top: 6px; font-size: 15px; color: var(--muted) }
+.provider small { display: block; margin-top: 4px; font-size: 14px; color: #494949 }
+.provider .ring { border-radius: 50%; background: var(--soft); display: grid; place-items: center; width: 46px; height: 46px; font-weight: 600 }
+.provider[data-status=passed] .ring { background: var(--ink); color: white }
+.provider[data-status=failed] small { color: #982318 }
+.provider .action { min-width: 126px }
+.provider .action:disabled { opacity: 1; background: var(--soft); color: #606060; border-color: transparent }
+.checks-main aside { background: var(--soft); padding: 28px; margin-top: 24px; border-radius: 18px }
+.checks-main aside a { display: inline-block; color: var(--ink); padding: 10px 0 0; font-weight: 550; text-decoration: underline }
+@media (hover:hover) and (pointer:fine) {
+  a:not(.pill,.brand):hover, [data-guide]:hover, #reset:hover, #sort:hover { text-decoration: underline }
+  .web-nav a:hover { color: var(--ink); text-decoration: none !important }
+  .primary:hover, #try-outage:hover { background: #363636 }
+  .line:hover, .action:not(.primary):hover, .account[aria-pressed=false]:hover, .periods button[aria-pressed=false]:hover::before, .icon:hover { background: #f5f5f5 }
+  .history .select-day:hover { text-decoration: underline; text-underline-offset: 4px }
+  #dates button[aria-pressed=false]:hover { background: var(--soft) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  button, .pill { transition: background-color 150ms, transform 150ms var(--ease), color 130ms }
+  button:not(:disabled):active, .pill:active { transform: scale(.97) }
+  dialog[open]:not(:has(:focus-visible)) { animation: appear 200ms var(--ease) }
+  @keyframes appear { from { transform: translateY(8px) scale(.985); opacity: 0 } }
+}
+
+@media (min-width: 861px) and (max-height: 850px) {
+  .mast-inner { min-height: 72px }
+  .workspace { margin-top: 25px; row-gap: 26px }
+  #amount { font-size: 68px }
+  .chart { margin-top: 14px }
+  #plot { height: clamp(152px,22vh,184px); margin-top: 6px }
+  .journal:not(.history) td { padding-block: 15px }
+  .story { margin-top: 4px }
+  .story-copy { padding-block: 24px }
+  .story h2 { font-size: 30px }
+  .story p { margin: 6px 0 15px }
+}
+@media (max-width: 1050px) {
+  :root { --gutter: 4vw }
+  .workspace { grid-template-columns: minmax(0,1.6fr) minmax(296px,1fr); gap: 32px 60px }
+  .journal:not(.history) .entries::before { left: -30px }
+  .story-copy { padding: 30px 32px; background: linear-gradient(90deg,#f4f4f2 10%,#f4f4f2c9 42%,transparent 70%) }
+  .story .land { right: -50px }
+  .web-nav, .tools { gap: 22px }
+  .account { padding: 8px 13px; gap: 10px }
+  .account svg { width: 42px; height: 28px }
+  .mast-inner { gap: 38px }
+  .list-head h2 { font-size: 21px }
+}
+@media (max-width: 860px) {
+  :root { --gutter: 5.5vw }
+  .wrap { max-width: 680px }
+  .mast-inner { gap: 22px; min-height: 74px }
+  .brand svg { width: 76px }
+  .identity { gap: 8px }
+  .web-nav { gap: 18px }
+  .tools { gap: 10px }
+  .tools [data-guide] { width: 44px }
+  .tools [data-guide] span { display: none }
+  .tools .pill { padding-inline: 14px }
+  .workspace, .history .workspace { grid-template-columns: minmax(0,1fr) auto; gap: 25px 10px; margin-top: 30px }
+  .workspace { grid-template-areas: "accounts actions" "summary summary" "story story" "entries entries" }
+  .history .workspace { grid-template-areas: "accounts actions" "summary summary" "entries entries" "story story"; row-gap: 18px }
+  .history .summary { position: static }
+  .calendar { margin-top: 18px; border-bottom: 1px solid var(--line) }
+  .calendar summary { display: flex; align-items: center; min-height: 48px; gap: 8px; list-style: none; font-size: 14px; font-weight: 500 }
+  .calendar summary::-webkit-details-marker { display: none }
+  .calendar summary svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round }
+  .calendar .down { margin-left: auto }
+  .calendar[open] .down { transform: rotate(180deg) }
+  .calendar-inner { margin-inline: auto; padding: 0 0 16px }
+  .sample-note, .entries::before { display: none }
+  #amount { font-size: clamp(50px,9vw,68px) }
+  #amount.long { font-size: 48px }
+  .chart { margin-top: 14px }
+  #plot { height: 196px }
+  .story { margin: 4px 0; border-radius: 18px }
+  .story .land { right: -64px }
+  .story-copy { padding: 24px; background: linear-gradient(90deg,#f4f4f2 10%,#f4f4f2de 42%,transparent 76%) }
+  .story h2 { max-width: 11em }
+  .story p { max-width: 260px; font-size: 14px; margin: 6px 0 16px }
+  .entries .list-head { margin-bottom: 4px }
+  .list-head h2 { font-size: 23px }
+  td { padding-block: 18px }
+  .prose, .checks-main { margin: 38px auto 60px }
+  .endnote { margin: 12px 0 30px }
+}
+@media (max-width: 720px) {
+  .mast-inner { flex-wrap: wrap; gap: 0; min-height: 76px }
+  .home .mast-inner { padding-top: 13px }
+  .web-nav { order: 2; width: 100%; gap: 26px; height: 52px }
+  .tools .pill { font-size: 13px }
+  body:not(.home) .tools .join-asof { display: none }
+  .tools .return-link { font-size: 14px; min-height: 44px }
+  .provider { grid-template-columns: 38px minmax(0,1fr); gap: 12px }
+  .provider .ring { width: 38px; height: 38px }
+  .provider .action { grid-column: 2; justify-self: start }
+  footer { display: block; padding: 18px 0 22px }
+  footer nav { gap: 0 20px }
+}
+@media (max-width: 610px) {
+  :root { --gutter: clamp(16px,5.2vw,24px) }
+  .workspace, .history .workspace { grid-template-areas: "accounts accounts" "balance actions" var(--notice,) "chart chart" "story story" "entries entries"; margin-top: 21px; gap: 20px 6px }
+  .history .workspace { grid-template-areas: "accounts accounts" "balance actions" var(--notice,) "calendar calendar" "entries entries" "story story" }
+  .summary { display: contents }
+  .summary-top { grid-area: balance }
+  .chart { grid-area: chart; margin-top: -2px; min-width: 0 }
+  .accounts { gap: 8px }
+  .account { flex: 1; justify-content: center; font-size: 14px; min-height: 56px; padding-inline: 8px; border: 1px solid var(--line) }
+  .account[aria-pressed=true] { border-color: #bbb }
+  .account small { margin-top: 1px }
+  .actions { align-self: center }
+  #edit { font-size: 14px; padding: 10px 15px; min-height: 44px; gap: 5px }
+  #edit svg { width: 16px }
+  .calendar { grid-area: calendar; margin: 0 0 -6px }
+  .history .select-day { padding: 0 9px }
+  .history .select-day span { display: none }
+  .history th:first-child { padding-left: 9px }
+  .history td:last-child, .history th:last-child { padding-right: 6px }
+  .history td:not(:first-child) { padding-block: 16px }
+  .amount-row { gap: 3px }
+  #amount, .history #amount { font-size: clamp(35px,10vw,52px) }
+  #visibility { margin-right: -6px }
+  #visibility svg { width: 20px; height: 20px }
+  #as-of { margin-top: 2px; font-size: 14px }
+  .workspace:has(#amount.long) { grid-template-areas: "accounts accounts" "balance balance" "actions actions" var(--notice,) "chart chart" "story story" "entries entries" }
+  .history .workspace:has(#amount.long) { grid-template-areas: "accounts accounts" "balance balance" "actions actions" var(--notice,) "calendar calendar" "entries entries" "story story" }
+  .workspace:has(#amount.long) .actions { justify-content: space-between }
+  .workspace:has(#amount.long) .sample-note { display: flex }
+  #amount.long, .history #amount.long { font-size: clamp(26px,8vw,44px) }
+  .workspace:has(#feedback:not(:empty)) { --notice: "notice notice" }
+  #feedback:not(:empty) { grid-area: notice; max-width: none; margin: -4px 0; font-size: 13px }
+  .masked:not(.history) .workspace { grid-template-areas: "accounts accounts" "balance actions" var(--notice,) "story story" "entries entries" }
+  .periods { margin-left: auto; gap: 0 }
+  .periods button { min-width: 44px; font-size: 12px }
+  .comparison { font-size: 13px }
+  #plot { height: clamp(145px,40vw,190px); margin-top: 5px }
+  .axis { margin-top: 6px }
+  .story { margin: 8px 0 0 }
+  .story-copy { padding: 21px; background: linear-gradient(90deg,#f4f4f2 0%,#f4f4f2c0 37%,transparent 76%) }
+  .story .land { right: -30px }
+  .story h2 { font-size: 24px; max-width: 195px; letter-spacing: -.035em }
+  .story p, .history #row-count { display: none }
+  #try-outage { padding-inline: 15px; margin-top: 16px; font-size: 13px; min-height: 44px; gap: 9px }
+  .list-head h2 { font-size: 22px }
+  td { padding-block: 16px }
+  .endnote { font-size: 13px; gap: 0 }
+  .prose > p, .checks-main .top p { font-size: 16px }
+  .check-actions { gap: 8px }
+  .check-actions .action { padding-inline: 16px }
+  .checks-main aside { padding: 20px }
+  .checks-main aside p, .provider p { font-size: 14px }
+  dialog { padding: 18px 22px 24px; border-radius: 22px }
+  dialog h2 { font-size: 24px }
+}
+@media (max-width: 415px) {
+  .tools { gap: 3px }
+  .tools .pill { gap: 5px; padding-inline: 12px }
+  .account { gap: 8px }
+  .account svg { width: 38px; height: 26px }
+  #edit { font-size: 13px; padding-inline: 11px; gap: 3px }
+  #amount, .history #amount { font-size: 9.4vw }
+  #as-of { font-size: 13px }
+  .amount-row { gap: 0 }
+  .comparison { max-width: calc(100% - 146px); overflow-wrap: anywhere }
+  .story .land { right: -44px }
+  td { font-size: 14px }
+}
+@media (max-width: 360px) {
+  .brand svg { width: 66px }
+  .identity { gap: 5px }
+  .badge { font-size: 11px; padding-inline: 6px }
+  .tools .pill { font-size: 12px; padding-inline: 10px }
+  .web-nav:has(.checks-mode) { justify-content: space-between; gap: 8px }
+  .account { gap: 7px; font-size: 13px }
+  #edit { padding-inline: 10px }
+  #edit svg { display: none }
+  .comparison span { display: block }
+  .story .land { right: -66px }
+  .story-copy { padding-inline: 16px }
+  .story h2 { max-width: 155px; font-size: 22px }
+  td { font-size: 13px }
+  footer nav { gap: 0 13px }
+  .number-field { padding: 5px 6px 5px 12px; gap: 5px }
+  #sample { font-size: 21px }
+  #outage h2 { font-size: 25px }
+}
+@media (max-width: 500px), (min-width: 861px) and (max-width: 1030px) {
+  .entries.wide thead { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden }
+  .entries.wide table, .entries.wide tbody { display: block; width: 100% }
+  .entries.wide tr { display: grid; grid-template-columns: auto 1fr; align-items: center; padding: 12px 0; border-top: 1px solid var(--line) }
+  .entries.wide td { border: none; display: block; padding-block: 0 }
+  .entries.wide td:first-child { grid-row: span 2 }
+  .entries.wide td:last-child { font-size: 13px }
+  .entries.wide td:last-child::before { content: "Change " }
+  .entries.wide tr.selected { background: #f2f2f1 }
+  .history .entries.wide td:not(:first-child) { padding-block: 0 }
+}
 </style>
+<noscript><style>
+  .home .workspace, .home .endnote, .home .web-nav, .home [data-guide] { display: none }
+  .home .journal { padding-block: 64px; font-size: 20px }
+</style></noscript>
 <body class="@@PAGE@@">
-<header>
-<a class="brand" href="/"><svg width="34" height="34" aria-hidden="true" viewBox="0 0 108 108">
-  <rect width="108" height="108" rx="24" fill="#101010"/>
-  <path fill="#fff" fill-rule="evenodd" d="M18 18L37 24V44L54 50L71 44V24L90 18V84L71 90V61L54 67L37 61V90L18 84Z"/>
-</svg>@@BRAND@@</a>
-<nav class="web-nav" aria-label="Preview"><a href="#overview" aria-current="page">Overview</a><a href="#history">History</a><a href="/privacy">Privacy</a></nav>
-<button class="guide" data-guide><svg width="17" height="20" viewBox="0 0 17 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="1" width="11" height="18" rx="2.5"/><path d="M7 16h3"/></svg>Android guide</button>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="across" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="guide-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9.4 9.1a2.65 2.65 0 1 1 4.12 2.22C12.42 12.05 12 12.35 12 13.7m0 3h.01"/></symbol>
+  <symbol id="mask-icon" viewBox="0 0 24 24"><path d="M1.6 12S5 4.8 12 4.8 22.4 12 22.4 12s-3.4 7.2-10.4 7.2S1.6 12 1.6 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+  <symbol id="bank-card" viewBox="0 0 54 36">
+    <rect width="54" height="36" rx="6" fill="currentColor"/>
+    <g clip-path="url(#round-card)" fill="none" stroke="var(--etch)" stroke-width=".65">
+      <path d="M-8 32Q3 5 25 22T63 4M-8 35Q4 8 25 24T63 5M-8 38Q4 11 25 26T63 6M-8 41Q5 14 25 28T63 7M-8 44Q6 17 25 30T63 8M-8 47Q7 20 25 32T63 9M-8 50Q8 23 25 34T63 10M-8 53Q9 26 25 36T63 11M-8 56Q10 29 25 38T63 12M-8 59Q11 32 25 40T63 13M-8 62Q12 35 25 42T63 14M-8 65Q13 38 25 44T63 15M-8 68Q14 41 25 46T63 16"/>
+    </g>
+    <rect x="6" y="7" width="9" height="7" rx="1.7" fill="var(--chip)"/>
+    <path d="M10.5 7v7M6 10.5h9" fill="none" stroke="currentColor" stroke-width=".6"/>
+  </symbol>
+  <clipPath id="round-card"><rect width="54" height="36" rx="6"/></clipPath>
+</svg>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <div class="identity">
+      <a class="brand" href="/demo" aria-label="@@BRAND@@"><span class="brand-label">@@BRAND@@</span><svg width="80" height="26" aria-hidden="true" viewBox="0 0 241 76">
+<g transform="translate(-12 -16) scale(1)"><path fill="#101010" d="M13 89L43 17H65L95 89H73L54 41L35 89ZM64 79A10 10 0 1 1 44 79A10 10 0 1 1 64 79Z"/></g><g fill="#101010">
+<path transform="translate(82.00 74) scale(0.046875 -0.046875)" d="M572 -22Q437 -22 333.0 16.5Q229 55 163.0 128.5Q97 202 78 306L357 354Q379 276 434.0 237.0Q489 198 581 198Q667 198 716.5 230.5Q766 263 766 313Q766 357 730.5 385.0Q695 413 622 428L429 468Q267 501 187.0 580.5Q107 660 107 785Q107 893 166.0 970.5Q225 1048 330.0 1090.0Q435 1132 577 1132Q709 1132 806.0 1095.5Q903 1059 963.0 992.0Q1023 925 1043 834L777 787Q760 844 711.5 880.5Q663 917 581 917Q507 917 457.0 886.0Q407 855 407 803Q407 761 439.5 732.0Q472 703 551 687L752 647Q914 614 993.0 539.5Q1072 465 1072 345Q1072 235 1008.0 152.5Q944 70 831.5 24.0Q719 -22 572 -22Z"/>
+<path transform="translate(131.64 74) scale(0.046875 -0.046875)" d="M789 -20Q592 -20 434.5 70.0Q277 160 185.5 331.0Q94 502 94 744Q94 987 185.5 1158.5Q277 1330 434.5 1420.0Q592 1510 789 1510Q987 1510 1144.0 1420.0Q1301 1330 1392.5 1158.5Q1484 987 1484 744Q1484 502 1392.5 331.0Q1301 160 1144.0 70.0Q987 -20 789 -20ZM789 251Q905 251 991.5 307.5Q1078 364 1126.0 474.5Q1174 585 1174 744Q1174 905 1126.0 1015.5Q1078 1126 991.5 1182.5Q905 1239 789 1239Q674 1239 587.0 1182.0Q500 1125 452.0 1014.5Q404 904 404 744Q404 585 452.0 475.0Q500 365 587.0 308.0Q674 251 789 251Z"/>
+<path transform="translate(201.48 74) scale(0.046875 -0.046875)" d="M750 1118V889H20V1118ZM217 0V1204Q217 1323 264.5 1402.0Q312 1481 394.0 1520.5Q476 1560 580 1560Q651 1560 709.5 1548.5Q768 1537 795 1529L741 1303Q722 1308 696.5 1313.0Q671 1318 641 1318Q573 1318 544.5 1285.5Q516 1253 516 1194V0Z"/>
+</g>
+</svg></a>
+      <span class="badge">Demo</span>
+    </div>
+    <nav class="web-nav" aria-label="Journal">
+      <a href="#overview" aria-current="page">Overview</a>
+      <a href="#history">History</a>
+      <a href="/checks" class="checks-mode">API checks</a>
+    </nav>
+    <nav class="tools" aria-label="Resources">
+      <button type="button" data-guide aria-label="Demo guide" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#guide-icon"/></svg><span>Guide</span></button>
+      <a href="/demo" class="return-link"><svg aria-hidden="true"><use href="#arrow"/></svg>Back to demo</a>
+      <a class="join-asof pill line" href="@@HOME@@/#waitlist" rel="noreferrer">Join waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
+    </nav>
+  </div>
 </header>
-<main>
-<section class="dashboard">
-<div class="top"><div><h1 id="heading">Your balance log</h1><p id="intro">Explore 30 days of sample balances. Your phone’s log stays private.</p></div><span class="legend">Demo data</span></div>
-<noscript>Enable JavaScript to explore the sample chart. No bank account is required.</noscript>
-<div class="layout">
-<div class="stack">
-<section class="card chart" aria-label="Daily balance trend">
-<div class="flex"><div><div id="label">Everyday account · GBP</div><div id="amount" aria-live="polite">£4,862.40</div><div class="change"><b id="delta"></b><span id="compare"></span></div></div>
-<div class="periods" aria-label="Chart period" role="group"><button aria-pressed="false" data-days="7">7D</button><button aria-pressed="false" data-days="14">14D</button><button aria-pressed="true" data-days="30">30D</button></div></div>
-<div id="plot" tabindex="0" role="slider" aria-label="Daily sample balance" aria-valuemin="1" aria-valuemax="30" aria-valuenow="30">
-<svg preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#e8e8e8" stop-opacity=".28"/><stop offset="1" stop-color="#e8e8e8" stop-opacity="0"/></linearGradient></defs>
-<path id="grid" stroke="#ffffff28" stroke-dasharray="3 5"/><path id="area" fill="url(#shade)"/>
-<path id="line" stroke="#e4e4e4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-<path id="cursor" stroke="#eeeeee" stroke-dasharray="3 3"/><circle id="halo" r="10" fill="#e6e6e640"/><circle id="point" r="5" fill="#ededed" stroke="#181818" stroke-width="1.5"/></svg>
-<div id="tooltip" hidden></div></div><div class="axis" aria-hidden="true"></div>
-</section>
-<section class="card entries"><div class="flex"><h2 id="logTitle">Recent entries</h2><a id="all" class="link" href="#history">View all <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a></div>
-<table aria-label="Daily balance history"><thead><tr><th scope="col">Date</th><th scope="col">Balance</th><th scope="col">Daily change</th></tr></thead><tbody id="rows"></tbody></table></section>
-</div>
-<div class="stack">
-<section class="card accounts"><h2>Sample accounts</h2>
-<button class="account" data-index="0" aria-pressed="true"><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-6 9 6H3Zm2 3v6m5-6v6m4-6v6m5-6v6M3 21h18"/></svg></span><span><b>Everyday account</b><small>Practice bank · GBP</small></span></button>
-<button class="account" data-index="1" aria-pressed="false"><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5l13-3v5M4 7h16v14H4zM20 12h-6v4h6"/></svg></span><span><b>Checking account</b><small>SimpleFIN example · USD</small></span></button>
-<p>Switch accounts to compare their histories. Both examples use fictional data.</p>
-</section>
-<section class="card android"><h2>Hardbound on Android</h2><p>Try daily logging with a test account. Your history is encrypted on your phone.</p><button class="link" data-guide>See how to start <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
-<svg viewBox="0 0 380 148" preserveAspectRatio="none" class="land" aria-hidden="true">
-<defs><pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><path d="m0 6 6-6" stroke="#434343" stroke-width="1" opacity=".22"/></pattern><g id="tree"><path d="M0 0v-26" stroke="#3d3d3d" stroke-width="2.4"/><path d="M0-66Q-16-4 0-8Q16-4 0-66" fill="#3b3b3b"/></g></defs>
-<circle cx="270" cy="52" r="37" fill="#bebebe"/>
-<path fill="#c4c4c4" d="M0 52Q70 12 169 61T380 35V148H0Z"/>
-<path fill="#9f9f9f" d="M0 88Q84 40 158 73Q238 99 380 25V148H0Z"/>
-<path fill="#858585" d="M0 107Q68 128 168 78Q267 35 380 71V148H0Z"/>
-<path fill="url(#grain)" d="M0 107Q68 128 168 78Q267 35 380 71V148H0Z"/>
-<path fill="#666666" d="M0 48Q87 57 192 96T380 107V148H0Z"/>
-<path fill="#dbdbdb" d="M255 67Q158 82 239 95T239 148H123Q282 114 218 102T255 67Z"/>
-<path fill="#444444" d="M0 90Q69 64 193 148H0ZM380 66Q278 89 232 148H380Z"/>
-<use href="#tree" transform="translate(54 98) scale(1.2)"/><use href="#tree" transform="translate(79 109) scale(.84)"/><use href="#tree" transform="translate(326 100) scale(1.27)"/><use href="#tree" transform="translate(352 90) scale(.8)"/>
-<path d="M153 23q6-1 9 4 3-7 9-7m21 13q5-1 8 4 3-6 7-6" stroke="#575757" stroke-width="1.6" fill="none"/>
-</svg></section>
-</div></div></section>
-<dialog aria-labelledby="guideTitle"><div class="flex"><h2 id="guideTitle">Try the Android pilot</h2><button aria-label="Close guide" id="close">×</button></div>
-<ol><li>Open the Hardbound Demo APK on Android 11 or later with a screen lock enabled.</li><li>Confirm your country and select <b>Create local profile</b>.</li><li>Choose the bank’s country, then pick a bank or use <b>Other bank</b>. Save fictional details and tap <b>Add balance</b> for a manual entry.</li><li>For automatic samples, open <b>Test connections</b> and choose <b>SimpleFIN</b> online or <b>Practice bank</b> offline.</li></ol>
-<div class="flex"><b>SimpleFIN</b><span>Online demo</span></div><div class="flex"><b>Practice bank</b><span>Offline demo</span></div>
-<div class="flex"><b>Plaid</b><span>@@PLAID@@</span></div><div class="flex"><b>TrueLayer</b><span>@@TRUE@@</span></div><div class="flex"><b>Starling</b><span>@@STAR@@</span></div>
-<div class="flex"><b>bunq</b><span>Signup unreliable</span></div>
-<p>The pilot APK is distributed privately. Provider status reflects server configuration. Test accounts only.</p></dialog>
-<div class="prose" @@HIDE@@><small>@@TAG@@</small><h1>@@TITLE@@</h1><p>@@COPY@@</p>
+<main class="wrap">
+  @@CHECKS@@
+  <section class="journal" aria-labelledby="heading">
+    <h1 class="sr" id="heading" tabindex="-1">Balance overview</h1>
+    <noscript>Enable JavaScript to try the sample journal. It works without a bank login.</noscript>
+    <div class="workspace">
+      <div class="accounts" role="group" aria-label="Sample accounts">
+        <button type="button" class="account" data-index="0" aria-label="Everyday account in British pounds" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 54 36"><use href="#bank-card"/></svg>
+          <span>Everyday<small>GBP</small></span>
+        </button>
+        <button type="button" class="account" data-index="1" aria-label="Checking account in US dollars" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 54 36"><use href="#bank-card"/></svg>
+          <span>Checking<small>USD</small></span>
+        </button>
+      </div>
+      <div class="actions">
+        <span class="sample-note">Sample data</span>
+        <button id="edit" type="button" class="pill primary" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Add balance</button>
+      </div>
+      <section class="summary" aria-labelledby="label">
+        <div class="summary-top">
+          <div class="sr" id="label">Everyday account · GBP</div>
+          <div class="saved">
+            <div class="amount-row">
+              <strong id="amount" aria-live="polite" aria-atomic="true"></strong>
+              <button type="button" class="icon" id="visibility" aria-label="Hide balances">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mask-icon"/><path class="slash" d="M3 3 21 21"/></svg>
+              </button>
+            </div>
+            <p id="as-of"></p>
+          </div>
+        </div>
+        <div id="feedback" role="status" aria-atomic="true"></div>
+        <details class="calendar" id="calendar">
+          <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 11h18"/></svg>Find a date<svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="calendar-inner">
+            <div class="month-switch">
+              <button id="prev-month" class="icon" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+              <h3 id="month" aria-live="polite"></h3>
+              <button id="next-month" class="icon" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+            </div>
+            <div class="week" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div id="dates" role="group" aria-labelledby="month"></div>
+          </div>
+        </details>
+        <div class="private-chart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mask-icon"/><path d="M3 3 21 21"/></svg>
+          <span>Show balances to see your chart.</span>
+        </div>
+        <div class="chart">
+          <div class="plot-head">
+            <div class="comparison" aria-live="polite"><b id="delta"></b> <span id="compare"></span></div>
+            <div class="periods" role="group" aria-label="Chart range">
+              <button type="button" aria-pressed="false" data-days="7" aria-label="7 days">7D</button>
+              <button type="button" aria-pressed="false" data-days="14" aria-label="14 days">14D</button>
+              <button type="button" aria-pressed="true" data-days="30" aria-label="30 days">30D</button>
+            </div>
+          </div>
+          <div id="plot" role="slider" tabindex="0" aria-label="Explore saved balances by day" aria-describedby="chart-help" aria-valuemin="1" aria-valuemax="30" aria-valuenow="30">
+            <svg aria-hidden="true">
+              <defs>
+                <pattern id="stipple" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".74" fill="#181818"/></pattern>
+                <linearGradient id="fade" x2="0%" y2="100%"><stop stop-color="white" stop-opacity=".46"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+                <mask id="halftone"><rect width="100%" height="100%" fill="url(#fade)"/></mask>
+              </defs>
+              <path id="grid" stroke="#dedede" stroke-dasharray="2 4" fill="none"/>
+              <path id="area" fill="url(#stipple)" mask="url(#halftone)"/>
+              <path id="line" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+              <path id="cursor" fill="none" stroke="#555" stroke-dasharray="3 3"/>
+              <circle id="halo" r="11" fill="#151515" opacity=".11"/><circle id="point" r="5.5" fill="#111" stroke="white" stroke-width="1.8"/>
+            </svg>
+            <div class="scale" aria-hidden="true"></div>
+            <div id="tooltip" hidden aria-hidden="true"></div>
+          </div>
+          <div class="axis" aria-hidden="true"></div>
+          <span id="chart-help" class="sr">Touch the chart or use the arrow keys to read a saved amount. Home and End jump to the first and last dates.</span>
+        </div>
+      </section>
+      <section class="entries" aria-labelledby="logTitle">
+        <div class="list-head">
+          <h2 id="logTitle">Recent entries</h2>
+          <a id="all" href="#history">View all <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <div class="history-tools">
+            <span id="row-count"></span>
+            <button type="button" id="sort" aria-label="Newest first. Show oldest first"><span>Newest first</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l-4-4m4 4 4-4M18 20V4l-4 4m4-4 4 4"/></svg></button>
+          </div>
+        </div>
+        <table aria-label="Saved sample balances in UTC">
+          <thead><tr><th scope="col">Date</th><th scope="col">Balance</th><th scope="col">Change</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <a href="#overview" class="to-overview"><svg aria-hidden="true"><use href="#arrow"/></svg>Back to overview</a>
+      </section>
+      <section class="story" aria-labelledby="story-title">
+        @@LAND@@
+        <div class="story-copy">
+          <h2 id="story-title">When your bank goes <em>offline.</em></h2>
+          <p>Try reading your last saved balance during an outage.</p>
+          <button type="button" class="pill" id="try-outage" aria-haspopup="dialog">Simulate an outage <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </section>
+    </div>
+    <div class="endnote">
+      <p>Fictional balances. Edits reset when you leave or reload.</p>
+      <button type="button" id="reset" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 1.5 6"/></svg>Reset samples</button>
+    </div>
+  </section>
+  <dialog id="entry" aria-labelledby="entry-title">
+    <form id="sample-form" method="dialog" autocomplete="off" novalidate>
+      <div class="dialog-head">
+        <h2 id="entry-title">Add balance</h2>
+        <button type="button" class="icon" id="cancel" aria-label="Close editor"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+      </div>
+      <p id="account-name"></p>
+      <label for="sample">Sample balance</label>
+      <div class="number-field">
+        <span id="currency"></span>
+        <input autofocus inputmode="decimal" id="sample" autocomplete="off" aria-describedby="hint issue" required placeholder="0.00">
+        <button type="button" id="sign" class="icon" aria-label="Change sign">±</button>
+      </div>
+      <p id="issue" role="alert"></p>
+      <p id="hint">Use a fictional amount. Saving replaces the sample for this UTC day.</p>
+      <button class="pill primary" type="submit">Save balance <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </form>
+  </dialog>
+  <dialog id="outage" aria-labelledby="outage-title">
+    <div class="dialog-head">
+      <span class="eyebrow">Outage simulation</span>
+      <button type="button" class="icon" aria-label="Close simulation" id="end-outage"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <div id="unavailable">
+      <svg class="offline-symbol" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 24Q9 21 13 19M22 15Q42 10 58 24M14 33Q18 29 23 28M35 26Q44 27 50 33M23 42Q31 35 41 42M9 9L55 55"/><circle cx="32" cy="51" r="3" fill="currentColor" stroke="none"/>
+      </svg>
+      <h2 id="outage-title">Your bank app is <em>offline.</em></h2>
+      <p>What was the last balance you saved for your <span id="outage-account">Everyday</span> account?</p>
+      <button class="pill primary" type="button" id="show-saved">Check the saved entry</button>
+    </div>
+    <div id="saved-example" hidden>
+      <div class="receipt">
+        <span id="saved-account"></span>
+        <strong id="saved-amount" tabindex="-1"></strong>
+        <span id="saved-date"></span>
+      </div>
+      <h2 id="offline-title">Saved before the outage.</h2>
+      <p>AsOf keeps the last entry on your phone. Your bank balance may have changed since then.</p>
+      <a class="pill primary" href="@@HOME@@/#waitlist" rel="noreferrer">Join the AsOf waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="dialog-head">
+      <h2 id="guideTitle">Demo guide</h2>
+      <button class="icon" aria-label="Close guide" id="close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <p>Try checking your balance when your bank app is down. Use a fictional amount. Reloading resets your edits.</p>
+    <ol>
+      <li>Choose a sample account and select <b>Add balance</b>.</li>
+      <li>Enter an amount and select <b>Save balance</b>.</li>
+      <li>Select <b>Simulate an outage</b>, then <b>Check the saved entry</b> to see the amount and date you saved.</li>
+    </ol>
+    <details>
+      <summary>Test connections</summary>
+      <p>In AsOf Demo, choose <b>Test connections</b> to try automatic readings. Availability depends on the provider and server settings.</p>
+      <dl>
+        <div><dt>Practice bank</dt><dd>Offline demo</dd></div>
+        <div><dt>SimpleFIN</dt><dd>Online demo</dd></div>
+        <div><dt>Plaid</dt><dd>@@PLAID@@</dd></div>
+        <div><dt>TrueLayer</dt><dd>@@TRUE@@</dd></div>
+        <div><dt>Starling</dt><dd>@@STAR@@</dd></div>
+        <div><dt>bunq</dt><dd>Signup unreliable</dd></div>
+      </dl>
+    </details>
+  </dialog>
+  <div class="prose" @@HIDE@@><small>@@TAG@@</small><h1>@@TITLE@@</h1><p>@@COPY@@</p>
 <section class="legal privacy-text">
-<h2>On your device</h2><p>The Android pilot encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p>
-<h2>Online demo</h2><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. Hardbound requests the balance only. Your profile stays on the phone.</p>
-<h2>UK sandbox tests</h2><p>When enabled, TrueLayer opens a browser for Mock Bank approval. Hardbound exchanges and renews access through this service. Your phone reads the account list and balances directly from TrueLayer. Plaid tests use an automatically generated sandbox account. This service receives its simulated balance, returns it to your phone and keeps no balance history. The phone holds an encrypted reference for later checks. These tests never need a real bank login.</p>
-<h2>Starling approval</h2><p>When enabled, the UK sandbox redirects you to Starling for approval to read accounts and balances. The sign-in service handles temporary codes and exchanges and refreshes tokens. The phone retrieves balances directly from the bank’s sandbox. With separate approval it can also read the account number and sort code. Hardbound matches any number or account ID you enter on your phone. The sign-in service receives only a flag for this extra permission. Hardbound does not save numbers or sort codes returned by this lookup. This service does not store a balance database or write credentials to application logs.</p>
+<h2>Waitlist</h2><p>The AsOf waitlist stores your email address, signup date and waitlist number for Android and iPhone launch updates. Submitting the same email again shows the same number. It has no access to your balances. <a href="@@HOME@@/#waitlist-privacy" rel="noreferrer">Read about the waitlist</a>.</p>
+<h2>Sample journal</h2><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser.</p>
+<h2>Browser API checks</h2><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p>
+<h2>On your device</h2><p>The Android app encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p>
+<h2>Online demo</h2><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. AsOf requests the balance only. Your profile stays on the phone.</p>
+<h2>UK sandbox tests</h2><p>When enabled, TrueLayer opens a browser for Mock Bank approval. AsOf exchanges and renews access through this service. Your phone reads the account list and balances directly from TrueLayer. Plaid tests use an automatically generated sandbox account. This service receives its simulated balance, returns it to your phone and keeps no balance history. The phone holds an encrypted reference for later checks. These tests never need a real bank login.</p>
+<h2>Starling approval</h2><p>When enabled, the UK sandbox redirects you to Starling for approval to read accounts and balances. The sign-in service handles temporary codes and exchanges and refreshes tokens. The phone retrieves balances directly from the bank’s sandbox. With separate approval it can also read the account number and sort code. AsOf matches any number or account ID you enter on your phone. The sign-in service receives only a flag for this extra permission. AsOf does not save numbers or sort codes returned by this lookup. This service does not store a balance database or write credentials to application logs.</p>
 <p>For Starling and TrueLayer, the app keeps a pending approval in memory for up to five minutes. The bank can return directly to the app. If the browser opens this site instead, the callback address contains a one-time code or a denial. The service exchanges codes and renews tokens without saving approval records. Your balance history stays on your phone.</p>
 <p>The hosting provider processes network requests and may retain technical logs. The website uses no analytics or advertising cookies. Revoke access separately with the provider.</p>
 </section>
 <section class="legal terms-text">
+<h2>Saved balances</h2><p>AsOf is a personal record. The amount you enter can go out of date and cannot prove account ownership. Check your bank for your current balance.</p>
 <h2>Testing limits</h2><p>This experimental Android service is independent of the bank. It does not provide a bank account or initiate payments. Test connections can expire or fail. Daily checks may be delayed or missed. The results cannot establish customer identity, account ownership or a right to repayment.</p>
 <p>Do not enter real banking credentials on this site. Stop the test by disconnecting in the app and withdrawing any provider permissions.</p></section>
-<section class="legal result-text"><a id="return-to-app" hidden style="display:inline-block;background:#111111;color:white;border-radius:14px;padding:14px 22px;text-decoration:none">Open Hardbound</a><p><a href="/">About the pilot</a></p></section>
-</div></main>
-<footer><span>Hardbound · Android pilot</span><nav><a href="/privacy">Privacy</a><a href="/terms">Pilot terms</a></nav></footer>
+<section class="legal result-text"><a class="pill primary" id="return-to-app" hidden>Open AsOf</a><p><a href="/demo">Back to the demo</a></p></section>
+</div>
+</main>
+<footer class="wrap">
+  <span>@@BRAND@@ Demo</span>
+  <nav aria-label="More information">
+    <button type="button" data-guide aria-haspopup="dialog">Demo guide</button>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Demo terms</a>
+  </nav>
+</footer>
 @@SCRIPT@@
-</body></html>
+</body>
+</html>

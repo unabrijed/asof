@@ -29,7 +29,7 @@ class PlaidDemo:
         from cryptography.fernet import Fernet
         self.client,self.secret=client,secret
         # Domain-separated authenticated wrapping. Rotating the sandbox secret invalidates handles.
-        key=hashlib.sha256(b"daybook/plaid/sandbox/v1\0"+secret.encode()).digest()
+        key=hashlib.sha256(b"hardbound/plaid/sandbox/v1\0"+secret.encode()).digest()
         self.box=Fernet(base64.urlsafe_b64encode(key))
         self.starts=deque()
 
@@ -54,7 +54,7 @@ class PlaidDemo:
         finally:
             conn.close()
 
-    def start(self):
+    def start(self, *, one_time=False):
         now=time.monotonic()
         while self.starts and self.starts[0]<now-3600:
             self.starts.popleft()
@@ -69,6 +69,12 @@ class PlaidDemo:
         access=self.post("/item/public_token/exchange",public_token=public)["access_token"]
         if not access.startswith("access-sandbox-"):
             raise PermissionError()
+        if one_time:
+            try:
+                item=self.read(access)
+                return {"currency":item["currency"],"minor":item["minor"]}
+            finally:
+                self.post("/item/remove",access_token=access)
         try:
             item=self.read(access)
             token=self.box.encrypt(json.dumps([access,item["account"],item["currency"]]).encode())

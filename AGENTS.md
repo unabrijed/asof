@@ -1,6 +1,6 @@
-# Hardbound
+# AsOf
 
-Hardbound is an offline Android balance journal. **Built for blackouts.** A user can read the amount and date they saved when their bank app is down. A saved entry cannot establish a live balance or prove ownership.
+AsOf is an offline balance journal with an Android pilot and an iPhone app in development. **Your balance, offline.** A user can read the amount and date they saved when their bank app is down. A saved entry cannot establish a live balance or prove ownership.
 
 ## Where to work
 
@@ -9,15 +9,16 @@ Paths below start at the root of `unabrijed/hardbound`. Follow the relevant proj
 | Task | Entry points | Skill |
 | --- | --- | --- |
 | Android app, local journal, APKs | `android/connect/`, [Android guide](android/README.md) | [hardbound-android](.agents/skills/hardbound-android/SKILL.md) |
+| Native iPhone app | `ios/Hardbound/`, [Swift checks and build](ios/README.md) | SwiftUI and the offline journal model |
 | Public site, search and answer metadata | `landing/src/`, `landing/build.mjs`, [site guide](landing/README.md) | [hardbound-landing](.agents/skills/hardbound-landing/SKILL.md) |
 | Browser demo, provider sandbox, App Links | `api/index.py`, `starling_site/`, [service guide](README.md) | [hardbound-sandbox](.agents/skills/hardbound-sandbox/SKILL.md) |
 | Identity, copy, icons, store listing | `landing/src/brand/`, `android/fastlane/` | [hardbound-brand](.agents/skills/hardbound-brand/SKILL.md) |
 
 ## Product boundaries
 
-- Keep the offline app and Hardbound Demo separate. Only Demo has network access and provider callbacks. Preserve package IDs, signing identities, stored keys and existing callback hosts through branding changes.
+- Keep the offline app and AsOf Demo separate. Only Demo has network access and provider callbacks. Preserve package IDs, signing identities, stored keys and existing callback hosts through branding changes.
 - Each manual log keeps the latest 30 recorded UTC days. A second entry on the same day replaces the first. Gaps stay blank.
-- The public landing project builds from `landing/`. The repository root serves the separate demo and API. Keep sandbox credentials, callback routes and private journals off the public site.
+- Deploy the landing page, waitlist, /demo and sandbox gateway together from the repository root. Keep sandbox credentials, callback data and private journals out of the static landing build.
 - Use fictional balances and synthetic credentials in fixtures, previews and screenshots. Keep tokens, callback query strings, personal data, signing keys and environment files out of logs, commits and shared artifacts.
 
 ## Verification and release

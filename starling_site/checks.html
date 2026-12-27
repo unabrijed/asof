@@ -1,0 +1,45 @@
+<section class="checks-main" aria-labelledby="checks-title">
+  <div class="top">
+    <div>
+      <h1 id="checks-title">Bank API checks</h1>
+      <p>Request a balance from a bank sandbox. All accounts and amounts are simulated.</p>
+    </div>
+    <div class="check-actions">
+      <button class="action" id="clear" disabled>Clear</button>
+      <button class="action primary" id="download" disabled>Download JSON ↓</button>
+    </div>
+  </div>
+  <div class="layout">
+    <section class="providers" aria-label="Sandbox providers">
+      <p id="check-summary" role="status" aria-atomic="true"></p>
+      <noscript>Enable JavaScript to run API checks.</noscript>
+      <div class="provider" data-id="plaid" data-setup="@@PLAID@@">
+        <span class="ring" aria-hidden="true">P</span>
+        <div><h2>Plaid</h2><p>Create a temporary UK test account and read its balance.</p><small role="status"></small></div>
+        <button class="action" disabled>Run check</button>
+      </div>
+      <div class="provider" data-id="simplefin" data-setup="Configured">
+        <span class="ring" aria-hidden="true">S</span>
+        <div><h2>SimpleFIN</h2><p>Read the demo checking balance in USD.</p><small role="status"></small></div>
+        <button class="action" disabled>Run check</button>
+      </div>
+      <div class="provider" data-id="starling" data-setup="@@STAR@@">
+        <span class="ring" aria-hidden="true">S</span>
+        <div><h2>Starling</h2><p>Choose Sandbox Simulation in the popup. Copy the Authorisation ID into your test customer’s OAuth Simulation, approve, then return here and select Read balance.</p><small role="status"></small></div>
+        <button class="action" disabled>Connect</button>
+      </div>
+      <div class="provider" data-id="truelayer" data-setup="@@TRUE@@">
+        <span class="ring" aria-hidden="true">T</span>
+        <div><h2>TrueLayer</h2><p>Approve Mock Bank to read a GBP balance.</p><small role="status"></small></div>
+        <button class="action" disabled>Connect</button>
+      </div>
+    </section>
+    <aside class="about-checks">
+      <h2>About these checks</h2>
+      <p>Each check contacts the provider. A check passes when the API returns a valid sample balance.</p>
+      <p>Use test credentials only. Complete approvals in the provider window within five minutes.</p>
+      <p>Leaving this page clears your results. Download the latest result for each provider to keep a copy.</p>
+      <a href="/privacy" class="link">How we handle data ↗</a>
+    </aside>
+  </div>
+</section>

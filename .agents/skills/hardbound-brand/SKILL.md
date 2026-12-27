@@ -1,13 +1,13 @@
 ---
 name: hardbound-brand
-description: Apply Hardbound’s monochrome visual identity and voice across logos, launcher artwork, product copy, social cards and Android store listing drafts.
+description: Apply AsOf’s monochrome visual identity and voice across logos, launcher artwork, product copy, social cards and Android store listing drafts.
 ---
 
-# Hardbound identity
+# AsOf identity
 
-Use **Hardbound** for the offline journal and **Hardbound Demo** for the test app. The tagline is **Built for blackouts.** Pair it with a plain description of what the user can do, such as “Read your last saved balance even when your bank’s app is down.”
+Use **AsOf** for the offline journal and **AsOf Demo** for the test app. The product headline is **Your balance, offline.** Pair it with a plain description of what the user can do, such as “Read your last saved balance even when your bank’s app is down.”
 
-Use black and white, quiet greys, generous spacing and clear type. Reserve colour for meaningful exceptions such as original bank logos. Keep the open-book H legible at icon sizes. The [identity sheet](../../../landing/src/brand/identity.png) shows the light and dark versions.
+Use black and white, quiet greys, generous spacing and clear type. Reserve colour for meaningful exceptions such as original bank logos. The dotted A is the first letter in the wordmark. Use the standalone symbol only when the wordmark is absent. The [identity sheet](../../../landing/src/brand/identity.png) shows the light and dark versions.
 
 ## Update the affected surfaces
 

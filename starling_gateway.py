@@ -11,6 +11,7 @@ from cryptography.fernet import Fernet, InvalidToken
 SCOPES = {"account-list:read", "balance:read"}
 IDENTIFIER_SCOPE = "account-identifier:read"
 KEY = re.compile(r"[a-zA-Z0-9_-]{43}")
+WEB_STATE = re.compile(r"web\.[a-zA-Z0-9_-]{43}")
 APPROVAL_SECONDS = 300
 
 def challenge_for(verifier):
@@ -33,13 +34,13 @@ class Gateway:
         self.client, self.secret = client, secret
         self.redirect = "https://" + host + self.callback_path
         # This ticket stays with the app, outside the browser and the callback URL.
-        context = json.dumps(["daybook/mobile/v1",self.redirect,client,secret]).encode()
+        context = json.dumps(["hardbound/mobile/v1",self.redirect,client,secret]).encode()
         self.tickets = Fernet(base64.urlsafe_b64encode(hashlib.sha256(context).digest()))
 
-    def start(self, challenge, identifiers=False):
-        if not KEY.fullmatch(challenge) or (identifiers and self.scopes != SCOPES):
+    def start(self, challenge, identifiers=False, *, web=False):
+        if not KEY.fullmatch(challenge) or (identifiers and (web or self.scopes != SCOPES)):
             raise ValueError()
-        state = secrets.token_urlsafe(32)
+        state = ("web." if web else "") + secrets.token_urlsafe(32)
         scopes = self.scopes | {IDENTIFIER_SCOPE} if identifiers else self.scopes
         # Keep the existing ticket format for balance-only clients.
         claims = [state,challenge] + ([IDENTIFIER_SCOPE] if identifiers else [])
@@ -50,8 +51,8 @@ class Gateway:
         return {"url":self.authorization_url+"?" + url.urlencode(params, quote_via=url.quote),
                 "state":state, "ticket":ticket}
 
-    def finish(self, state, verifier, ticket, code):
-        if (not KEY.fullmatch(state) or not 1 <= len(ticket) <= 1024
+    def finish(self, state, verifier, ticket, code, *, web=False):
+        if (not (WEB_STATE if web else KEY).fullmatch(state) or not 1 <= len(ticket) <= 1024
                 or not re.fullmatch(r"[!-~]{1,4096}",code)):
             raise ValueError()
         try:

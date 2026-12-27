@@ -1,9 +1,9 @@
 ---
 name: hardbound-sandbox
-description: Work on Hardbound’s fictional browser dashboard, Python WSGI service, provider sandbox integrations, Android callback handoff or demo privacy pages.
+description: Work on AsOf’s fictional browser dashboard, Python WSGI service, provider sandbox integrations, Android callback handoff or demo privacy pages.
 ---
 
-# Hardbound sandbox
+# AsOf sandbox
 
 Run from the repository root with Python 3.11 or later. The [service guide](../../../README.md) covers setup and provider configuration. The browser preview works without credentials.
 
@@ -20,7 +20,7 @@ Use the project virtual environment. If it is missing, follow [local development
 
 ```sh
 .venv/bin/python -m unittest discover
-.venv/bin/python -c 'from wsgiref.simple_server import make_server; from api.index import app; make_server("127.0.0.1",8000,app).serve_forever()'
+npm run dev --prefix landing
 ```
 
-For UI changes, switch sample accounts, open the full history, and check the guide, privacy and terms at [localhost](http://127.0.0.1:8000/). For gateway changes, cover missing configuration, malformed requests, denials and successful mocked exchanges in the relevant `test_*.py` files. Use the in-process test client for callback cases because the local HTTP server logs request paths.
+For UI changes, switch sample accounts, open the full history, and check the guide, privacy and terms at [localhost](http://127.0.0.1:4173/demo). For gateway changes, cover missing configuration, malformed requests, denials and successful mocked exchanges in the relevant `test_*.py` files. Use the in-process test client for callback cases to avoid logging callback data.

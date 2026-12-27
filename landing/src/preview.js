@@ -19,6 +19,18 @@ const historyGBP = [
   416400, 422250, 419900, 429100, 443500, 442900, 452300, 441660, 439420, 446160,
   448200, 441990, 459210, 468940, 466200, 478420, 473900, 479430, 475010, 486240
 ];
+// Use the same UTC dates as the browser demo, including around local midnight.
+const latest = new Date();
+function sampleDate(offset, month) {
+  const date = new Date(latest);
+  date.setUTCDate(date.getUTCDate() - offset);
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
+}
+select('.as-of').textContent = 'As of ' + sampleDate(0, 'long');
+document.querySelectorAll('.screen dt').forEach((label, i) => {
+  label.textContent = sampleDate(i, 'short');
+});
+
 const ranges = document.querySelectorAll('[data-days]');
 function draw(days) {
   const values = historyGBP.slice(-days);
@@ -54,10 +66,6 @@ eye.addEventListener('click', () => {
   }
 });
 
-const dialog = select('dialog');
-for (const button of document.querySelectorAll('[data-pilot]')) {
-  button.addEventListener('click', () => dialog.showModal());
-}
 const toggle = select('.toggle');
 const menu = select('#menu');
 function setMenu(open) {
@@ -80,5 +88,82 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && menu.classList.contains('open')) {
     setMenu(false);
     toggle.focus();
+  }
+});
+
+const form = select('#waitlist');
+const email = form.elements.email;
+const submit = form.querySelector('button');
+const statusLine = select('#waitlist-status');
+const submitText = submit.querySelector('span');
+const idleText = submitText.textContent;
+
+function confirmSignup(position) {
+  form.reset();
+  form.classList.add('joined');
+  const title = document.createElement('strong');
+  if (Number.isSafeInteger(position) && position > 0) {
+    const spot = document.createElement('span');
+    spot.textContent = '#' + position.toLocaleString('en-GB');
+    title.append('You’re ', spot, ' on the waitlist.');
+    const line = document.createElement('span');
+    line.textContent = 'One less number to remember.';
+    statusLine.replaceChildren(title, line);
+  } else {
+    // A cached, earlier version of the endpoint can confirm without a number.
+    title.textContent = 'You’re on the waitlist.';
+    statusLine.replaceChildren(title);
+  }
+  select('.header-join').textContent = 'Spot saved';
+  select('#waitlist-note').textContent = 'We’ll email you at launch.';
+  statusLine.tabIndex = -1;
+  statusLine.focus({ preventScroll: true });
+}
+
+for (const join of document.querySelectorAll('[data-join]')) {
+  join.addEventListener('click', event => {
+    event.preventDefault();
+    form.scrollIntoView({ block: 'center' });
+    (form.classList.contains('joined') ? statusLine : email).focus({ preventScroll: true });
+  });
+}
+
+email.addEventListener('input', () => {
+  email.removeAttribute('aria-invalid');
+  statusLine.textContent = '';
+});
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submit.disabled || form.classList.contains('joined')) return;
+  statusLine.textContent = '';
+  submit.disabled = true;
+  email.readOnly = true;
+  submitText.textContent = 'Joining…';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.value.trim(), website: form.elements.website.value }),
+      signal: controller.signal
+    });
+    if (response.status === 400) {
+      email.setAttribute('aria-invalid', 'true');
+      statusLine.textContent = 'Check your email address and try again.';
+      email.focus();
+    } else {
+      if (!response.ok) throw new Error('Unavailable');
+      const result = await response.json();
+      if (result.ok !== true) throw new Error('Unavailable');
+      confirmSignup(result.position);
+    }
+  } catch {
+    statusLine.textContent = 'We couldn’t save your email. Please try again in a moment.';
+  } finally {
+    clearTimeout(timer);
+    submit.disabled = false;
+    email.readOnly = false;
+    submitText.textContent = idleText;
   }
 });

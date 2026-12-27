@@ -1,21 +1,50 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="landing/src/brand/hardbound-reverse.png">
-  <img src="landing/src/brand/hardbound.png" alt="Hardbound" width="236">
+  <source media="(prefers-color-scheme: dark)" srcset="landing/src/brand/asof-reverse.png">
+  <img src="landing/src/brand/asof.png" alt="AsOf" width="158">
 </picture>
 
-**Built for blackouts.** Save your bank balance by hand and read the last entry on your Android phone when your bank’s app is down.
+**Your balance, offline.** Read the last balance saved on your phone and see when it was recorded, even when your bank’s app is down. A saved reading can go stale and cannot prove account ownership.
 
-This repository contains the [Android pilot](android/README.md), its interactive browser preview and the sandbox service. The preview uses fictional balances. The phone keeps its own encrypted log. The Android `prod` flavor is offline and uses its own storage. The gateway and automatic test connections apply only to `demo`.
+**Starling Bank is the first integration we’re working to complete.** The immediate goal is to read a simulated GBP balance with permission, save it on Android and reopen it offline. We’re deferring paid services, production onboarding and expansion to other banks. No live customer accounts are connected.
 
-[Open the interactive preview](https://daybook-lake-zeta.vercel.app/) · [Check the deployed revision](https://daybook-lake-zeta.vercel.app/health)
+The [Android app](android/README.md) has two builds for testing. AsOf Demo can contact sandbox providers. The offline `prod` build keeps a separate local journal and has no network access. The browser preview uses fictional balances.
+
+[Join the waitlist](https://asof-balance.vercel.app/#waitlist) · [Open the interactive preview](https://asof-balance.vercel.app/demo) · [Check the deployed revision](https://asof-balance.vercel.app/health)
+
+## Starling first
+
+**Verified on 22 December 2026.** Both Android authorization requests reached Starling’s sandbox form with the correct [callback](#sandbox-configuration), including the optional account details request. Customer approval, token exchange and the first balance read still need an end-to-end test. The gateway’s configuration flag alone cannot confirm any of these steps.
+
+### Next test in AsOf Demo
+
+1. Create a fictional GBP customer in the [Starling simulator](https://developer.starlingbank.com/). In Android Demo choose **United Kingdom → Starling Bank**. Leave the account reference blank and **Number and sort code** off. The first test only needs `account-list:read` and `balance:read`.
+2. Tap **Request connection**, approve in Starling, return to the same phone, unlock and tap **Finish connecting** within five minutes. Select the simulated GBP account.
+3. Compare the cleared balance with the simulator. Check the effective balance separately if returned. Change the simulated balance and tap **Refresh balance**. Confirm the new reading replaces the same UTC day’s entry.
+4. Reopen the app in airplane mode. Check that the last saved amount and receipt time remain visible. A failed refresh must leave both unchanged. Check denial, expiry and a later daily read before calling the integration complete.
+
+### Before connecting customers
+
+Keep paid plans, trials that convert to paid plans and production applications on hold until we revisit the budget. For live access, confirm the customer consent flow, the provider’s fees and minimums, the permitted refresh frequency and whether the phone may retain 30 recorded days after access ends.
+
+[Starling’s production requirements](https://developer.starlingbank.com/faq) cover regulated third parties and approved Marketplace partners. Another option is to evaluate a regulated account information provider such as [Yapily Connect](https://www.yapily.com/product/yapilyconnect). Confirm who provides the service under the [FCA’s agency guidance](https://www.fca.org.uk/firms/agency-models-under-psd2). Never ask customers for personal access tokens. See the [Starling pilot brief](STARLING-PILOT.md) for the questions to ask when funding is available.
+
+[Browse bank data providers by market](#worldwide-bank-data-providers) for future research.
+
+## iPhone app
+
+The [iPhone pilot](ios/README.md) is a native SwiftUI implementation in development for iOS 17 and later. Its offline journal includes manual entries, a local directory and encrypted history. It has no sandbox connections.
 
 ## Public website
 
-The [Hardbound landing page](landing/README.md) is an independent static project. The repository root deploys the test service. Keep provider settings and callbacks on that service.
+[AsOf](https://asof-balance.vercel.app/) and the [demo](https://asof-balance.vercel.app/demo) share one root Vercel deployment. The landing page is static. The Node [waitlist API](landing/README.md#mobile-waitlist) and Python sandbox run in separate functions. Only the demo can start test bank connections.
 
 ## Deployment
 
-Vercel watches this repository. Pushing to `main` triggers a production deployment. Compare the first 12 characters of the Git commit with `revision` at `/health`. The Vercel GitHub check reports deployment status. Only files under `public/` are static assets. The Python function in `api/index.py` serves the preview and API.
+The [bank API checks](https://asof-balance.vercel.app/checks) open on the registered callback host. Plaid creates a temporary sandbox item and requests its removal after reading the balance. SimpleFIN uses the developer demo. Starling and TrueLayer require approval in a separate window on the registered callback origin. Confirm **Read balance** in the original tab within five minutes. These checks use synthetic accounts only.
+
+Each successful check returns the amount and currency. The browser keeps results in memory until you clear them or leave. **Download JSON** saves the latest outcome per provider, including untested or unconfigured providers. A setup flag alone never counts as a successful read. Hosting and provider logs can still include request metadata and callback URLs.
+
+Deploy from the repository root using the existing hardbound-demo Vercel project. The root configuration builds landing/dist, serves the waitlist at /api/waitlist, and routes the demo, callbacks and App Links to api/index.py. See [deployment settings](landing/README.md#one-deployment) before switching public domains. Git deployments report their first 12 commit characters at /health. Manual CLI builds may report local.
 
 ## Local development
 
@@ -26,24 +55,25 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest discover
-python -c 'from wsgiref.simple_server import make_server; from api.index import app; make_server("127.0.0.1",8000,app).serve_forever()'
+npm ci --prefix landing
+npm run dev --prefix landing
 ```
 
-Open http://127.0.0.1:8000 to explore the fictional sample history. Use the local development server only for previewing synthetic data. It can log request URLs.
+Open http://127.0.0.1:4173/ for the homepage or http://127.0.0.1:4173/demo for the fictional journal. The development server starts the Python sandbox on a private loopback port. Use fictional data only.
 
 ## What leaves the phone
 
-The profile, manual bank details and balance history stay on the phone. The Android pilot can run a manual log or the offline demo without a backend.
+The profile, manual bank details and balance history stay on the phone. The Android app can run a manual log or the offline demo without a backend.
 
-* **Starling and TrueLayer** return to the phone via HTTPS App Links. The phone holds the pending request in memory for five minutes. Hardbound’s gateway validates the request, exchanges the code and refreshes tokens. It saves no pending approvals or tokens. The phone fetches balances directly from the provider.
+* **Starling and TrueLayer** return to the phone via HTTPS App Links. The phone holds the pending request in memory for five minutes. AsOf’s gateway validates the request, exchanges the code and refreshes tokens. It saves no pending approvals or tokens. The phone fetches balances directly from the provider.
 * **Plaid Sandbox** sends simulated balances through the gateway. The phone stores an encrypted connection handle.
 * **SimpleFIN and bunq** communicate directly with the Android app.
 
-If an HTTPS callback opens in the browser, the fallback page offers **Open Hardbound**. This request includes the provider’s code or denial and state in its URL. The page removes the query from the current history entry. Browser, hosting and provider logs have separate retention policies. Avoid recording request URLs or bodies. These test flows do not certify account ownership or a real balance.
+If an HTTPS callback opens in the browser, the fallback page offers **Open AsOf**. This request includes the provider’s code or denial and state in its URL. The page removes the query from the current history entry. Browser, hosting and provider logs have separate retention policies. Avoid recording request URLs or bodies. These test flows do not certify account ownership or a real balance.
 
 Demo 0.9 offers optional Starling account matching and detail display. Enable `account-identifier:read` on the Starling sandbox app for this feature. The phone sends only a consent flag to request this extra scope, then queries Starling directly for identifiers. See [Android setup](android/README.md#app-links).
 
-Use Android pilot 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. No migration is needed for local records.
+Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. After the demo host change, restart pending approvals and reconnect existing Plaid sandbox accounts. Keep the previous offline Android app installed to access its journals.
 
 ## Sandbox configuration
 
@@ -57,10 +87,42 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 
 For local Plaid tests, put one complete pair of sandbox credentials in `.env` at the repository root and restart the server. Exported Plaid settings take precedence over the file. The original `PLAID_CLIENT_ID` pair wins if both pairs are complete. Vercel uses its own environment settings.
 
-Register both HTTPS redirects on the hostname compiled into Android. The gateway uses `DAYBOOK_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
+For the hosted demo, register `https://hardbound-demo.vercel.app/callback` with Starling and `https://hardbound-demo.vercel.app/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `HARDBOUND_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
 
 ### Stateless approval
 
 The app creates a fresh PKCE verifier. The gateway accepts its S256 challenge at `/start` and returns an authorization URL, random state and an authenticated, expiring ticket bound to that state, challenge, client and redirect. The app keeps the ticket and verifier out of the browser. It checks the callback host, provider path and state before accepting a single response. After unlock, the user taps **Finish connecting**. The app consumes the request and sends the code, ticket, state and verifier in the HTTPS POST body. The gateway checks the ticket and verifier before contacting the provider. The provider must enforce single-use authorization codes. The gateway has no replay database. Both providers receive PKCE parameters. Confirm provider support and rejection of reused codes before any use beyond sandbox testing.
 
 Use fictional accounts only. The Plaid simulator relays synthetic balances. In-memory usage limits are per function instance. Restrict sandbox access and configure deployment-wide limits before expanding testing. This repository does not include Android builds, private keys or personal account data.
+
+## Worldwide bank data providers
+
+**For later research.** Starling is the only current priority. Android Demo also has test connections for TrueLayer, Plaid, SimpleFIN and bunq. All five use simulated accounts. The directory below includes other banks, intermediaries and national networks to investigate if we expand. Coverage changes by institution, product and account type. A listing implies neither free access nor approval for AsOf.
+
+<details>
+<summary>Browse providers by market and check local eligibility</summary>
+
+Reviewed 22 December 2026. Markets are examples. Use the linked directories to find additional participants and confirm current coverage.
+
+| Market | Bank APIs and data providers | What to check for AsOf |
+| --- | --- | --- |
+| United Kingdom | [Starling](https://developer.starlingbank.com/docs), [Monzo](https://docs.monzo.com/open-banking/), [Revolut](https://developer.revolut.com/docs/api/open-banking), [TrueLayer](https://docs.truelayer.com/docs/data-api-basics), [Yapily](https://status-institutions.yapily.com/), [Moneyhub](https://moneyhub.com/products/data-aggregation/) | Check [Open Banking’s directory](https://www.openbanking.org.uk/regulated-providers/) and confirm the service provider’s permissions. |
+| Continental Europe | [Tink](https://tink.com/products/account-aggregation), [Enable Banking](https://enablebanking.com/accounts-api/), [Powens](https://www.powens.com/products/financial-data-aggregation), [finAPI](https://www.finapi.io/en/products/country-coverage/), [Salt Edge](https://www.saltedge.com/products/account_information) | Check account information coverage for each bank and country separately from payment coverage. |
+| Netherlands and Nordic countries | [bunq](https://doc.bunq.com/monetary-account), [ABN AMRO](https://developer.abnamro.com/api-products/account-information-psd2/reference-documentation), [Nordea](https://developer.nordeaopenbanking.com/products/accounts-information) | Confirm the bank’s definition of available, booked or current balance before charting it. |
+| United States and Canada | [Plaid](https://plaid.com/docs/institutions/), [MX](https://docs.mx.com/), [Flinks](https://docs.flinks.com/guides/getting-started/about-flinks), [SimpleFIN](https://beta-bridge.simplefin.org/search-institutions) | Verify balance coverage by institution and whether a connection permits recurring reads. |
+| United States | [Akoya](https://docs.akoya.com/reference/balances), [Teller](https://teller.io/docs/api/), [Mastercard Open Finance](https://www.mastercard.com/us/en/business/open-finance/solutions/data/data-connect.html) | Confirm that the product allows ongoing balance display outside a payment or lending workflow. |
+| Brazil | [Belvo](https://developers.belvo.com/products/aggregation_brazil/aggregation-brazil-introduction), [Pluggy](https://docs.pluggy.ai/pt/docs/open-finance/overview) | Check [Open Finance Brasil](https://dados.openfinancebrasil.org.br/) and supported account types. |
+| Mexico | [Finerio Connect](https://blog.finerioconnect.com/que-es-la-conexion-a-bancos/), [Syncfy](https://syncfy.com/es/) | Verify whether the bank reports the balance directly. |
+| Chile | [Fintoc](https://www.fintoc.com/cl/producto/connections) | Confirm personal account eligibility and whether a balance is available without importing transactions. |
+| Nigeria | [Mono](https://docs.mono.co/docs/coverage) | Check the institution list and refresh requirements. |
+| South Africa | [truID](https://www.truid.co.za/) | Confirm whether customers can grant ongoing access or only share a statement. |
+| Bahrain, Saudi Arabia and UAE | [Tarabut](https://tarabut.com/bh/solutions/connect-insights), [Lean Technologies](https://docs.leantech.me/reference/fetchbalancesv2) | Check local availability and which balance types carry a timestamp. |
+| India | [Finvu](https://docs.finvu.in/), [Anumati](https://www.anumati.co.in/how-anumati-works/), Setu AA, CAMSfinserv, OneMoney and other [Sahamati members](https://sahamati.org.in/wp-content/uploads/2026/11/Stewarding-Open-Finance-Sahamati-Annual-Report-2026.pdf#page=46) | Under the [Account Aggregator framework](https://www.financialservices.gov.in/account-aggregator-framework), identify an eligible regulated Financial Information User. Check [participating institutions](https://sahamati.org.in/fip-fiu-in-account-aggregators-ecosystem/). |
+| Japan | [Moneytree LINK](https://faq.getmoneytree.com/data-from-moneytree-link) | Verify deposit account coverage and when balances were last updated. |
+| South Korea | [KFTC Open Banking](https://openapi.kftc.or.kr/openapi/openbanking/balanceInquiry) | Check eligibility to use the national balance inquiry service. |
+| Hong Kong, Singapore, Malaysia, Vietnam and Indonesia | [Finverse](https://www.finverse.com/bank-data-api) | Check individual and business account coverage separately for each bank. |
+| Philippines and Indonesia | [Brankas](https://api-reference.brankas.com/) | Confirm customer consent and balance access for the target institution. |
+| Australia | [Basiq](https://api.basiq.io/v2.1/reference/accounts), [Fiskil](https://www.fiskil.com/grow/banking-api/open-banking-au/cdr-data-access) | Check the [Consumer Data Right register](https://www.cdr.gov.au/find-a-provider) and permitted uses of saved data. |
+| New Zealand | [Akahu](https://www.akahu.nz/products-data) | Check one-time versus ongoing account access and refresh limits. |
+
+</details>

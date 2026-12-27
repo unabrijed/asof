@@ -1,1 +1,35 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","framework":null,"outputDirectory":"public","rewrites":[{"source":"/(.*)","destination":"/api/index"}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix landing --omit=dev",
+  "buildCommand": "npm run build --prefix landing",
+  "outputDirectory": "landing/dist",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "hardbound-demo.vercel.app" }],
+      "destination": "/demo",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "daybook-lake-zeta.vercel.app" }],
+      "destination": "/demo",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    { "source": "/demo", "destination": "/api/index" },
+    { "source": "/privacy", "destination": "/api/index" },
+    { "source": "/terms", "destination": "/api/index" },
+    { "source": "/checks/:path*", "destination": "/api/index" },
+    { "source": "/health", "destination": "/api/index" },
+    { "source": "/.well-known/assetlinks.json", "destination": "/api/index" },
+    { "source": "/callback", "destination": "/api/index" },
+    { "source": "/start", "destination": "/api/index" },
+    { "source": "/finish", "destination": "/api/index" },
+    { "source": "/refresh", "destination": "/api/index" },
+    { "source": "/plaid/:path*", "destination": "/api/index" },
+    { "source": "/truelayer/:path*", "destination": "/api/index" }
+  ]
+}

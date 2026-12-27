@@ -1,7 +1,7 @@
 {
-  "name": "Hardbound — Offline Balance Journal for Android",
-  "short_name": "Hardbound",
-  "description": "Explore the Hardbound Android pilot and try its sample balance history.",
+  "name": "AsOf — See your last saved bank balance offline",
+  "short_name": "AsOf",
+  "description": "If your bank app is down, see the last balance you entered by hand and when you saved it, even offline.",
   "lang": "en-GB",
   "start_url": "./",
   "display": "browser",
