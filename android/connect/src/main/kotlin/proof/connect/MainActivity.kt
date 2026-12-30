@@ -680,7 +680,7 @@ class MainActivity : ComponentActivity() {
         for(s in d.summaries) {
             val last=s.rows.first()
             BalancePanel {
-                Text((if(s.bank==Bank.PLAID) PLAID_BANK else s.bank.title)+"  ·  "+when(s.bank) { Bank.SIMPLEFIN -> "ONLINE DEMO"; Bank.DEMO -> "SIMULATED"; else -> "SANDBOX" },color=highlight,fontWeight=FontWeight.Bold)
+                Text(s.bank.bankName+"  ·  "+when(s.bank) { Bank.SIMPLEFIN -> "ONLINE DEMO"; Bank.DEMO -> "SIMULATED"; else -> "SANDBOX" },color=highlight,fontWeight=FontWeight.Bold)
                 Text(if(concealed) "••••••" else (last.reading.currency ?: s.bank.currency)+" "+last.reading.amount(),fontSize=32.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
                 Text("As of "+stamp.format(Instant.ofEpochMilli(last.time)),color=silver,fontSize=14.sp)
                 Text(when(s.bank) { Bank.SIMPLEFIN -> "Sample checking balance"; Bank.BUNQ -> "Available balance"; Bank.TRUELAYER,Bank.PLAID -> "Current balance"; else -> "Cleared balance" },color=Color.White)
@@ -871,7 +871,7 @@ class MainActivity : ComponentActivity() {
             BankTitle("GB",STARLING_BANK)
             StarlingInfo(s.rows.first().reading.account,s.identifiers)
             TextButton(::starlingManual,enabled=!busy) { Text("Log manually") }
-        } else ScreenTitle(if(s.bank==Bank.PLAID) PLAID_BANK else s.bank.title)
+        } else ScreenTitle(s.bank.bankName)
         Note(when(s.bank) {
             Bank.TRUELAYER -> "Mock Bank current balance from TrueLayer. Test funds only."
             Bank.PLAID -> "Simulated current balance from Plaid via AsOf’s server."
