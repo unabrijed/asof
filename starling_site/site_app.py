@@ -47,16 +47,11 @@ pages={
     "error": ("Connection incomplete.", "Return to the Android app to restart the connection. This can happen when approval is declined or the request expires.", "Bank connection"),
     "waiting": ("Setup in progress.", "The UK bank connection is not enabled yet. Try the SimpleFIN sample account or the offline demo in the Android app.", "Bank connection"),
 }
-def render(key, host=None):
+def render(key):
     heading,description,tag=pages[key]
-    brand=(os.environ.get("PILOT_NAME") or "AsOf").strip()
-    if brand.lower() in ("", "daybook"):
-        brand="AsOf"
+    brand=os.environ.get("PILOT_NAME","").strip() or "AsOf"
     show={"/demo":"home","/checks":"checks","/privacy":"privacy","/terms":"terms"}.get(key,"result")
-    # The original demo host opens the journal at /, so waitlist links there
-    # must return to the public origin. All other pages can use local paths.
-    home = os.getenv("SITE_ORIGIN", "") if host == "daybook-lake-zeta.vercel.app" else ""
-    return template.replace("@@HOME@@",html.escape(home)).replace("@@CHECKS@@",checks_markup if key=="/checks" else "").replace(
+    return template.replace("@@CHECKS@@",checks_markup if key=="/checks" else "").replace(
         "@@LAND@@",landscape if key=="/demo" else "").replace("@@PAGE@@",show).replace("@@TITLE@@",heading).replace("@@TAG@@",tag).replace(
         "@@COPY@@",html.escape(description)).replace("@@BRAND@@",html.escape(brand)).replace(
         "@@HIDE@@","hidden" if key in ("/demo","/checks") else "").replace(
@@ -85,7 +80,7 @@ def endpoint(env):
     method=env["REQUEST_METHOD"]
     if method in ("GET","HEAD"):
         if path in ("/demo","/checks","/privacy","/terms"):
-            return 200,render(path,env.get("HTTP_HOST"))
+            return 200,render(path)
         if path=="/.well-known/assetlinks.json":
             return 200,asset_links
         if path=="/health":
@@ -99,7 +94,7 @@ def endpoint(env):
                 query=env.get("QUERY_STRING","")
                 if valid_callback(query):
                     state=urllib.parse.parse_qs(query)["state"][0]
-                    return 200,render("web" if WEB_STATE.fullmatch(state) else "ok",env.get("HTTP_HOST"))
+                    return 200,render("web" if WEB_STATE.fullmatch(state) else "ok")
             except (ValueError,KeyError,TypeError):
                 pass
             return 400,render("error")

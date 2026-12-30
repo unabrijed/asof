@@ -23,9 +23,7 @@ class BankChecks(unittest.TestCase):
             self.assertNotIn(value, page)
 
     def test_combined_site(self):
-        with patch.dict("os.environ", {"SITE_ORIGIN": "https://asof.example"}):
-            self.assertIn('href="/#waitlist"', site.render("/demo", "asof.example"))
-            self.assertIn('href="https://asof.example/#waitlist"', site.render("/demo", "daybook-lake-zeta.vercel.app"))
+        self.assertIn('href="/#waitlist"', site.render("/demo"))
         self.assertIn('href="/demo"', site.render("/privacy"))
         provider = Gateway("synthetic", "test", "bank.example")
         env = {"REQUEST_METHOD":"GET", "HTTP_HOST":"asof.example", "PATH_INFO":"/checks",

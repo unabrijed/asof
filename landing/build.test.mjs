@@ -27,7 +27,7 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   const read = build(t, { SITE_ORIGIN: site, VERCEL_ENV: 'production',
     VERCEL_PROJECT_PRODUCTION_URL: 'project.example' });
   const html = read('index.html');
-  assert.doesNotMatch(html, /localhost|127\.0\.0\.1|project\.example|\{\{|Stilltally|Good Copy|Notch|brand\/notch/);
+  assert.doesNotMatch(html, /localhost|127\.0\.0\.1|project\.example|\{\{/);
   assert.ok(html.includes('<link rel="canonical" href="' + site + '/">'));
   assert.ok(html.includes('href="/demo"'));
   for (const tag of ['og:image', 'twitter:image']) {

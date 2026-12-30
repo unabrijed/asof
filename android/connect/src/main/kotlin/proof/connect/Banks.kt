@@ -277,7 +277,7 @@ internal class Banks(private val http:Transport=Https) {
         val pub=rsa().generatePublic(X509EncodedKeySpec(server)) as RSAPublicKey
         require(pub.modulus.bitLength() in 2048..4096)
         val link=Connection(Bank.BUNQ,secret,token,pair.private.encoded.base64(),pub.encoded.base64())
-        val payload=json.writeValueAsBytes(mapOf("description" to "Balance Logger sandbox","secret" to secret))
+        val payload=json.writeValueAsBytes(mapOf("description" to "AsOf sandbox","secret" to secret))
         bunq("device-server",payload,token,link.privateKey)
         return link
     }
