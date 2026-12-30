@@ -30,6 +30,34 @@ Keep paid plans, trials that convert to paid plans and production applications o
 
 [Browse bank data providers by market](#worldwide-bank-data-providers) for future research.
 
+## Signed bunq balances
+
+bunq signs its replies. AsOf Demo stores each signed sandbox reply, and **History → Export signed balance** saves one as a JSON file that somebody else can check.
+
+```sh
+python3 verify_bunq.py asof-bunq-2026-12-30.json
+```
+
+bunq issues a separate signing key to every installation, so a signature by itself is no evidence: anyone can create a key and sign a file. The verifier uses the installation token in the export to ask bunq over TLS which key it issued. It confirms the balance only if that key matches. Sandbox checks on 30 December 2026 found that the token could read the key and was refused account access.
+
+- **Check the key before an outage.** While bunq is unreachable the verifier reports **NOT CONFIRMED** and exits with 2. A reviewer who confirmed the key earlier can pass its fingerprint with `--pin`.
+- **bunq does not sign the time of the reading.** The saved time comes from the phone.
+- **The export is private and unencrypted.** It holds the full reply, which can include a name and IBAN, and the installation token. The balance cannot be redacted out of it without breaking the signature.
+- **Sandbox only.** The balances and customers are fictional. A complete run with a bunq test account is still to do, because bunq’s test-user signup was unavailable on 30 December 2026.
+
+## Sealed log
+
+A sealed log is an append-only chain of signed entries, so a saved balance cannot be changed, removed or reordered later without the check failing. The [whitepaper](https://asof-balance.vercel.app/whitepaper) explains the design and its limits. Its source is `landing/src/whitepaper.html`.
+
+```sh
+python3 verify_seal.py asof-sealed-everyday.json
+python3 verify_seal.py asof-sealed-everyday.json --pin HEAD
+```
+
+- **Three implementations agree.** `verify_seal.py`, `Seal.kt` and the demo’s **Seal** view each read logs the others wrote. `test_verify_seal.py`, `SealTest.kt` and `landing/journal.browser.cjs` hold the cross-checks.
+- **The app does not seal entries yet.** `Seal.kt` is not connected to storage, and the signing key is not in secure hardware. The demo’s key lives in the browser tab.
+- **An intact log is not a dated log.** The owner can write a new one. Only a head saved earlier, checked with `--pin`, shows that a log was not rewritten or cut short.
+
 ## iPhone app
 
 The [iPhone pilot](ios/README.md) is a native SwiftUI implementation in development for iOS 17 and later. Its offline journal includes manual entries, a local directory and encrypted history. It has no sandbox connections.

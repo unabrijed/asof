@@ -33,8 +33,8 @@ def country(name,code):
     find("All countries")
     type_into("Search country or code",code)
     find(name,True)
-prod=os.getenv("DAYBOOK_ENV","demo")=="prod"
-package="org.balanceproof.daybook" if prod else "org.balanceproof.connect"
+prod=os.getenv("ASOF_ENV",os.getenv("HARDBOUND_ENV","demo"))=="prod"
+package="org.balanceproof.hardbound" if prod else "org.balanceproof.connect"
 def launch():
     shell("am","start","-W","-n",package+"/proof.connect.MainActivity")
     time.sleep(1)
@@ -94,13 +94,32 @@ try:
     type_into("IFSC code","hdfc0abc123")
     find("HDFC Bank",partial=True)
     find("Save bank",True)
-    find("Add balance",True)
+    find("Add balance")
     type_into("Balance (" if prod else "Test balance","123.45")
     find("Save balance",True)
     find("INR 123.45")
+    find("Balance saved on this device.")
     find("Back",True)
+    find("Add balance",True)
+    type_into("Balance (" if prod else "Test balance","321.50")
+    find("±",True)
+    find("Save balance",True)
+    find("INR -321.50")
+    assert "123.45" not in shell("cat","/sdcard/connect-view.xml")
+    find("Back",True)
+    find("Hide",True)
+    shell("am","force-stop",package)
+    launch()
+    find("Unlock",True)
+    unlock()
+    find("Show")
+    assert "-321.50" not in shell("cat","/sdcard/connect-view.xml")
     find("View history",True)
-    find("INR 123.45")
+    find("Show")
+    assert "-321.50" not in shell("cat","/sdcard/connect-view.xml")
+    find("Show",True)
+    find("INR -321.50")
+    print("PASS hidden amounts on home and in history",flush=True)
     find("Remove bank and history",True)
     find("Erase from phone",True)
     print("PASS country switch, UK sort code, IFSC suggestion, manual entry and removal")
@@ -109,7 +128,7 @@ try:
     else:
         find("Choose a bank",True)
         find("Test connections",True)
-        if os.getenv("DAYBOOK_ONLINE_TEST")=="1":
+        if os.getenv("ASOF_ONLINE_TEST",os.getenv("HARDBOUND_ONLINE_TEST"))=="1":
             find("SimpleFIN  ·  Online USD",True)
             find("Fetch sample balance",True)
             time.sleep(8)
@@ -121,7 +140,7 @@ try:
         find("Daily logging on")
         find("View history",True)
         find("Refresh balance",True)
-        if os.getenv("DAYBOOK_ONLINE_TEST")=="1":
+        if os.getenv("ASOF_ONLINE_TEST",os.getenv("HARDBOUND_ONLINE_TEST"))=="1":
             time.sleep(4)
             find("Saved days  ·  1")
             assert "Could not validate" not in shell("cat","/sdcard/connect-view.xml")

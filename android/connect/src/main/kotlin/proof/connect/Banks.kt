@@ -95,7 +95,7 @@ internal object Https : Transport {
             c.useCaches=false
             c.setRequestProperty("Accept","application/json")
             c.setRequestProperty("Accept-Encoding","identity")
-            c.setRequestProperty("User-Agent","Hardbound-Sandbox/0.3")
+            c.setRequestProperty("User-Agent","AsOf-Sandbox/0.3")
             headers.forEach { (k,v)-> c.setRequestProperty(k,v) }
             if (body!=null) {
                 c.requestMethod="POST"
@@ -107,7 +107,7 @@ internal object Https : Transport {
             val status=c.responseCode
             if (status==503 && path.endsWith("/start")) throw Problem("This sandbox is awaiting setup. Try SimpleFIN or the offline demo.")
             if (status==502 && path.startsWith("/plaid/")) throw Problem("Plaid could not return a sample balance. Try again later.",true)
-            if (status==426) throw Problem("Update the Hardbound pilot to start a new approval.")
+            if (status==426) throw Problem("Update AsOf Demo to start a new approval.")
             if (status !in 200..201) {
                 val hint=when {
                     status in 300..399 -> "The sandbox redirected the request. Stopped for safety."
@@ -174,6 +174,17 @@ internal fun inspect(link:Connection, evidence:Reply):Reading {
         require(!info.has("source") && (!info.has("accountUid") || info.text("accountUid")==link.account))
     }
     return Reading(link.account,units("clearedBalance"),if(info.has("effectiveBalance")) units("effectiveBalance") else null)
+}
+
+// bunq issues a separate signing key per installation, so a signature alone proves nothing to a third party.
+// The installation token lets verify_bunq.py fetch that key from bunq itself. It cannot read accounts.
+internal fun exportBunq(link:Connection,obs:Observation):ByteArray {
+    require(link.bank==Bank.BUNQ)
+    inspect(link,obs.reply)
+    return json.writerWithDefaultPrettyPrinter().writeValueAsBytes(linkedMapOf(
+        "format" to "asof-bunq-balance/1","environment" to "sandbox","receivedAt" to obs.time,
+        "body" to obs.reply.bytes.base64(),"signature" to obs.reply.signature,
+        "serverKey" to link.publicKey,"installationToken" to link.installation))
 }
 
 internal class Banks(private val http:Transport=Https) {

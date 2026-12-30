@@ -126,6 +126,14 @@ internal class Local(private val ctx:Context) {
         Dashboard(Profile(info.text("name"),info.text("country")),list,manual)
     }
 
+    fun exportBunq(time:Long):ByteArray=synchronized(lock) {
+        val p=checkNotNull(plan(Bank.BUNQ))
+        val o=checkNotNull(load(p.id+"/"+day(time)))
+        // A refresh can replace the day's reading. Never export one the user did not choose.
+        require(o.integer("receiptTime")==time)
+        exportBunq(p.connection,Observation(time,Reply(o.text("bytes").bytes64(),o.text("sig"))))
+    }
+
     // Manual logs have no provider token, network transport or scheduled work.
     private fun saveManual(log:ManualLog) {
         check(exists() && log.id.startsWith("manual/"))
@@ -133,7 +141,9 @@ internal class Local(private val ctx:Context) {
     }
     fun addBank(details:BankDetails)=synchronized(lock) {
         val currency=currencyFor(details.region) ?: java.util.Currency.getInstance("USD")
-        saveManual(ManualLog("manual/"+UUID.randomUUID(),details,currency,emptyList()))
+        val id="manual/"+UUID.randomUUID()
+        saveManual(ManualLog(id,details,currency,emptyList()))
+        id
     }
     fun addBalance(id:String,minor:Long)=synchronized(lock) {
         require(id.startsWith("manual/"))

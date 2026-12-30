@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 class PendingTest {
     private val state="a".repeat(43)
-    private val host="daybook.example"
+    private val host="asof.example"
     private val start=Pending(Bank.STARLING,state,"verifier","ticket",false,123L)
     private val link="https://$host/callback?state=$state&code=test%2Bcode"
     @Test fun challengeUsesVerifierText() {

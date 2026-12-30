@@ -1,5 +1,5 @@
 ---
-name: hardbound-sandbox
+name: asof-sandbox
 description: Work on AsOf’s fictional browser dashboard, Python WSGI service, provider sandbox integrations, Android callback handoff or demo privacy pages.
 ---
 

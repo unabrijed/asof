@@ -35,10 +35,27 @@ internal class ManualLog(val id:String,val details:BankDetails,val currency:Curr
 
 internal fun Currency.amount(minor:Long) = BigDecimal.valueOf(minor,defaultFractionDigits).toPlainString()
 
+// Format only for display. The editor takes ungrouped text and storage uses integer minor units.
+internal fun Currency.displayAmount(minor:Long,locale:java.util.Locale=java.util.Locale.getDefault()):String {
+    val scale=defaultFractionDigits
+    return java.text.NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits=scale
+        maximumFractionDigits=scale
+    }.format(BigDecimal.valueOf(minor,scale))
+}
+
 internal fun Currency.parseAmount(raw:String):Long? {
     val value = raw.trim()
     if(!Regex("-?[0-9]+([.,][0-9]+)?").matches(value)) return null
     val number = BigDecimal(value.replace(',','.'))
     if(number.scale() > defaultFractionDigits) return null
     return runCatching { number.movePointRight(defaultFractionDigits).longValueExact() }.getOrNull()
+}
+
+internal val ManualEntry.utcDay:Long get() = Math.floorDiv(time,86_400_000L)
+
+// Entries are newest first. Anchor the chart to the last saved day, even during an outage.
+internal fun List<ManualEntry>.inWindow(days:Int):List<ManualEntry> {
+    val latest=firstOrNull()?.utcDay ?: return emptyList()
+    return takeWhile { latest-it.utcDay < days }
 }

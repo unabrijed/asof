@@ -1,5 +1,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@android:color/black"/>
-    <foreground android:drawable="@drawable/hardbound_foreground"/>
-    <monochrome android:drawable="@drawable/hardbound_foreground"/>
+    <foreground android:drawable="@drawable/asof_foreground"/>
+    <monochrome android:drawable="@drawable/asof_foreground"/>
 </adaptive-icon>

@@ -1,5 +1,5 @@
 ---
-name: hardbound-landing
+name: asof-landing
 description: Build or change AsOf’s public landing page, interactive phone preview, SEO, the waitlist, FAQ answers, social metadata, or shared site deployment configuration.
 ---
 

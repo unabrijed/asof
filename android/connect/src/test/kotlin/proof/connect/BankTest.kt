@@ -87,6 +87,13 @@ class BankTest {
         val account=api.bunqAccounts(api.registerBunq(api.createBunq())).single()
         val obs=api.fetch(account)
         assertEquals("120.41",inspect(account,obs.reply).amount())
+        val file=parse(exportBunq(account,obs))
+        assertArrayEquals(body,file.text("body").bytes64())
+        assertEquals("device-token",file.text("installationToken"))
+        assertEquals(setOf("format","environment","receivedAt","body","signature","serverKey","installationToken"),
+            file.fieldNames().asSequence().toSet())
+        for(secret in listOf("sandbox_testkey","session-token",account.privateKey)) assertFalse(file.toString().contains(secret))
+        assertTrue(runCatching { exportBunq(account,Observation(1,Reply(body+32.toByte(),obs.reply.signature))) }.isFailure)
         assertTrue(runCatching { inspect(account.select("458"),obs.reply) }.isFailure)
         assertTrue(runCatching { inspect(account,Reply(body)) }.isFailure)
         assertTrue(runCatching { inspect(account,Reply(body+32.toByte(),obs.reply.signature)) }.isFailure)

@@ -8,11 +8,11 @@ Paths below start at the root of `unabrijed/asof`. Follow the relevant project s
 
 | Task | Entry points | Skill |
 | --- | --- | --- |
-| Android app, local journal, APKs | `android/connect/`, [Android guide](android/README.md) | [hardbound-android](.agents/skills/hardbound-android/SKILL.md) |
-| Native iPhone app | `ios/Hardbound/`, [Swift checks and build](ios/README.md) | SwiftUI and the offline journal model |
-| Public site, search and answer metadata | `landing/src/`, `landing/build.mjs`, [site guide](landing/README.md) | [hardbound-landing](.agents/skills/hardbound-landing/SKILL.md) |
-| Browser demo, provider sandbox, App Links | `api/index.py`, `starling_site/`, [service guide](README.md) | [hardbound-sandbox](.agents/skills/hardbound-sandbox/SKILL.md) |
-| Identity, copy, icons, store listing | `landing/src/brand/`, `android/fastlane/` | [hardbound-brand](.agents/skills/hardbound-brand/SKILL.md) |
+| Android app, local journal, APKs | `android/connect/`, [Android guide](android/README.md) | [asof-android](.agents/skills/asof-android/SKILL.md) |
+| Native iPhone app | `ios/AsOf/`, [Swift checks and build](ios/README.md) | SwiftUI and the offline journal model |
+| Public site, search and answer metadata | `landing/src/`, `landing/build.mjs`, [site guide](landing/README.md) | [asof-landing](.agents/skills/asof-landing/SKILL.md) |
+| Browser demo, provider sandbox, App Links | `api/index.py`, `starling_site/`, [service guide](README.md) | [asof-sandbox](.agents/skills/asof-sandbox/SKILL.md) |
+| Identity, copy, icons, store listing | `landing/src/brand/`, `android/fastlane/` | [asof-brand](.agents/skills/asof-brand/SKILL.md) |
 
 ## Product boundaries
 
