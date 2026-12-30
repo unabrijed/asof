@@ -10,13 +10,16 @@ The log is a chain. Entry i is an ECDSA P-256 signature, by the phone's key, ove
 
 previous is the SHA-256 of the 92 bytes of the entry before, or of the key (DER) for entry 0.
 commit is HMAC-SHA256(salt, data), so the owner can show one balance and withhold the rest.
-data is JSON. kind "bank" is a balance the app fetched: the bank, the service it came through, the account,
-the amount, the SHA-256 of the reply the app stored and whether the bank signed that reply.
-kind "manual" is a balance the owner typed.
+data is JSON. kind "bank" is a balance the app fetched: the bank and its country, the service it came through,
+the holder's name and the account number as the bank's reply gave them (empty when it gave neither), the amount,
+the SHA-256 of the reply the app stored and whether the bank signed that reply.
+kind "manual" is a balance the owner typed, with the bank and country the owner chose.
 The head is the SHA-256 of the last entry's 92 bytes.
 
 A log that passes was not changed, reordered or thinned after it was written. Passing alone does not show
 when it was written: the owner can make a new key and write a whole new log. A head you saved earlier does.
+A holder and an account number are what the bank's reply said, as the phone recorded it. Unless the bank signed
+that reply, the phone is the only witness. Nothing here shows that the person holding the file is the holder.
 Times come from the phone's clock. Exit codes: 0 continues from your pin, 1 rejected, 2 intact but not pinned.
 """
 import argparse, base64, hashlib, hmac, json, re, struct, subprocess, sys, tempfile, time
@@ -53,25 +56,35 @@ def day(ms): return datetime.fromtimestamp(ms / 1000, timezone.utc)
 
 
 def describe(data):
-    """What an opened entry says. Unknown kinds are named, not interpreted."""
+    """What an opened entry says, one fact per line. Unknown kinds are named, not interpreted."""
     try: item = strict(data)
     except Rejected: item = None
     need(isinstance(item, dict) and type(item.get("kind")) is str, "an opened entry is not AsOf data")
+    money = lambda: (re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
+                     and len(item["bank"]) <= 120 and re.fullmatch(r"[A-Z]{2}", item.get("country", "ZZ")))
     if item["kind"] == "bank":
-        need(set(item) == {"kind", "environment", "bank", "source", "account", "currency", "amount", "reply", "signed"}
-             and all(type(item[k]) is str for k in item if k != "signed") and type(item["signed"]) is bool
-             and re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
-             and re.fullmatch(r"[0-9a-f]{64}", item["reply"]) and len(item["bank"]) <= 120 and len(item["source"]) <= 120 and len(item["account"]) <= 300
-             and len(item["environment"]) <= 32, "an opened entry is not a balance")
-        signed = "the bank signed its reply" if item["signed"] else "no bank signature"
-        via = "" if item["source"] in item["bank"] else " via " + item["source"]
-        return (f'{item["currency"]} {item["amount"]}  {item["bank"]}{via}  account ending {item["account"][-6:]}  '
-                f'(fetched by the app, {item["environment"]}, {signed})\n              reply SHA-256 {item["reply"]}')
+        need(set(item) == {"kind", "environment", "country", "bank", "source", "holder", "number", "account", "currency", "amount",
+                           "reply", "signed"}
+             and all(type(item[k]) is str for k in item if k != "signed") and type(item["signed"]) is bool and money()
+             and re.fullmatch(r"[0-9a-f]{64}", item["reply"]) and len(item["source"]) <= 120 and len(item["account"]) <= 300
+             and len(item["environment"]) <= 32 and len(item["holder"]) <= 120 and len(item["number"]) <= 40,
+             "an opened entry is not a balance")
+        said = lambda value: value or "not reported by the bank"
+        signed = ("the bank signed it. Check that signature with the bank's own export" if item["signed"]
+                  else "no bank signature, so only the phone vouches for it")
+        return "\n".join([f'{item["currency"]} {item["amount"]}',
+                          f'Bank     {item["bank"]}, {item["country"]}',
+                          f'Holder   {said(item["holder"])}',
+                          f'Account  {said(item["number"])}',
+                          f'Source   fetched by the app through {item["source"]} ({item["environment"]}), connection ending {item["account"][-6:]}',
+                          f'Reply    SHA-256 {item["reply"]}: {signed}'])
     if item["kind"] != "manual": return "kind " + item["kind"][:32] + ", not read by this version"
-    need(set(item) == {"kind", "bank", "currency", "amount"} and all(type(v) is str for v in item.values())
-         and re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
-         and len(item["bank"]) <= 120, "an opened entry is not a balance")
-    return f'{item["currency"]} {item["amount"]}  {item["bank"]}  (typed in by the owner)'
+    # Logs written before the country was recorded have no country field.
+    need(set(item) - {"country"} == {"kind", "bank", "currency", "amount"} and all(type(v) is str for v in item.values())
+         and money(), "an opened entry is not a balance")
+    return "\n".join([f'{item["currency"]} {item["amount"]}',
+                      f'Bank     {item["bank"]}' + (f', {item["country"]}' if "country" in item else ""),
+                      "Source   typed in by the owner. No bank confirmed the amount, the holder or the account"])
 
 
 def check(data, pin=None, now=None):
@@ -142,12 +155,13 @@ def main():
                 "                    all of it today. Save the head below and check a later export with --pin.")
     print(f"  Entries     {facts['entries']}" + (f"   {stamp(facts['first'])} to {stamp(facts['last'])}" if facts["entries"] else ""))
     for i, when, what, hidden in facts["shown"]:
-        print(f"  #{i:<10}{stamp(when)}  " + "\n".join(map(printable, what.split("\n"))))
+        print(f"  #{i:<10}{stamp(when)}  " + "\n              ".join(map(printable, what.split("\n"))))
         if hidden: print(f"              {hidden} more on that day not shown")
     print(f"  Not shown   {facts['entries'] - len(facts['shown'])}")
     for w in facts["warnings"]: print("  WARNING    ", w)
     print(f"  Key SHA-256 {facts['fingerprint']}\n  Head        {facts['head']}")
-    print("Times come from the phone's clock. Balances may have changed since.")
+    print("Times come from the phone's clock. Balances may have changed since.\n"
+          "A holder or account number is what the bank's reply said. Match the holder to the person's ID yourself.")
     return 0 if args.pin else 2
 
 

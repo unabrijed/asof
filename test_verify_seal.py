@@ -118,22 +118,41 @@ class VerifySeal(unittest.TestCase):
         # The same text Seal.fetched writes in the Android app (SealTest.kt).
         reply = hashlib.sha256(b'{"clearedBalance":{"currency":"GBP","minorUnits":120416}}').hexdigest()
         self.assertEqual(reply, "0ff97c6afbb3838fa4bbef74e07276cec970de5c691e56c9c5e8cdcc93abad9c")
-        item = ('{"kind":"bank","environment":"sandbox","bank":"Starling Bank","source":"Starling","account":"0a1b2c3d-0000-4000-8000-00000000abcd",'
-                '"currency":"GBP","amount":"1204.16","reply":"' + reply + '","signed":false}')
+        item = ('{"kind":"bank","environment":"sandbox","country":"GB","bank":"Starling Bank","source":"Starling","holder":"","number":"",'
+                '"account":"0a1b2c3d-0000-4000-8000-00000000abcd","currency":"GBP","amount":"1204.16",'
+                '"reply":"' + reply + '","signed":false}')
+        # bunq's signed reply names the holder and the IBAN.
+        named = (item.replace('"holder":""', '"holder":"Test Person"').replace('"number":""', '"number":"NL00BUNQ0000000000"')
+                 .replace('"signed":false', '"signed":true').replace('"country":"GB"', '"country":"NL"'))
         log = Log(self.folder.name, "bank")
-        log.add(T0, data=item.encode())
-        what = check(log.export(), now=T0)["shown"][-1][2]
-        self.assertIn("GBP 1204.16  Starling Bank  account ending 00abcd  (fetched by the app, sandbox, no bank signature)", what)
-        self.assertIn("reply SHA-256 " + reply, what)
-        for bad in (item.replace('"signed":false', '"signed":"no"'), item.replace(reply, "00"), item.replace(',"signed":false', "")):
+        log.add(T0, data=item.encode()); log.add(T0 + 1, data=named.encode())
+        bare, full = (shown[2].split("\n") for shown in check(log.export(), now=T0)["shown"])
+        self.assertEqual(["GBP 1204.16", "Bank     Starling Bank, GB", "Holder   not reported by the bank", "Account  not reported by the bank",
+                          "Source   fetched by the app through Starling (sandbox), connection ending 00abcd"], bare[:5])
+        self.assertEqual("Reply    SHA-256 " + reply + ": no bank signature, so only the phone vouches for it", bare[5])
+        self.assertEqual(["Holder   Test Person", "Account  NL00BUNQ0000000000"], full[2:4])
+        self.assertIn("the bank signed it", full[5])
+        for bad in (item.replace('"signed":false', '"signed":"no"'), item.replace(reply, "00"), item.replace(',"signed":false', ""),
+                    item.replace('"country":"GB",', ""), item.replace('"country":"GB"', '"country":"gb"'), item.replace('"holder":"",', "")):
             other = Log(self.folder.name, "bad" + str(len(bad)))
             other.add(T0, data=bad.encode())
             with self.assertRaises(Rejected): check(other.export(), now=T0)
 
     def test_log_written_by_the_android_app(self):
+        # Written before the country was recorded. Such logs still read.
         facts = check(FROM_KOTLIN, now=T0 + DAY)
         self.assertEqual(3, facts["entries"])
-        self.assertIn("GBP 1204.16  Test bank", facts["shown"][-1][2])
+        self.assertEqual(["GBP 1204.16", "Bank     Test bank"], facts["shown"][-1][2].split("\n")[:2])
+
+    def test_typed_balance_names_its_country(self):
+        log = Log(self.folder.name, "typed")
+        log.add(T0, data=b'{"kind":"manual","country":"GB","bank":"Test bank","currency":"GBP","amount":"1204.16"}')
+        self.assertEqual(["GBP 1204.16", "Bank     Test bank, GB",
+                          "Source   typed in by the owner. No bank confirmed the amount, the holder or the account"],
+                         check(log.export(), now=T0)["shown"][0][2].split("\n"))
+        bad = Log(self.folder.name, "typed-bad")
+        bad.add(T0, data=b'{"kind":"manual","country":"Britain","bank":"Test bank","currency":"GBP","amount":"1204.16"}')
+        with self.assertRaises(Rejected): check(bad.export(), now=T0)
 
 
 if __name__ == "__main__":
