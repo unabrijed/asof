@@ -113,6 +113,7 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
       <p>A typed balance is what the owner typed. A stronger entry is one where the bank itself signed the amount.</p>
       <p>bunq signs its replies. AsOf Demo stores each signed reply exactly as received and can export one for somebody else to check. Our tests against bunq’s test system on 30 December 2026 found that bunq issues a different signing key to every installation. A signature alone is therefore no evidence, because anyone can make a key. The checker asks bunq which key it issued and compares.</p>
       <p>Most banks do not sign their replies. For those, a reading fetched over a secure connection is still only the phone’s word for what the bank said.</p>
+      <p>A fetched entry records the bank, its country and, when the bank’s reply gives them, the account holder’s name and the account number. bunq’s signed reply gives both. The checker lists each one, or says the bank did not report it.</p>
     </section>
 
     <section id="limits">
@@ -122,7 +123,7 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
         <li><b>When it was written, on its own.</b> Times come from the phone’s clock. The checker flags a clock that went backwards or an entry dated in the future.</li>
         <li><b>That the history is the only one.</b> The owner can erase the app, set the clock back and write a new log. Only a head saved earlier by someone else exposes that.</li>
         <li><b>Your balance now.</b> A saved balance can be out of date the moment after it is saved.</li>
-        <li><b>That the account is yours.</b> A typed entry carries no proof of ownership.</li>
+        <li><b>That the account is yours.</b> A typed entry names no holder and no account number. A fetched entry repeats what the bank’s reply said, and unless the bank signed that reply the phone is the only witness. Nothing shows that the person presenting a log is the holder. A reviewer still matches the name to an ID.</li>
       </ul>
       <p>Fully tamper-proof storage that depends on nobody else is not possible against the person who owns the phone. What is possible is to make every change visible to anyone who looked before.</p>
     </section>

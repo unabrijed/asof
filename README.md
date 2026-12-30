@@ -55,9 +55,10 @@ python3 verify_seal.py asof-sealed-everyday.json --pin HEAD
 ```
 
 - **Three implementations agree.** `verify_seal.py`, `Seal.kt` and the demo’s **Seal** view each read logs the others wrote. `test_verify_seal.py`, `SealTest.kt` and `landing/journal.browser.cjs` hold the cross-checks.
-- **AsOf Demo seals every balance it fetches.** The entry names the bank, the service it came through, the account, the amount and the SHA-256 of the stored reply, and says whether the bank signed that reply. The signing key is made in the Android Keystore and cannot be exported. **Export sealed balance** writes the whole chain and shows only the chosen reading. This has passed unit tests and has not yet been run on a phone or emulator.
+- **AsOf Demo seals every balance it fetches.** The entry names the bank and its country, the service it came through, the amount and the SHA-256 of the stored reply, and says whether the bank signed that reply. It also holds the account holder’s name and the account number when the bank’s reply gave them. Today that is bunq, whose signed reply lists the name and IBAN, and the practice bank, which uses a fictional pair. The other connections report neither yet. The signing key is made in the Android Keystore and cannot be exported. **Export sealed balance** writes the whole chain and shows only the chosen reading. This has passed unit tests and has not yet been run on a phone or emulator.
 - **Typed entries are not sealed in the app yet.** The browser demo seals them with a key that lives in the tab.
 - **A seal is not the bank’s signature.** It shows the phone recorded this reading and did not change it afterwards. Only bunq signs its replies. Every connection is a sandbox.
+- **A seal does not show whose account it is.** The holder and account number are what the bank’s reply said, as the phone recorded it. Unless the bank signed that reply, the phone is the only witness. Nothing shows that the person presenting a log is the holder, so a reviewer still matches the name to an ID. A sealed export shows the name and number in full.
 - **An intact log is not a dated log.** The owner can write a new one. Only a head saved earlier, checked with `--pin`, shows that a log was not rewritten or cut short.
 
 ## iPhone app
