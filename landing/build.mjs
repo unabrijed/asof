@@ -73,17 +73,20 @@ const faq = questions.map(({ id, title, answer, link }) => {
         </details>`;
 }).join('\n        ');
 
+const paperTitle = 'AsOf whitepaper — A balance record you can check without the bank';
+const paperDescription = 'How AsOf seals each saved balance so anyone can check, offline, that nothing was changed later. What is built, what is not, and what it cannot prove.';
 const tokens = {
-  home, title, description, social, socialAlt, faq, repository,
+  home, title, description, social, socialAlt, faq, repository, paperTitle, paperDescription,
   waitlistHidden: waitlistOpen ? '' : 'hidden',
   waitlistNote: waitlistOpen ? 'Android &amp; iPhone launch emails.' : 'Waitlist opens soon.',
   schema: JSON.stringify(schema).replaceAll('<', '\\u003c'),
   robots: indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow'
 };
-const html = (await readFile('src/index.html', 'utf8')).replace(/\{\{(\w+)\}\}/g, (_, key) => {
+const page = async file => (await readFile('src/' + file, 'utf8')).replace(/\{\{(\w+)\}\}/g, (_, key) => {
   if (!Object.hasOwn(tokens, key)) throw new Error('Unknown template token ' + key);
   return tokens[key];
 });
+const html = await page('index.html');
 
 await mkdir('dist/brand', { recursive: true });
 const files = ['style.css', 'preview.js', 'mark.svg', 'site.webmanifest',
@@ -92,17 +95,20 @@ const files = ['style.css', 'preview.js', 'mark.svg', 'site.webmanifest',
 for (const file of files) await copyFile('src/' + file, 'dist/' + file);
 
 await writeFile('dist/index.html', html);
+await writeFile('dist/whitepaper.html', await page('whitepaper.html'));
 await writeFile('dist/robots.txt', indexable
   ? `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${home}sitemap.xml\n`
   : 'User-agent: *\nDisallow: /\n');
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${home}</loc></url>
+  <url><loc>${home}whitepaper</loc></url>
 </urlset>
 `);
 const resources = [
   `- [AsOf](${home})`,
   `- [How it works](${home}#how)`,
+  `- [Whitepaper: sealed balance logs](${home}whitepaper)`,
   ...(waitlistOpen ? [`- [Join the waitlist](${home}#waitlist)`] : []),
   `- [AsOf on GitHub](${repository})`
 ];

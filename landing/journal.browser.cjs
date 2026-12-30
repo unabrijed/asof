@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core')
-const {spawn}=require('node:child_process'), assert=require('node:assert/strict')
+const {spawn,spawnSync}=require('node:child_process'), assert=require('node:assert/strict')
 // Run from the workspace with playwright-core and Chrome installed.
 const fs=require('node:fs')
 const path=require('node:path')
@@ -80,6 +80,14 @@ async function run(){
    assert.ok(await page.locator('#waitlist-status').evaluate(el=>el===document.activeElement))
    await page.click('a[href="#waitlist-privacy"]')
    await page.waitForSelector('#waitlist-privacy[open]')
+   const paper=await page.goto(landing+'/whitepaper')
+   assert.equal(paper.status(),200)
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'whitepaper at '+width)
+   assert.ok(await page.isVisible('.contents a[href="#limits"]'))
+   if([1440,390].includes(width))await page.screenshot({path:out+'/asof-whitepaper-'+width+'.png',fullPage:true})
+   await page.click('.paper .pill')
+   await page.waitForURL(landing+'/demo#seal')
+   await page.waitForSelector('#verdict code')
    await page.goto(landing+'/#privacy')
    await page.waitForSelector('details#privacy[open]')
    await page.click('a.learn')
@@ -177,6 +185,40 @@ async function run(){
      assert.ok((await page.locator('#rows tr').first().boundingBox()).y<700)
      await page.click('[data-index="0"]')
      if(width===390)await page.screenshot({path:out+'/asof-history.png'})
+     await page.click('.web-nav a[href="#overview"]')
+     await page.waitForSelector('#plot:visible')
+     for(const step of ['save','outage'])assert.equal(await page.getAttribute('[data-step='+step+']','aria-pressed'),null)
+     await page.click('[data-step=seal]')
+     await page.waitForSelector('#verdict code')
+     assert.equal(await page.getAttribute('.web-nav [aria-current]','href'),'#seal')
+     assert.match(await page.textContent('#verdict'),/Intact/)
+     const sealed=async name=>{
+      const file=out+'/sealed-'+name+'.json'
+      fs.writeFileSync(file,await page.evaluate(()=>sealedLog()))
+      return spawnSync('python3',[__dirname+'/../verify_seal.py',file],{encoding:'utf8'})
+     }
+     if(width===390){
+      const good=await sealed('good')
+      assert.equal(good.status,2,good.stdout+good.stderr)
+      assert.match(good.stdout,/INTACT, NOT PINNED[^]*typed in by the owner/)
+      const head=/Head\s+([0-9a-f]{64})/.exec(good.stdout)[1]
+      assert.equal(await page.textContent('#verdict code'),head)
+     }
+     for(const cheat of ['#forge','#erase']){
+      await page.click(cheat)
+      await page.waitForSelector('#verdict.broken')
+      assert.equal(await page.locator('#chain .bad').count(),1)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      if(width===390){
+       const bad=await sealed(cheat.slice(1))
+       assert.equal(bad.status,1,bad.stdout)
+       if(cheat==='#forge')await page.screenshot({path:out+'/asof-seal-broken.png',fullPage:true})
+      }
+      await page.click('#repair')
+      await page.waitForSelector('#verdict:not(.broken) code')
+     }
+     assert.equal(await page.getAttribute('[data-step=seal]','aria-pressed'),null)
+     assert.equal(await page.locator('.steps .done').count(),3)
      await page.click('.web-nav a[href="#overview"]')
      await page.waitForSelector('#plot:visible')
      await page.locator('[data-guide]:visible').last().click()

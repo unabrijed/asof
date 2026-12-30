@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 function build(t, env = {}, failure = false) {
-  const cwd = mkdtempSync(join(tmpdir(), 'hardbound-site-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'asof-site-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   symlinkSync(join(here, 'src'), join(cwd, 'src'), 'dir');
   const run = spawnSync(process.execPath, [join(here, 'build.mjs')], {
@@ -35,6 +35,15 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   }
   assert.ok(read('robots.txt').includes('Sitemap: ' + site + '/sitemap.xml'));
   assert.ok(read('sitemap.xml').includes('<loc>' + site + '/</loc>'));
+  // The whitepaper is a second public page. It must state what is not built and make no credit offer.
+  const paper = read('whitepaper.html');
+  assert.doesNotMatch(paper, /localhost|127\.0\.0\.1|project\.example|\{\{|pilot/i);
+  assert.ok(paper.includes('<link rel="canonical" href="' + site + '/whitepaper">'));
+  assert.ok(read('sitemap.xml').includes('<loc>' + site + '/whitepaper</loc>'));
+  assert.ok(html.includes('href="/whitepaper"') && read('llms.txt').includes(site + '/whitepaper'));
+  for (const claim of ['The phone app does not write sealed logs yet', 'AsOf does not offer credit', 'That the account is yours', 'href="/demo#seal"']) {
+    assert.ok(paper.includes(claim), claim);
+  }
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
   const find = type => graph.find(node => node['@type'] === type);
   assert.equal(find('WebSite').url, site + '/');
@@ -96,15 +105,15 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
 });
 
 test('production falls back to the landing project domain', t => {
-  const read = build(t, { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'hardbound.example' });
+  const read = build(t, { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'asof.example' });
   assert.doesNotMatch(read('index.html'), /hardbound-demo|hardbound-landing/);
   for (const path of ['/demo', '/demo#history', '/privacy', '/terms']) {
     assert.ok(read('index.html').includes('href="' + path + '"'));
   }
-  assert.ok(read('llms-full.txt').includes('https://hardbound.example/demo'));
+  assert.ok(read('llms-full.txt').includes('https://asof.example/demo'));
   assert.match(read('robots.txt'), /Allow: \/\n/);
   assert.match(read('index.html'), /content="index,follow,max-image-preview:large"/);
-  assert.match(read('sitemap.xml'), /https:\/\/hardbound\.example\//);
+  assert.match(read('sitemap.xml'), /https:\/\/asof\.example\//);
 });
 
 test('local and preview builds stay out of search', t => {

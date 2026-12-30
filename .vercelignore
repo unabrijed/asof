@@ -17,3 +17,5 @@ landing/*.browser.cjs
 landing/dev.mjs
 landing/README.md
 dev_sandbox.py
+verify_bunq.py
+verify_seal.py

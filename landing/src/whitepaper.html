@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{paperTitle}}</title>
+  <meta name="description" content="{{paperDescription}}">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="{{robots}}">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="{{home}}whitepaper">
+  <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/mark.svg">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="AsOf">
+  <meta property="og:url" content="{{home}}whitepaper">
+  <meta property="og:title" content="{{paperTitle}}">
+  <meta property="og:description" content="{{paperDescription}}">
+  <meta property="og:image" content="{{social}}">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body id="top" class="paper-page">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a class="brand" href="/"><img src="/brand/asof.svg" width="99" height="31" alt="AsOf"></a>
+    <a class="pill header-join" href="/demo#seal">Try the seal <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </header>
+  <main class="wrap paper">
+    <p class="kicker">Whitepaper · Draft 0.1 · 30 December 2026</p>
+    <h1>A balance record you can check <em>without the bank.</em></h1>
+    <p class="lead">AsOf keeps the last balance you saved readable when your bank’s app is down. This paper describes the next layer: sealing every saved balance, so that anyone can later check that nothing was changed, offline and without trusting AsOf.</p>
+
+    <aside class="standing" aria-label="Status">
+      <strong>Where this stands</strong>
+      <p>The format, a checker and a working browser demo exist and are tested against each other. The phone app does not write sealed logs yet. Bank connections run against test systems only. Nothing here is a product you can rely on today.</p>
+    </aside>
+
+    <div class="contents" role="navigation" aria-label="Contents">
+      <a href="#why">1. Why</a><a href="#goals">2. Goals</a><a href="#cheats">3. Who might cheat</a><a href="#log">4. The sealed log</a>
+      <a href="#show">5. Showing one balance</a><a href="#check">6. Checking a log</a><a href="#bank">7. Balances signed by a bank</a>
+      <a href="#limits">8. What it cannot prove</a><a href="#built">9. What is built</a><a href="#next">10. Where we are heading</a><a href="#try">11. Try it</a>
+    </div>
+
+    <section id="why">
+      <h2>1. Why</h2>
+      <p>Nine of the largest banks and building societies in the UK reported at least 803 hours of unplanned outages in two years. That is more than 33 days. <a href="https://committees.parliament.uk/committee/158/treasury-committee/news/205611/more-than-one-months-worth-of-it-failures-at-major-banks-and-building-societies-in-the-last-two-years/" rel="noopener noreferrer">The Treasury Committee published the figures in March 2025.</a></p>
+      <p>During an outage you cannot see your balance, and you have nothing to show anyone else. A screenshot can be edited in seconds. A number you remember is only a number you remember.</p>
+      <p>AsOf’s first answer is simple. Save the balance on your phone before the outage and read it during one. The second answer, described here, is to make that saved record hard to alter quietly.</p>
+    </section>
+
+    <section id="goals">
+      <h2>2. Goals</h2>
+      <ul>
+        <li><b>It works offline.</b> Saving, reading and checking need no server, no account and no connection.</li>
+        <li><b>Anyone can check it.</b> The format is public. The reference checker is about 140 lines of Python and uses only openssl.</li>
+        <li><b>Later changes show.</b> Editing, removing or reordering a saved balance makes the check fail.</li>
+        <li><b>You choose what to show.</b> You can reveal one balance and keep every other amount hidden.</li>
+        <li><b>It says what it cannot prove.</b> The checker reports its limits in plain words every time.</li>
+      </ul>
+    </section>
+
+    <section id="cheats">
+      <h2>3. Who might cheat</h2>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Who</th><th scope="col">What they try</th><th scope="col">What happens</th></tr></thead>
+        <tbody>
+          <tr><td>Someone holding a copy of your log</td><td>Edit an amount or a date</td><td>Caught. They cannot sign for your key.</td></tr>
+          <tr><td>The owner, later</td><td>Raise an old balance, or delete a bad day</td><td>Caught. Every entry is chained to the one before.</td></tr>
+          <tr><td>The owner, later</td><td>Cut recent entries off the end</td><td>Caught only by someone who saved an earlier fingerprint of the log.</td></tr>
+          <tr><td>The owner, starting again</td><td>Make a new key and write a whole new history</td><td>Caught only by someone who saved an earlier fingerprint. See section 8.</td></tr>
+          <tr><td>AsOf</td><td>Change your record</td><td>AsOf never holds your log or your key.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="log">
+      <h2>4. The sealed log</h2>
+      <p>The log is a chain. Each time a balance is saved, the phone signs 92 bytes with a P-256 key that belongs to that log:</p>
+      <pre>"asof-seal-v1"   12 bytes
+previous         32 bytes   SHA-256 of the entry before, or of the public key for the first entry
+index             8 bytes   position in the log, counted from 0
+time              8 bytes   milliseconds since 1970, UTC, from the phone’s clock
+commit           32 bytes   HMAC-SHA256(salt, data)</pre>
+      <p>Because each entry contains the hash of the one before it, changing any entry changes every hash after it, and the signatures stop matching. Because the first entry contains the hash of the key, a log cannot be moved to another key.</p>
+      <p>The <b>head</b> is the SHA-256 of the last entry. It is a 64-character fingerprint of the whole history up to that moment.</p>
+      <p>Nothing is ever replaced. If you save twice in one day, or correct a mistake, the log gains an entry. The app can still show only the latest.</p>
+    </section>
+
+    <section id="show">
+      <h2>5. Showing one balance</h2>
+      <p>The signed entry does not contain the amount. It contains a commitment: a keyed hash of the amount with a random 32-byte salt that stays on the phone.</p>
+      <p>To show a balance, you hand over the chain together with the salt and data for the entries you choose. The checker confirms that each one matches its commitment. The other amounts stay hidden, and without their salts they cannot be guessed by trying numbers.</p>
+      <p>The dates of the hidden entries are visible, and so is their count. The checker says so when another entry exists on the same day as one you showed.</p>
+    </section>
+
+    <section id="check">
+      <h2>6. Checking a log</h2>
+      <pre>python3 verify_seal.py asof-log.json
+python3 verify_seal.py asof-log.json --pin HEAD</pre>
+      <p>The checker gives one of three answers.</p>
+      <ul>
+        <li><b>Rejected.</b> Something was changed, moved, removed or signed by another key.</li>
+        <li><b>Intact, not pinned.</b> Nothing was changed after it was written. This alone does not show when it was written.</li>
+        <li><b>Unchanged since your pin.</b> The log continues from a head you saved earlier. Nothing before that point was rewritten or cut.</li>
+      </ul>
+      <p>The pin is the important part. A person who saw the head last month can be sure that this month’s log is the same history with entries added.</p>
+    </section>
+
+    <section id="bank">
+      <h2>7. Balances signed by a bank</h2>
+      <p>A typed balance is what the owner typed. A stronger entry is one where the bank itself signed the amount.</p>
+      <p>bunq signs its replies. AsOf Demo stores each signed reply exactly as received and can export one for somebody else to check. Our tests against bunq’s test system on 30 December 2026 found that bunq issues a different signing key to every installation. A signature alone is therefore no evidence, because anyone can make a key. The checker asks bunq which key it issued and compares.</p>
+      <p>Most banks do not sign their replies. For those, a reading fetched over a secure connection is still only the phone’s word for what the bank said.</p>
+    </section>
+
+    <section id="limits">
+      <h2>8. What it cannot prove</h2>
+      <ul>
+        <li><b>That the amount was true.</b> A typed entry proves what was typed and that it was not changed afterwards.</li>
+        <li><b>When it was written, on its own.</b> Times come from the phone’s clock. The checker flags a clock that went backwards or an entry dated in the future.</li>
+        <li><b>That the history is the only one.</b> The owner can erase the app, set the clock back and write a new log. Only a head saved earlier by someone else exposes that.</li>
+        <li><b>Your balance now.</b> A saved balance can be out of date the moment after it is saved.</li>
+        <li><b>That the account is yours.</b> A typed entry carries no proof of ownership.</li>
+      </ul>
+      <p>Fully tamper-proof storage that depends on nobody else is not possible against the person who owns the phone. What is possible is to make every change visible to anyone who looked before.</p>
+    </section>
+
+    <section id="built">
+      <h2>9. What is built</h2>
+      <div class="table"><table>
+        <thead><tr><th scope="col">Part</th><th scope="col">State</th></tr></thead>
+        <tbody>
+          <tr><td>Log format and checker (<a href="{{repository}}/blob/main/verify_seal.py" rel="noopener noreferrer">verify_seal.py</a>)</td><td>Built and tested</td></tr>
+          <tr><td>Android implementation of the format</td><td>Built and tested. Not yet used by the app.</td></tr>
+          <tr><td>Browser implementation in the <a href="/demo#seal">demo</a></td><td>Built. Its logs pass the Python checker.</td></tr>
+          <tr><td>Export and check of a bunq-signed balance</td><td>Built. Test system only. A full run with a bunq test account is still to do.</td></tr>
+          <tr><td>Phone app writing a sealed log</td><td>Not built</td></tr>
+          <tr><td>Signing key held in the phone’s secure hardware</td><td>Not built</td></tr>
+          <tr><td>iPhone</td><td>Not built</td></tr>
+          <tr><td>Connections to real customer accounts</td><td>None</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="next">
+      <h2>10. Where we are heading</h2>
+      <ul>
+        <li><b>Hardware keys.</b> Hold the signing key in the phone’s secure hardware, with a certificate from the phone maker showing that the genuine app on an unmodified phone made the signatures.</li>
+        <li><b>Witnesses.</b> Make it one tap to send a head to a person or a service you choose, so a pin exists before you need it.</li>
+        <li><b>More bank-signed balances.</b> Add banks that sign what they send, and study ways to prove what a bank sent when it does not.</li>
+        <li><b>A bridge during an outage.</b> If a lender could trust a sealed, bank-signed record, it could cover a customer while their bank is down and be repaid first when the bank returns. This is an idea we are studying. AsOf does not offer credit, holds no licence or approval to do so, and makes no promise that it will.</li>
+      </ul>
+    </section>
+
+    <section id="try">
+      <h2>11. Try it</h2>
+      <p>Open the <a href="/demo#seal">demo</a>, change an old balance and watch the check fail. Then download the sealed log and run the checker on your own computer.</p>
+      <p><a class="pill primary" href="/demo#seal">Open the demo <svg aria-hidden="true"><use href="#external"/></svg></a></p>
+      <p class="small">The demo uses fictional balances and a key that lives in your browser tab. Comments and corrections are welcome on <a href="{{repository}}" rel="noopener noreferrer">GitHub</a>.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="/"><img src="/brand/asof.svg" width="79" height="25" alt="AsOf"></a>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/demo">Demo <svg aria-hidden="true"><use href="#external"/></svg></a>
+      <a class="github" href="{{repository}}" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+  </footer>
+</body>
+</html>

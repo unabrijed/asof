@@ -452,6 +452,53 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .entries.wide tr.selected { background: #f2f2f1 }
   .history .entries.wide td:not(:first-child) { padding-block: 0 }
 }
+
+/* Three things to try, and the seal view */
+.steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; list-style: none; padding: 0; margin: 28px 0 -8px }
+.steps button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 62px; padding: 9px 16px; text-align: left; border: 1px solid var(--line); border-radius: 16px; font-size: 15px; font-weight: 580; line-height: 1.3 }
+.steps b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); font-size: 13px; font-weight: 600 }
+.steps small { display: block; font-size: 13px; font-weight: 450; color: var(--muted) }
+.steps .done b { background: var(--ink); color: #fff; font-size: 0 }
+.steps .done b::after { content: "✓"; font-size: 14px }
+.steps .next button { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+.history .steps, .seal-view, .seal .workspace > :not(.accounts) { display: none }
+.seal .workspace { display: block }
+.seal .seal-view { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 34px clamp(40px,6vw,90px); margin: 34px 0 20px; align-items: start }
+.seal-view h2 { font-size: clamp(30px,3.4vw,44px); font-weight: 500; letter-spacing: -.045em }
+.seal-view > div > p { color: var(--muted); margin-top: 12px; max-width: 44ch; text-wrap: pretty }
+#verdict { margin-top: 24px; padding: 20px 22px; border-radius: 18px; background: var(--soft) }
+#verdict strong { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 580; letter-spacing: -.03em }
+#verdict strong::before { content: "✓"; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px }
+#verdict p { font-size: 15px; color: #484848; margin-top: 8px }
+#verdict code { display: block; margin-top: 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere; color: #484848 }
+#verdict.broken { background: #fbeceb }
+#verdict.broken strong { color: #8a1f14 }
+#verdict.broken strong::before { content: "✕"; background: #8a1f14 }
+.cheat { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
+.cheat .pill { font-size: 14px }
+.seal-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; font-size: 14px; font-weight: 500 }
+.seal-links > * { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
+.seal-note { font-size: 13px !important; margin-top: 6px !important }
+#chain td:last-child { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0 }
+#chain td { padding-block: 15px }
+#chain .bad td { background: #fbeceb; color: #8a1f14 }
+#chain .bad td:first-child { box-shadow: inset 2px 0 0 #8a1f14; padding-left: 10px }
+#chain .after td { color: #a3a3a3; text-decoration: line-through }
+#chain .was td:nth-child(2) { font-weight: 450; color: var(--muted) }
+#to-seal { margin-top: 10px }
+@media (max-width: 860px) {
+  .steps { margin: 22px 0 -6px; gap: 8px }
+  .steps button { padding: 8px 12px; gap: 10px; font-size: 14px }
+  .seal .seal-view { grid-template-columns: 1fr; margin-top: 26px }
+}
+@media (max-width: 610px) {
+  .steps { margin: 16px 0 -4px; gap: 6px }
+  .steps button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; min-height: 0; font-size: 13px; border-radius: 14px }
+  .steps b { width: 24px; height: 24px; font-size: 12px }
+  .steps small { display: none }
+  .cheat .pill { flex: 1 1 auto }
+  #chain td, #chain-head th { font-size: 13px }
+}
 </style>
 <noscript><style>
   .home .workspace, .home .endnote, .home .web-nav, .home [data-guide] { display: none }
@@ -489,6 +536,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
     <nav class="web-nav" aria-label="Journal">
       <a href="#overview" aria-current="page">Overview</a>
       <a href="#history">History</a>
+      <a href="#seal">Seal</a>
       <a href="/checks" class="checks-mode">API checks</a>
     </nav>
     <nav class="tools" aria-label="Resources">
@@ -503,6 +551,11 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   <section class="journal" aria-labelledby="heading">
     <h1 class="sr" id="heading" tabindex="-1">Balance overview</h1>
     <noscript>Enable JavaScript to try the sample journal. It works without a bank login.</noscript>
+    <ol class="steps" aria-label="Three things to try">
+      <li><button type="button" data-step="save"><b>1</b><span>Save a balance<small>Type any amount</small></span></button></li>
+      <li><button type="button" data-step="outage"><b>2</b><span>Take the bank down<small>Read it anyway</small></span></button></li>
+      <li><button type="button" data-step="seal"><b>3</b><span>Try to change it<small>Watch the seal break</small></span></button></li>
+    </ol>
     <div class="workspace">
       <div class="accounts" role="group" aria-label="Sample accounts">
         <button type="button" class="account" data-index="0" aria-label="Everyday account in British pounds" aria-pressed="true">
@@ -601,6 +654,30 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
         </div>
       </section>
     </div>
+    <section class="seal-view" aria-labelledby="seal-title">
+      <div>
+        <h2 id="seal-title">Sealed when you <em>saved it.</em></h2>
+        <p>Every saved balance is signed and chained to the one before. Change or remove any of them later and the check below fails.</p>
+        <div id="verdict" role="status" aria-atomic="true"><strong>Checking…</strong></div>
+        <div class="cheat" role="group" aria-label="Try to cheat">
+          <button type="button" class="pill line" id="forge">Add £1,000 to an old balance</button>
+          <button type="button" class="pill line" id="erase">Delete a day</button>
+          <button type="button" class="pill primary" id="repair" hidden>Undo the change</button>
+        </div>
+        <div class="seal-links">
+          <button type="button" id="export-seal">Download this sealed log</button>
+          <a href="@@HOME@@/whitepaper" rel="noreferrer">How it works <svg aria-hidden="true"><use href="#across"/></svg></a>
+        </div>
+        <p class="seal-note">The download shows today’s balance and hides the rest. Anyone can check it offline with <b>verify_seal.py</b>.</p>
+        <p class="seal-note">In this demo the signing key lives in this tab. The phone app does not seal entries yet.</p>
+      </div>
+      <div>
+        <table aria-label="Sealed entries, newest first">
+          <thead id="chain-head"><tr><th scope="col">Saved</th><th scope="col">Balance</th><th scope="col">Seal</th></tr></thead>
+          <tbody id="chain"></tbody>
+        </table>
+      </div>
+    </section>
     <div class="endnote">
       <p>Fictional balances. Edits reset when you leave or reload.</p>
       <button type="button" id="reset" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 1.5 6"/></svg>Reset samples</button>
@@ -646,6 +723,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       <h2 id="offline-title">Saved before the outage.</h2>
       <p>AsOf keeps the last entry on your phone. Your bank balance may have changed since then.</p>
       <a class="pill primary" href="@@HOME@@/#waitlist" rel="noreferrer">Join the AsOf waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
+      <button type="button" class="pill line" id="to-seal">Has it been changed since?</button>
     </div>
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
@@ -658,6 +736,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       <li>Choose a sample account and select <b>Add balance</b>.</li>
       <li>Enter an amount and select <b>Save balance</b>.</li>
       <li>Select <b>Simulate an outage</b>, then <b>Check the saved entry</b> to see the amount and date you saved.</li>
+      <li>Open <b>Seal</b> and try to change an old balance.</li>
     </ol>
     <details>
       <summary>Test connections</summary>
@@ -675,7 +754,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   <div class="prose" @@HIDE@@><small>@@TAG@@</small><h1>@@TITLE@@</h1><p>@@COPY@@</p>
 <section class="legal privacy-text">
 <h2>Waitlist</h2><p>The AsOf waitlist stores your email address, signup date and waitlist number for Android and iPhone launch updates. Submitting the same email again shows the same number. It has no access to your balances. <a href="@@HOME@@/#waitlist-privacy" rel="noreferrer">Read about the waitlist</a>.</p>
-<h2>Sample journal</h2><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser.</p>
+<h2>Sample journal</h2><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser. The seal view creates a signing key in the open tab and discards it when you leave.</p>
 <h2>Browser API checks</h2><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p>
 <h2>On your device</h2><p>The Android app encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p>
 <h2>Online demo</h2><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. AsOf requests the balance only. Your profile stays on the phone.</p>
@@ -695,6 +774,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   <span>@@BRAND@@ Demo</span>
   <nav aria-label="More information">
     <button type="button" data-guide aria-haspopup="dialog">Demo guide</button>
+    <a href="@@HOME@@/whitepaper" rel="noreferrer">Whitepaper</a>
     <a href="/privacy">Privacy</a>
     <a href="/terms">Demo terms</a>
   </nav>

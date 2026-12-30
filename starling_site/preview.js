@@ -53,6 +53,9 @@ function change(minor) {
 function inHistory() {
   return location.hash === '#history';
 }
+function inSeal() {
+  return location.hash === '#seal';
+}
 function make(tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -98,7 +101,7 @@ function mark(index, inspect) {
   }
 }
 function draw() {
-  if (masked || inHistory() || !plot.clientWidth) {
+  if (masked || inHistory() || inSeal() || !plot.clientWidth) {
     chart = null;
     plot.removeAttribute('aria-valuetext');
     tooltip.hidden = true;
@@ -294,7 +297,7 @@ function renderEntries(history) {
 function render() {
   const history = inHistory();
   for (const link of $$('.web-nav a')) {
-    if (link.hash === (history ? '#history' : '#overview')) link.setAttribute('aria-current','page');
+    if (link.hash === (history ? '#history' : inSeal() ? '#seal' : '#overview')) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
   for (const button of $$('[data-index]')) {
@@ -305,7 +308,8 @@ function render() {
   }
   $('.journal').classList.toggle('history', history);
   $('.journal').classList.toggle('masked', masked);
-  $('#heading').textContent = history ? 'History' : 'Balance overview';
+  $('.journal').classList.toggle('seal', inSeal());
+  $('#heading').textContent = history ? 'History' : inSeal() ? 'Seal' : 'Balance overview';
   $('#label').textContent = account.name + ' account · ' + account.currency;
   $('#visibility').setAttribute('aria-label', masked ? 'Show balances' : 'Hide balances');
   showAmount(history ? selectedAge : 0);
@@ -313,6 +317,9 @@ function render() {
   $('#reset').hidden = !accounts.some(a => a.initial !== a.samples.at(-1));
   renderEntries(history);
   draw();
+  renderSteps();
+  if (inSeal()) renderSeal();
+  else syncSeals().catch(() => {});
 }
 
 function notify(message, undo) {
@@ -403,6 +410,7 @@ $('#sample-form').onsubmit = event => {
   oldestFirst = false;
   selectedAge = 0;
   month = monthStart(lastDay);
+  progress.save = true;
   editor.close();
   render();
   notify('Saved for ' + stamp(0) + '.', () => samples[samples.length - 1] = previous);
@@ -432,6 +440,8 @@ $('#show-saved').onclick = () => {
   $('#saved-account').textContent = account.name + ' account · Sample';
   $('#unavailable').hidden = true;
   $('#saved-example').hidden = false;
+  progress.outage = true;
+  renderSteps();
   outage.setAttribute('aria-labelledby','offline-title');
   amount.focus({preventScroll:true});
   outage.scrollTop = 0;
@@ -450,6 +460,171 @@ window.onhashchange = () => {
   $('#heading').focus({preventScroll:true});
   window.scrollTo(0,0);
 };
+// Sealed log. The same format as verify_seal.py and Seal.kt, built with WebCrypto.
+const text = new TextEncoder();
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+const sha = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+const ECDSA = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
+const progress = { save: false, outage: false, seal: false };
+function sealedBytes(previous, index, time, commit) {
+  const bytes = new Uint8Array(92);
+  bytes.set(text.encode('asof-seal-v1'));
+  bytes.set(previous, 12);
+  const view = new DataView(bytes.buffer);
+  view.setBigUint64(44, BigInt(index));
+  view.setBigUint64(52, BigInt(time));
+  bytes.set(commit, 60);
+  return bytes;
+}
+async function commitment(salt, data) {
+  const key = await crypto.subtle.importKey('raw', salt, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
+}
+function balanceData(owner, minor) {
+  return text.encode(JSON.stringify({ kind: 'manual', bank: owner.name, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
+}
+// Returns the head, or the first entry that fails. Each entry learns its own short seal for display.
+async function checkSeal(seal) {
+  let previous = await sha(seal.key);
+  for (const [i, entry] of seal.entries.entries()) {
+    const bytes = sealedBytes(previous, i, entry.time, entry.commit);
+    const bound = hex(await commitment(entry.salt, entry.data)) === hex(entry.commit);
+    if (!bound || !await crypto.subtle.verify(ECDSA, seal.keys.publicKey, entry.sig, bytes)) return { failed: i };
+    previous = await sha(bytes);
+    entry.seal = hex(previous).slice(0, 10);
+  }
+  return { head: hex(previous) };
+}
+async function appendSeal(owner, time, minor) {
+  const seal = owner.seal;
+  if (seal.backup) { seal.entries = seal.backup; seal.backup = null }
+  const { head } = await checkSeal(seal);
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const data = balanceData(owner, minor);
+  const commit = await commitment(salt, data);
+  const previous = Uint8Array.from(head.match(/../g), pair => parseInt(pair, 16));
+  const sig = new Uint8Array(await crypto.subtle.sign(ECDSA, seal.keys.privateKey, sealedBytes(previous, seal.entries.length, time, commit)));
+  seal.entries.push({ time, minor, salt, data, commit, sig });
+  seal.last = minor;
+}
+async function buildSeal(owner) {
+  const keys = await crypto.subtle.generateKey(ECDSA, false, ['sign', 'verify']);
+  owner.seal = { keys, key: new Uint8Array(await crypto.subtle.exportKey('spki', keys.publicKey)), entries: [], backup: null };
+  for (const [i, minor] of owner.samples.entries()) {
+    // 08:14 UTC each day, and never later than now.
+    await appendSeal(owner, Math.min((lastDay - owner.samples.length + 1 + i) * day + 29_640_000, Date.now() - 60_000), minor);
+  }
+}
+const sealsReady = globalThis.crypto?.subtle ? Promise.all(accounts.map(buildSeal)) : Promise.reject();
+sealsReady.catch(() => {});
+// A save, an undo or a reset each add an entry. Nothing is ever replaced.
+let sealQueue = sealsReady;
+function syncSeals() {
+  return sealQueue = sealQueue.then(async () => {
+    for (const owner of accounts) {
+      if (owner.seal.last !== owner.samples.at(-1)) await appendSeal(owner, Date.now(), owner.samples.at(-1));
+    }
+  });
+}
+const sealTime = dateFormat({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+async function renderSeal() {
+  const verdict = $('#verdict');
+  const owner = account;
+  try { await syncSeals() } catch {
+    verdict.replaceChildren(make('strong', 'This browser cannot run the check.'), make('p', 'Sealing needs a secure connection and a current browser.'));
+    return;
+  }
+  const seal = owner.seal;
+  const result = await checkSeal(seal);
+  if (owner !== account || location.hash !== '#seal') return;
+  const broken = result.failed !== undefined;
+  verdict.classList.toggle('broken', broken);
+  if (broken) {
+    const when = shortDate.format(seal.entries[result.failed].time);
+    verdict.replaceChildren(make('strong', 'Changed after it was saved.'),
+      make('p', 'The entry for ' + when + ' no longer matches its signature, so it and everything after it are rejected.'));
+    progress.seal = true;
+  } else {
+    verdict.replaceChildren(make('strong', 'Intact. Nothing was changed.'),
+      make('p', seal.entries.length + ' entries, each signed and chained to the one before. Save this fingerprint somewhere else and a rewritten log can never match it:'),
+      make('code', result.head));
+  }
+  $('#forge').textContent = 'Add ' + account.symbol + '1,000 to an old balance';
+  $('#forge').hidden = $('#erase').hidden = broken;
+  $('#repair').hidden = !broken;
+  const latest = seal.entries.length - 1;
+  $('#chain').replaceChildren(...seal.entries.slice(-8).reverse().map((entry, j) => {
+    const i = latest - j, row = document.createElement('tr');
+    const replaced = seal.entries.slice(i + 1).some(later => Math.floor(later.time / day) === Math.floor(entry.time / day));
+    row.className = broken && i === result.failed ? 'bad' : broken && i > result.failed ? 'after' : replaced ? 'was' : '';
+    row.insertCell().textContent = sealTime.format(entry.time);
+    row.insertCell().textContent = masked ? '••••••' : money(entry.minor) + (replaced ? ' · replaced' : '');
+    row.insertCell().textContent = broken && i >= result.failed ? (i === result.failed ? 'broken' : 'rejected') : entry.seal;
+    return row;
+  }));
+  renderSteps();
+}
+function renderSteps() {
+  const next = Object.keys(progress).find(step => !progress[step]);
+  for (const button of $$('[data-step]')) {
+    const step = button.dataset.step;
+    button.parentNode.className = progress[step] ? 'done' : step === next ? 'next' : '';
+  }
+}
+async function tamper(change) {
+  const seal = account.seal;
+  seal.backup = seal.entries;
+  seal.entries = seal.entries.map(entry => ({ ...entry }));
+  await change(seal.entries, seal.entries.length - 4);
+  await renderSeal();
+  $('#repair').focus({ preventScroll: true });
+}
+// What someone editing the saved file could do: rewrite the amount and its commitment. They cannot re-sign it.
+$('#forge').onclick = () => tamper(async (entries, i) => {
+  const entry = entries[i];
+  entry.minor += 100000;
+  entry.data = balanceData(account, entry.minor);
+  entry.commit = await commitment(entry.salt, entry.data);
+});
+$('#erase').onclick = () => tamper((entries, i) => entries.splice(i, 1));
+$('#repair').onclick = () => {
+  account.seal.entries = account.seal.backup;
+  account.seal.backup = null;
+  renderSeal().then(() => $('#forge').focus({ preventScroll: true }));
+};
+// openssl and Java read DER signatures. WebCrypto writes the two numbers side by side.
+function der(raw) {
+  const integer = bytes => {
+    let start = 0;
+    while (start < 31 && !bytes[start]) start++;
+    const body = [...bytes.slice(start)];
+    return body[0] & 128 ? [2, body.length + 1, 0, ...body] : [2, body.length, ...body];
+  };
+  const body = [...integer(raw.slice(0, 32)), ...integer(raw.slice(32))];
+  return new Uint8Array([48, body.length, ...body]);
+}
+function sealedLog() {
+  const { key, entries } = account.seal, shown = entries.at(-1);
+  return JSON.stringify({
+    format: 'asof-seal/1', key: b64(key),
+    entries: entries.map(entry => ({ time: entry.time, commit: b64(entry.commit), sig: b64(der(entry.sig)) })),
+    opened: { [entries.length - 1]: { salt: b64(shown.salt), data: b64(shown.data) } }
+  }, null, 1);
+}
+$('#export-seal').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([sealedLog()], { type: 'application/json' }));
+  link.download = 'asof-sealed-' + account.name.toLowerCase() + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+const stepActions = { save: () => $('#edit').click(), outage: () => $('#try-outage').click(), seal: () => { location.hash = '#seal' } };
+for (const button of $$('[data-step]')) button.onclick = () => {
+  if (button.dataset.step !== 'seal' && location.hash === '#seal') history.replaceState(null, '', '#overview'), render();
+  stepActions[button.dataset.step]();
+};
+$('#to-seal').onclick = () => { outage.close(); location.hash = '#seal' };
 accounts.forEach(a => a.initial = a.samples.at(-1));
 render();
 new ResizeObserver(draw).observe(plot);

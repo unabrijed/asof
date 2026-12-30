@@ -193,3 +193,33 @@ footer svg, .github svg { width: 15px; height: 15px }
   .signup input[type=email] { padding-inline: 8px }
   .primary { padding: 0 15px }
 }
+
+/* Whitepaper */
+.paper { max-width: 760px; padding: clamp(28px, 5vw, 70px) 0 90px }
+.paper h1 { font-size: clamp(38px, 6vw, 68px); margin: 14px 0 0 }
+.kicker { font-size: 14px; font-weight: 550; color: var(--secondary) }
+.paper .lead { font-size: clamp(18px, 1.8vw, 21px); line-height: 1.55; color: var(--secondary); margin-top: 26px; text-wrap: pretty }
+.paper .standing { margin: 36px 0 0; padding: 22px 24px; border-radius: 18px; background: #f4f4f3 }
+.paper .standing p { margin-top: 6px; color: #3c3c3c }
+.contents { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; margin-top: 34px; padding: 14px 0; border-block: 1px solid var(--line); font-size: 15px }
+.contents a { padding: 7px 0 }
+.paper section { margin-top: 56px; scroll-margin-top: 20px }
+.paper h2 { font-size: clamp(24px, 2.6vw, 30px) }
+.paper section p, .paper li { color: #333; line-height: 1.65; margin-top: 14px; text-wrap: pretty }
+.paper ul { padding-left: 20px; margin: 6px 0 0 }
+.paper section a:not(.pill) { color: #101010; text-decoration: underline; text-underline-offset: 3px }
+.paper pre { margin: 18px 0 4px; padding: 18px 20px; border-radius: 14px; background: #101010; color: #f2f2f2; font: 13.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; overflow-x: auto }
+.paper .table { overflow-x: auto; margin-top: 18px }
+.paper table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5 }
+.paper th { text-align: left; font-size: 13px; font-weight: 500; color: var(--secondary); padding: 0 14px 10px 0 }
+.paper td { vertical-align: top; padding: 13px 14px 13px 0; border-top: 1px solid var(--line) }
+.paper td:last-child, .paper th:last-child { padding-right: 0 }
+.paper .pill { margin-top: 8px }
+.paper .small { font-size: 14px; color: var(--secondary) }
+.paper-page .header-join { gap: 8px }
+.paper-page .header-join svg { width: 15px; height: 15px }
+@media (max-width: 760px) {
+  .contents { grid-template-columns: 1fr }
+  .paper section { margin-top: 44px }
+  .paper pre { font-size: 12px; padding: 14px }
+}

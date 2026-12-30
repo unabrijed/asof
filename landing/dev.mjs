@@ -32,7 +32,7 @@ createServer(async (req, res) => {
     upstream.on('error', () => res.writeHead(502).end());
     return req.pipe(upstream);
   }
-  const file = path === '/' ? '/index.html' : path;
+  const file = path === '/' ? '/index.html' : path === '/whitepaper' ? '/whitepaper.html' : path;
   const type = types[extname(file)];
   if (type && /^\/(brand\/)?[a-z0-9-]+\.[a-z]+$/.test(file)) {
     try {
