@@ -137,8 +137,9 @@ internal fun bankChoices(region:String,query:String=""):List<String> {
     val ifsc = searchIfsc(region,query)
     if(ifsc.isNotEmpty()) return listOfNotNull(indianBanks[ifsc.take(4)])
     return suggestions[region].orEmpty().filter { name ->
-        name.foldName().contains(term) ||
-            name.split(' ').filterNot { it=="of" }.mapNotNull { it.firstOrNull() }.joinToString("").lowercase() == term ||
+        val words = name.split(' ')
+        fun initials(parts:List<String>) = parts.mapNotNull { it.firstOrNull() }.joinToString("").foldName()
+        name.foldName().contains(term) || initials(words) == term || initials(words.filterNot { it=="of" }) == term ||
             (region == "IN" && indianBanks[term.uppercase()] == name)
     }
 }
