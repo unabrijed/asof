@@ -3,13 +3,13 @@
 // Two fictional banks. The series are fictional amounts in pence and cents, newest entry last.
 const accounts = [
   {
-    bank: 'Fernhill Bank', name: 'Everyday', currency: 'GBP', symbol: '£',
+    bank: 'Fernhill Bank', country: 'GB', name: 'Everyday', currency: 'GBP', symbol: '£',
     samples: [404820,413700,412500,421250,414820,424450,431510,429000,434500,419220,
       416400,422250,419900,429100,443500,442900,452300,441660,439420,446160,
       448200,441990,459210,468940,466200,478420,473900,479430,475010,486240]
   },
   {
-    bank: 'Copperline Bank', name: 'Checking', currency: 'USD', symbol: '$',
+    bank: 'Copperline Bank', country: 'US', name: 'Checking', currency: 'USD', symbol: '$',
     samples: [223500,228820,225800,225200,221900,233500,231500,249410,247970,245920,
       244400,237500,239950,238660,234480,229980,229210,247300,246380,243200,
       238820,237900,248000,253400,264200,259100,268520,260940,259200,254011]
@@ -489,7 +489,7 @@ async function commitment(salt, data) {
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
 }
 function balanceData(owner, minor) {
-  return text.encode(JSON.stringify({ kind: 'manual', bank: owner.bank, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
+  return text.encode(JSON.stringify({ kind: 'manual', country: owner.country, bank: owner.bank, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
 }
 // Returns the head, or the first entry that fails. Each entry learns its own short seal for display.
 async function checkSeal(seal) {
@@ -535,6 +535,7 @@ function syncSeals() {
     }
   });
 }
+const regionName = new Intl.DisplayNames(['en'], { type: 'region' });
 const sealTime = dateFormat({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 async function renderSeal() {
   const verdict = $('#verdict');
@@ -558,6 +559,17 @@ async function renderSeal() {
       Object.assign(make('p', 'Keep this fingerprint elsewhere. A rewritten log can’t match it:'), { className: 'print' }),
       make('code', result.head));
   }
+  // What the newest entry says. A typed entry names no holder or account: only a bank's reply can.
+  const newest = seal.entries.at(-1);
+  $('#facts').hidden = broken;
+  $('#facts').replaceChildren(...[
+    ['Bank', owner.bank + ', ' + regionName.of(owner.country)],
+    ['Amount', masked ? '••••••' : money(newest.minor)],
+    ['Saved', sealTime.format(newest.time) + ' UTC'],
+    ['Source', 'Typed by you'],
+    ['Holder', 'Not confirmed'],
+    ['Account', 'Not confirmed']
+  ].flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
   $('#forge').textContent = 'Add ' + account.symbol + '1,000 to a balance';
   $('#forge').hidden = $('#erase').hidden = broken;
   $('#repair').hidden = !broken;

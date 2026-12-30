@@ -512,6 +512,10 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 #verdict p { font-size: 15px; color: #484848; margin-top: 8px }
 #verdict code { display: block; margin-top: 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere; color: #484848 }
 #verdict.broken { background: #fbeceb }
+#facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 22px; margin-top: 18px; padding: 0 22px; font-size: 15px }
+#facts[hidden] { display: none }
+#facts dt { color: var(--muted) }
+#facts dd { font-weight: 520; overflow-wrap: anywhere }
 #verdict.broken strong { color: #8a1f14 }
 #verdict.broken strong::before { content: "✕"; background: #8a1f14 }
 .cheat { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
@@ -781,6 +785,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
         <h2 id="seal-title">Sealed when you <em>saved it.</em></h2>
         <p>Each balance is signed and chained to the one before. Change one and the check fails.</p>
         <div id="verdict" role="status" aria-atomic="true"><strong>Checking…</strong></div>
+        <dl id="facts" aria-label="What the newest entry says" hidden></dl>
         <div class="cheat" role="group" aria-label="Try to cheat">
           <button type="button" class="pill line" id="forge">Add £1,000 to a balance</button>
           <button type="button" class="pill line" id="erase">Delete a day</button>
