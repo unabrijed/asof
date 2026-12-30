@@ -158,6 +158,19 @@ internal fun directoryBanks(region:String,query:String,demo:Boolean=BuildConfig.
     }
     return names.toMutableList().apply { addAll(if(firstOrNull()==STARLING_BANK) 1 else 0,samples) }
 }
+internal class BankHit(val region:String,val name:String)
+
+// The selected country first. Two letters or more also search every other listed country,
+// so a bank abroad is found without changing country first.
+internal fun searchBanks(region:String,query:String,demo:Boolean=BuildConfig.DEMO):List<BankHit> {
+    val local=directoryBanks(region,query,demo).map { BankHit(region,it) }
+    val term=query.foldName()
+    if(term.length<2) return local
+    return local+suggestions.keys.filter { it!=region }
+        .flatMap { other -> bankChoices(other,query).map { BankHit(other,it) } }
+        .sortedWith(compareBy({ !it.name.foldName().startsWith(term) },{ country(it.region) }))
+}
+
 internal val Bank.bankName get() = when(this) {
     Bank.STARLING -> STARLING_BANK
     Bank.PLAID -> PLAID_BANK

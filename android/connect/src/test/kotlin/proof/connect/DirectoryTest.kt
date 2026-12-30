@@ -35,6 +35,22 @@ class DirectoryTest {
         }
     }
 
+    @Test fun searchReachesOtherCountries() {
+        fun found(region:String,query:String) = searchBanks(region,query,false).map { it.region+"/"+it.name }
+        assertEquals(bankChoices("IN"),searchBanks("IN","",false).map { it.name })
+        assertTrue(found("IN","h").all { it.startsWith("IN/") })
+        assertEquals("IN/HDFC Bank",found("IN","hdfc").first())
+        val hsbc=found("IN","hsbc")
+        assertTrue(listOf("GB/HSBC UK","HK/HSBC","MX/HSBC","MT/HSBC Malta").all { it in hsbc })
+        assertEquals(hsbc.distinct(),hsbc)
+        assertEquals("TR/Garanti BBVA",found("IN","bbva").last())
+        assertEquals(listOf("IN/HDFC Bank"),found("GB","hdfc0abc123"))
+        assertEquals(listOf("MA/Bank of Africa","US/Bank of America"),found("GB","boa"))
+        assertEquals("FR/Crédit Agricole",found("GB","credit agricole").single())
+        assertEquals("GB/Starling Bank",found("AQ","starl").single())
+        assertTrue(found("IN","zzzz").isEmpty())
+    }
+
     @Test fun codesAndSuffix() {
         fun valid(region:String,raw:String,pick:String="") = codeIssue(region,cleanCode(raw),pick)==null
         assertTrue(valid("IN","hdfc 0abc123","HDFC Bank"))

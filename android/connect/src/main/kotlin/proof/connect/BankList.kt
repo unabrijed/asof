@@ -54,12 +54,12 @@ internal fun BankList(
     modifier:Modifier,region:String,query:String,state:LazyListState,changeCountry:(String)->Unit,
     search:(String)->Unit,select:(String)->Unit
 ) {
-    val names=remember(region,query) { directoryBanks(region,query) }
+    val hits=remember(region,query) { searchBanks(region,query) }
     val colors=MaterialTheme.colorScheme
     val shape=RoundedCornerShape(16.dp)
     LazyColumn(modifier,state=state,contentPadding=PaddingValues(bottom=12.dp)) {
         item(key="country") { CountryPicker("Bank country",region,true,changeCountry) }
-        if(bankChoices(region).isNotEmpty()) stickyHeader(key="search") {
+        stickyHeader(key="search") {
             Box(Modifier.fillMaxWidth().background(colors.background).padding(vertical=10.dp)) {
                 OutlinedTextField(query,{
                     if(state.firstVisibleItemIndex>1) state.requestScrollToItem(1)
@@ -72,17 +72,19 @@ internal fun BankList(
                     }) {Text("Clear")} }})
             }
         }
-        if(names.isEmpty()) item {
+        if(hits.isEmpty()) item {
             Text(if(query.isBlank()) "No listed banks yet. Enter your bank below." else "No banks found.",
                 Modifier.padding(12.dp),color=colors.onSurfaceVariant)
         }
-        itemsIndexed(names,key={_,name->name}) { index,name ->
+        itemsIndexed(hits,key={_,hit->hit.region+"/"+hit.name}) { index,hit ->
+            val name=hit.name
             val first=index==0
-            val last=index==names.lastIndex
+            val last=index==hits.lastIndex
             val top=if(first) 16.dp else 0.dp
             val bottom=if(last) 16.dp else 0.dp
             val outline=RoundedCornerShape(top,top,bottom,bottom)
             val caption=when {
+                hit.region!=region -> flag(hit.region)+"  "+country(hit.region)
                 !BuildConfig.DEMO -> null
                 name==PLAID_BANK -> "Plaid · Sandbox"
                 name==MOCK_BANK -> "TrueLayer · Sandbox"
@@ -90,10 +92,13 @@ internal fun BankList(
                 else -> null
             }
             Column(Modifier.fillMaxWidth().clip(outline).background(Color.White)
-                .clickable(role=Role.Button) { select(name) }) {
+                .clickable(role=Role.Button) {
+                    if(hit.region!=region) changeCountry(hit.region)
+                    select(name)
+                }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=10.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(13.dp)) {
-                    BankLogo(region,name)
+                    BankLogo(hit.region,name)
                     Column(Modifier.weight(1f)) {
                         Text(name,fontWeight=FontWeight.Medium,fontSize=16.sp,lineHeight=21.sp)
                         if(caption!=null) Text(caption,style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant)
