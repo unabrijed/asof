@@ -10,6 +10,9 @@ The log is a chain. Entry i is an ECDSA P-256 signature, by the phone's key, ove
 
 previous is the SHA-256 of the 92 bytes of the entry before, or of the key (DER) for entry 0.
 commit is HMAC-SHA256(salt, data), so the owner can show one balance and withhold the rest.
+data is JSON. kind "bank" is a balance the app fetched: the bank, the service it came through, the account,
+the amount, the SHA-256 of the reply the app stored and whether the bank signed that reply.
+kind "manual" is a balance the owner typed.
 The head is the SHA-256 of the last entry's 92 bytes.
 
 A log that passes was not changed, reordered or thinned after it was written. Passing alone does not show
@@ -54,6 +57,16 @@ def describe(data):
     try: item = strict(data)
     except Rejected: item = None
     need(isinstance(item, dict) and type(item.get("kind")) is str, "an opened entry is not AsOf data")
+    if item["kind"] == "bank":
+        need(set(item) == {"kind", "environment", "bank", "source", "account", "currency", "amount", "reply", "signed"}
+             and all(type(item[k]) is str for k in item if k != "signed") and type(item["signed"]) is bool
+             and re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
+             and re.fullmatch(r"[0-9a-f]{64}", item["reply"]) and len(item["bank"]) <= 120 and len(item["source"]) <= 120 and len(item["account"]) <= 300
+             and len(item["environment"]) <= 32, "an opened entry is not a balance")
+        signed = "the bank signed its reply" if item["signed"] else "no bank signature"
+        via = "" if item["source"] in item["bank"] else " via " + item["source"]
+        return (f'{item["currency"]} {item["amount"]}  {item["bank"]}{via}  account ending {item["account"][-6:]}  '
+                f'(fetched by the app, {item["environment"]}, {signed})\n              reply SHA-256 {item["reply"]}')
     if item["kind"] != "manual": return "kind " + item["kind"][:32] + ", not read by this version"
     need(set(item) == {"kind", "bank", "currency", "amount"} and all(type(v) is str for v in item.values())
          and re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
@@ -129,7 +142,7 @@ def main():
                 "                    all of it today. Save the head below and check a later export with --pin.")
     print(f"  Entries     {facts['entries']}" + (f"   {stamp(facts['first'])} to {stamp(facts['last'])}" if facts["entries"] else ""))
     for i, when, what, hidden in facts["shown"]:
-        print(f"  #{i:<10}{stamp(when)}  {printable(what)}")
+        print(f"  #{i:<10}{stamp(when)}  " + "\n".join(map(printable, what.split("\n"))))
         if hidden: print(f"              {hidden} more on that day not shown")
     print(f"  Not shown   {facts['entries'] - len(facts['shown'])}")
     for w in facts["warnings"]: print("  WARNING    ", w)

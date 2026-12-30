@@ -15,8 +15,8 @@ class Log:
         self.key = subprocess.run(["openssl", "pkey", "-in", self.pem, "-pubout", "-outform", "DER"], check=True, capture_output=True).stdout
         self.entries, self.opened, self.previous = [], {}, hashlib.sha256(self.key).digest()
 
-    def add(self, time, amount="1204.16", show=True):
-        salt, data = bytes([len(self.entries)]) * 32, json.dumps({"kind": "manual", "bank": "Test bank", "currency": "GBP", "amount": amount}).encode()
+    def add(self, time, amount="1204.16", show=True, data=None):
+        salt, data = bytes([len(self.entries)]) * 32, data or json.dumps({"kind": "manual", "bank": "Test bank", "currency": "GBP", "amount": amount}).encode()
         commit = hmac.new(salt, data, hashlib.sha256).digest()
         message = b"asof-seal-v1" + self.previous + struct.pack(">QQ", len(self.entries), time) + commit
         sig = subprocess.run(["openssl", "dgst", "-sha256", "-sign", self.pem], input=message, check=True, capture_output=True).stdout
@@ -113,6 +113,22 @@ class VerifySeal(unittest.TestCase):
         facts = check(log.export(), now=T0)
         self.assertEqual(1, facts["shown"][0][3])
         self.assertEqual(2, len(facts["warnings"]))
+
+    def test_fetched_balance_names_its_bank_and_reply(self):
+        # The same text Seal.fetched writes in the Android app (SealTest.kt).
+        reply = hashlib.sha256(b'{"clearedBalance":{"currency":"GBP","minorUnits":120416}}').hexdigest()
+        self.assertEqual(reply, "0ff97c6afbb3838fa4bbef74e07276cec970de5c691e56c9c5e8cdcc93abad9c")
+        item = ('{"kind":"bank","environment":"sandbox","bank":"Starling Bank","source":"Starling","account":"0a1b2c3d-0000-4000-8000-00000000abcd",'
+                '"currency":"GBP","amount":"1204.16","reply":"' + reply + '","signed":false}')
+        log = Log(self.folder.name, "bank")
+        log.add(T0, data=item.encode())
+        what = check(log.export(), now=T0)["shown"][-1][2]
+        self.assertIn("GBP 1204.16  Starling Bank  account ending 00abcd  (fetched by the app, sandbox, no bank signature)", what)
+        self.assertIn("reply SHA-256 " + reply, what)
+        for bad in (item.replace('"signed":false', '"signed":"no"'), item.replace(reply, "00"), item.replace(',"signed":false', "")):
+            other = Log(self.folder.name, "bad" + str(len(bad)))
+            other.add(T0, data=bad.encode())
+            with self.assertRaises(Rejected): check(other.export(), now=T0)
 
     def test_log_written_by_the_android_app(self):
         facts = check(FROM_KOTLIN, now=T0 + DAY)
