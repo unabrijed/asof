@@ -135,7 +135,10 @@ internal object Https : Transport {
     }
 }
 
-class Reading(val account:String,val minor:Long,val effective:Long?=null,val currency:String?=null) {
+// holder and number are the account holder's name and the account number as the bank's reply gave them.
+// Both are empty when the reply carried neither.
+class Reading(val account:String,val minor:Long,val effective:Long?=null,val currency:String?=null,
+              val holder:String="",val number:String="") {
     fun amount() = BigDecimal.valueOf(minor,2).toPlainString()
 }
 class Observation(val time:Long,val reply:Reply)
@@ -159,7 +162,11 @@ internal fun inspect(link:Connection, evidence:Reply):Reading {
         require(balance.text("currency")=="EUR")
         val value=balance.text("value")
         require(value.matches(Regex("-?(0|[1-9][0-9]{0,15})[.][0-9]{2}")))
-        return Reading(link.account,BigDecimal(value).movePointRight(2).longValueExact())
+        // bunq lists the IBAN and the holder's name in the reply it signs.
+        val alias=account.path("alias").filter { it.path("type").asText()=="IBAN" }.singleOrNull()
+        val iban=alias?.path("value")?.asText().orEmpty().takeIf { it.matches(Regex("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")) }.orEmpty()
+        val holder=if(iban.isEmpty()) "" else alias!!.path("name").asText("").trim().take(120)
+        return Reading(link.account,BigDecimal(value).movePointRight(2).longValueExact(),holder=holder,number=iban)
     }
     require(evidence.signature.isEmpty())
     val info=parse(evidence.bytes)
@@ -173,7 +180,10 @@ internal fun inspect(link:Connection, evidence:Reply):Reading {
         require(UUID.fromString(link.account).toString()==link.account)
         require(!info.has("source") && (!info.has("accountUid") || info.text("accountUid")==link.account))
     }
-    return Reading(link.account,units("clearedBalance"),if(info.has("effectiveBalance")) units("effectiveBalance") else null)
+    val practice=link.bank==Bank.DEMO
+    return Reading(link.account,units("clearedBalance"),if(info.has("effectiveBalance")) units("effectiveBalance") else null,
+        holder=if(practice) info.path("holder").asText("").take(120) else "",
+        number=if(practice) info.path("number").asText("").take(40) else "")
 }
 
 // bunq issues a separate signing key per installation, so a signature alone proves nothing to a third party.
@@ -323,7 +333,7 @@ internal class Banks(private val http:Transport=Https) {
             }
             Bank.DEMO -> {
                 val n=125040L+(now()/86400000%90)*100
-                Reply(json.writeValueAsBytes(mapOf("source" to "PRACTICE",
+                Reply(json.writeValueAsBytes(mapOf("source" to "PRACTICE","holder" to "Sample Holder","number" to "00-00-00 00000000",
                     "clearedBalance" to mapOf("minorUnits" to n,"currency" to "GBP"),
                     "effectiveBalance" to mapOf("minorUnits" to n-7200,"currency" to "GBP"))))
             }

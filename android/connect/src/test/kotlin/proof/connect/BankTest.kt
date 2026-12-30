@@ -52,7 +52,8 @@ class BankTest {
     @Test fun bunq() {
         val server=KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         var client:PublicKey?=null
-        val body="""{"Response":[{"MonetaryAccountBank":{"id":457,"balance":{"currency":"EUR","value":"120.41"}}}]}""".toByteArray()
+        val body=("""{"Response":[{"MonetaryAccountBank":{"id":457,"alias":[{"type":"PHONE_NUMBER","value":"+31600000000","name":"x"},""" +
+            """{"type":"IBAN","value":"NL00BUNQ0000000000","name":"Test Person"}],"balance":{"currency":"EUR","value":"120.41"}}}]}""").toByteArray()
         fun signed(data:ByteArray):Reply {
             val sig=Signature.getInstance("SHA256withRSA")
             sig.initSign(server.private)
@@ -87,6 +88,10 @@ class BankTest {
         val account=api.bunqAccounts(api.registerBunq(api.createBunq())).single()
         val obs=api.fetch(account)
         assertEquals("120.41",inspect(account,obs.reply).amount())
+        // The holder and IBAN come from the reply bunq signed. A reply without them still reads.
+        assertEquals(listOf("Test Person","NL00BUNQ0000000000"),inspect(account,obs.reply).let { listOf(it.holder,it.number) })
+        val bare=inspect(account,signed("""{"Response":[{"MonetaryAccountBank":{"id":457,"alias":[{"type":"IBAN","value":"not an iban","name":"X"}],"balance":{"currency":"EUR","value":"1.00"}}}]}""".toByteArray()))
+        assertEquals(listOf("",""),listOf(bare.holder,bare.number))
         val file=parse(exportBunq(account,obs))
         assertArrayEquals(body,file.text("body").bytes64())
         assertEquals("device-token",file.text("installationToken"))
