@@ -551,13 +551,14 @@ async function renderSeal() {
   if (broken) {
     const when = shortDate.format(seal.entries[result.failed].time);
     verdict.replaceChildren(make('strong', 'Changed after it was saved.'),
-      make('p', 'The entry for ' + when + ' no longer matches its signature, so it and everything after it are rejected.'));
+      make('p', 'The entry for ' + when + ' fails its signature. It and every later entry are rejected.'));
   } else {
-    verdict.replaceChildren(make('strong', 'Intact. Nothing was changed.'),
-      make('p', seal.entries.length + ' entries, each signed and chained to the one before. Save this fingerprint somewhere else and a rewritten log can never match it:'),
+    verdict.replaceChildren(make('strong', 'Intact.'),
+      make('p', seal.entries.length + ' entries. None changed.'),
+      Object.assign(make('p', 'Keep this fingerprint elsewhere. A rewritten log can’t match it:'), { className: 'print' }),
       make('code', result.head));
   }
-  $('#forge').textContent = 'Add ' + account.symbol + '1,000 to an old balance';
+  $('#forge').textContent = 'Add ' + account.symbol + '1,000 to a balance';
   $('#forge').hidden = $('#erase').hidden = broken;
   $('#repair').hidden = !broken;
   const latest = seal.entries.length - 1;
@@ -627,10 +628,10 @@ $('#export-seal').onclick = () => {
 };
 // The tour follows one balance: saved on a normal day, read during an outage, then checked against its seal.
 const tourCopy = {
-  1: ['Before anything goes wrong.', 'Copy the balance your bank shows into AsOf. It takes a few seconds and needs no bank login.'],
-  saved: ['Saved on your phone.', 'That is all AsOf asks of you. Do it whenever you check your bank, and your latest balance stays with you.'],
-  2: ['Then your bank goes down.', 'The bank’s app has nothing to show you. AsOf still has the last balance you saved and when you saved it, with no connection.'],
-  3: ['Has it been changed since?', 'When you saved it, AsOf signed the entry and chained it to the one before. Change the amount later and the check fails.']
+  1: ['Save your balance.', 'Copy it from your bank. No login.'],
+  saved: ['Saved on your phone.', 'That’s all you do.'],
+  2: ['Your bank goes down.', 'AsOf still has it, with no connection.'],
+  3: ['Was it changed?', 'Edit it later and the seal breaks.']
 };
 let walk = 1, walkSaved = false, retries = 0;
 async function renderTour() {
@@ -672,9 +673,9 @@ async function renderTour() {
   const line = $('#walk-seal');
   line.hidden = walk < 3;
   line.classList.toggle('broken', broken || !entry);
-  line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Seal broken. Changed after it was saved.' : 'Seal intact. Nothing changed since you saved it.';
+  line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Seal broken. Changed after saving.' : 'Seal intact.';
   $('.asof-app').classList.toggle('broken', broken && walk === 3);
-  $('#tour-next').replaceChildren(walk === 1 ? 'Take the bank down' : walk === 2 ? 'Has it been changed since?' : broken ? 'Undo the change' : 'Add ' + owner.symbol + '1,000 to it');
+  $('#tour-next').replaceChildren(walk === 1 ? 'Take the bank down' : walk === 2 ? 'Check the seal' : broken ? 'Undo' : 'Add ' + owner.symbol + '1,000 to it');
   if (walk === 3 && !entry) $('#tour-next').hidden = true;
 }
 function setWalk(step) {

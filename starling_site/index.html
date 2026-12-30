@@ -472,7 +472,6 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 .tour-actions .pill { font-size: 15px; min-height: 50px; padding-inline: 24px; gap: 12px }
 .tour-actions svg { width: 17px }
 #tour-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500 }
-#tour-end b { width: 100%; font-size: 16px; font-weight: 580; padding-top: 6px }
 #tour-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
 #tour-end svg { width: 15px !important; height: 15px !important }
 .stage { grid-area: stage; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0 }
@@ -485,7 +484,6 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 .app span { font-size: 13px; color: var(--muted) }
 .bank { background: #f4f4f2; border-color: transparent }
 #bank-down { text-align: center }
-#bank-down span { display: block }
 #bank-down svg { width: 46px; height: 46px; margin-bottom: 10px }
 #bank-down strong { font-size: 19px; letter-spacing: -.03em; text-wrap: balance }
 #bank-down .pill { margin-top: 16px; background: #fff; font-size: 14px; min-height: 44px }
@@ -543,18 +541,31 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 @media (max-width: 610px) {
   .tour .tour-view { margin: 16px 0 40px }
   .rail { margin-bottom: 18px }
-  .stage { margin-top: 20px }
-  .stage.check .asof-app { order: -1 }
+  /* Phones show less: one line of bank, then AsOf, then the one action. */
+  #tour-count, #tour-log, #tour-end a[href="#overview"], .stage.check .bank { display: none }
+  .stage { margin-top: 18px }
+  .tour-actions { order: 2 }
+  #tour-end { order: 3; margin-top: 22px }
   .rail button { gap: 7px; font-size: 13px; min-height: 46px; padding-bottom: 9px }
   .rail b { width: 22px; height: 22px }
   .tour-copy h2 { font-size: clamp(28px,8.4vw,36px); margin-top: 6px }
   #tour-text { font-size: 16px; margin-top: 10px }
-  .tour-actions { margin-top: 18px }
+  .tour-actions { margin-top: 14px }
   .tour-actions .pill { flex: 1 1 auto }
   .stage { grid-template-columns: 1fr; gap: 10px }
   .app { min-height: 0; padding: 16px; gap: 14px; border-radius: 20px }
   .app strong { font-size: 30px }
-  #bank-down svg { width: 34px; height: 34px; margin-bottom: 4px }
+  .bank { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 14px 16px }
+  .bank > div { margin-block: 0 }
+  .bank header { justify-content: flex-start }
+  #bank-up small, #bank-up span, #bank-status:empty { display: none }
+  #bank-up strong { font-size: 20px; margin: 0 }
+  #bank-down:not([hidden]) { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; text-align: left }
+  #bank-down svg { flex: none; width: 26px; height: 26px; margin: 0 }
+  #bank-down strong { flex: 1; font-size: 16px; line-height: 1.3; margin: 0 }
+  #bank-down .pill { margin: 0; padding-inline: 16px }
+  #bank-status { flex-basis: 100%; min-height: 0; margin: 0 }
+  #verdict code, #verdict .print, .seal-links + .seal-note, #chain td:last-child, #chain-head th:last-child { display: none }
   .cheat .pill { flex: 1 1 auto }
   #chain td, #chain-head th { font-size: 13px }
 }
@@ -618,14 +629,13 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       </ol>
       <div class="tour-copy">
         <p class="eyebrow" id="tour-count">Step 1 of 3</p>
-        <h2 id="tour-title" tabindex="-1">Before anything goes wrong.</h2>
+        <h2 id="tour-title" tabindex="-1">Save your balance.</h2>
         <p id="tour-text" aria-live="polite"></p>
         <div class="tour-actions">
           <button type="button" class="pill primary" id="tour-next" hidden></button>
           <a class="pill line" id="tour-log" href="#seal" hidden>See the whole log</a>
         </div>
         <div id="tour-end" hidden>
-          <b>That’s AsOf.</b>
           <a href="@@HOME@@/#waitlist" rel="noreferrer">Join the waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
           <a href="@@HOME@@/whitepaper" rel="noreferrer">Read the whitepaper <svg aria-hidden="true"><use href="#across"/></svg></a>
           <a href="#overview">Open the journal</a>
@@ -641,8 +651,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
           </div>
           <div id="bank-down" hidden>
             <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 24Q9 21 13 19M22 15Q42 10 58 24M14 33Q18 29 23 28M35 26Q44 27 50 33M23 42Q31 35 41 42M9 9L55 55"/><circle cx="32" cy="51" r="3" fill="currentColor" stroke="none"/></svg>
-            <strong>We can’t show your balance right now.</strong>
-            <span>Please try again later.</span>
+            <strong>We can’t show your balance.</strong>
             <button type="button" class="pill line" id="bank-retry">Try again</button>
             <span id="bank-status" role="status"></span>
           </div>
@@ -770,19 +779,19 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
     <section class="seal-view" aria-labelledby="seal-title">
       <div>
         <h2 id="seal-title">Sealed when you <em>saved it.</em></h2>
-        <p>Every saved balance is signed and chained to the one before. Change or remove any of them later and the check below fails.</p>
+        <p>Each balance is signed and chained to the one before. Change one and the check fails.</p>
         <div id="verdict" role="status" aria-atomic="true"><strong>Checking…</strong></div>
         <div class="cheat" role="group" aria-label="Try to cheat">
-          <button type="button" class="pill line" id="forge">Add £1,000 to an old balance</button>
+          <button type="button" class="pill line" id="forge">Add £1,000 to a balance</button>
           <button type="button" class="pill line" id="erase">Delete a day</button>
-          <button type="button" class="pill primary" id="repair" hidden>Undo the change</button>
+          <button type="button" class="pill primary" id="repair" hidden>Undo</button>
         </div>
         <div class="seal-links">
-          <button type="button" id="export-seal">Download this sealed log</button>
+          <button type="button" id="export-seal">Download the log</button>
           <a href="@@HOME@@/whitepaper" rel="noreferrer">How it works <svg aria-hidden="true"><use href="#across"/></svg></a>
         </div>
-        <p class="seal-note">The download shows today’s balance and hides the rest. Anyone can check it offline with <b>verify_seal.py</b>.</p>
-        <p class="seal-note">In this demo the signing key lives in this tab. The phone app does not seal entries yet.</p>
+        <p class="seal-note">The download shows today’s balance and hides the rest. Check it offline with <b>verify_seal.py</b>.</p>
+        <p class="seal-note">Demo only. The key lives in this tab, and the app does not seal yet.</p>
       </div>
       <div>
         <table aria-label="Sealed entries, newest first">
@@ -844,11 +853,11 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       <h2 id="guideTitle">Demo guide</h2>
       <button class="icon" aria-label="Close guide" id="close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
     </div>
-    <p>Everything here is fictional. Reloading resets your edits.</p>
+    <p>Everything here is fictional. Reloading resets it.</p>
     <ol>
-      <li><b>Tour</b> follows one balance: save it, take the bank down, then try to change it.</li>
-      <li><b>Journal</b> is the full sample log. Add a balance, read the chart, or select <b>Simulate an outage</b>.</li>
-      <li><b>Seal</b> shows every signed entry. Change or delete one and the check fails.</li>
+      <li><b>Tour</b>: save a balance, take the bank down, check the seal.</li>
+      <li><b>Journal</b>: the full sample log. Add a balance or select <b>Simulate an outage</b>.</li>
+      <li><b>Seal</b>: every signed entry. Change one and the check fails.</li>
     </ol>
     <details>
       <summary>Test connections</summary>

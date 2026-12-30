@@ -87,7 +87,7 @@ async function run(){
    if([1440,390].includes(width))await page.screenshot({path:out+'/asof-whitepaper-'+width+'.png',fullPage:true})
    await page.click('.paper .pill')
    await page.waitForURL(landing+'/demo#seal')
-   await page.waitForSelector('#verdict code')
+   await page.waitForSelector('#verdict code',{state:'attached'})
    await page.goto(landing+'/#privacy')
    await page.waitForSelector('details#privacy[open]')
    await page.click('a.learn')
@@ -222,7 +222,7 @@ async function run(){
      await page.click('.web-nav a[href="#overview"]')
      await page.waitForSelector('#plot:visible')
      await page.click('.web-nav a[href="#seal"]')
-     await page.waitForSelector('#verdict code')
+     await page.waitForSelector('#verdict code',{state:'attached'})
      assert.equal(await page.getAttribute('.web-nav [aria-current]','href'),'#seal')
      assert.match(await page.textContent('#verdict'),/Intact/)
      const sealed=async name=>{
@@ -248,7 +248,7 @@ async function run(){
        if(cheat==='#forge')await page.screenshot({path:out+'/asof-seal-broken.png',fullPage:true})
       }
       await page.click('#repair')
-      await page.waitForSelector('#verdict:not(.broken) code')
+      await page.waitForSelector('#verdict:not(.broken) code',{state:'attached'})
      }
      await page.click('.web-nav a[href="#overview"]')
      await page.waitForSelector('#plot:visible')
