@@ -5,11 +5,11 @@ import Security
 // Only the encryption key goes into Keychain. Removing the app discards the journal.
 struct Vault {
     private let file = URL.applicationSupportDirectory
-        .appending(path: "Hardbound", directoryHint: .isDirectory)
+        .appending(path: "AsOf", directoryHint: .isDirectory)
         .appending(path: "journal.bin")
     private let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "org.balanceproof.hardbound",
+        kSecAttrService as String: "org.balanceproof.asof",
         kSecAttrAccount as String: "journal-v1"
     ]
 

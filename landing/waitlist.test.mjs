@@ -24,11 +24,11 @@ test('bootstrap creates a private table and repeat signups keep a single email',
   assert.deepEqual(first, { status: 200, body: { ok: true, position: 1 } });
   const again = await signup("o'hara+news@example.org");
   assert.deepEqual(again, first);
-  const rows = await db.query('SELECT email, joined_at FROM hardbound_private.waitlist');
+  const rows = await db.query('SELECT email, joined_at FROM asof_private.waitlist');
   assert.equal(rows.rows.length, 1);
   assert.equal(rows.rows[0].email, "o'hara+news@example.org");
   assert.ok(rows.rows[0].joined_at);
-  const security = await db.query("SELECT relrowsecurity FROM pg_class WHERE oid = 'hardbound_private.waitlist'::regclass");
+  const security = await db.query("SELECT relrowsecurity FROM pg_class WHERE oid = 'asof_private.waitlist'::regclass");
   assert.equal(security.rows[0].relrowsecurity, true);
 });
 
@@ -36,11 +36,11 @@ test('existing signups keep their order, dates and numbers across upgrades and r
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
-    CREATE SCHEMA hardbound_private;
-    CREATE TABLE hardbound_private.waitlist (
+    CREATE SCHEMA asof_private;
+    CREATE TABLE asof_private.waitlist (
       email text PRIMARY KEY, joined_at timestamptz NOT NULL DEFAULT now()
     );
-    INSERT INTO hardbound_private.waitlist VALUES
+    INSERT INTO asof_private.waitlist VALUES
       ('second@example.org', '2025-08-02T11:00:00Z'),
       ('third@example.org', '2025-08-02T11:00:00Z'),
       ('first@example.org', '2025-08-01T09:00:00Z');
@@ -50,17 +50,38 @@ test('existing signups keep their order, dates and numbers across upgrades and r
   await prepareWaitlist(db);
   assert.equal(await signup('first'), 1);
   assert.equal(await signup('second'), 2);
-  const first = await db.query('SELECT joined_at FROM hardbound_private.waitlist WHERE signup_number = 1');
+  const first = await db.query('SELECT joined_at FROM asof_private.waitlist WHERE signup_number = 1');
   assert.equal(first.rows[0].joined_at.toISOString(), '2025-08-01T09:00:00.000Z');
   // An older version can still submit a row with just the email.
-  await db.query("INSERT INTO hardbound_private.waitlist (email) VALUES ('fourth@example.org')");
+  await db.query("INSERT INTO asof_private.waitlist (email) VALUES ('fourth@example.org')");
   const results = await Promise.all(['fifth', 'fifth', 'sixth', 'fourth', 'first'].map(signup));
   assert.deepEqual(results, [5, 5, 6, 4, 1]);
-  await db.exec("BEGIN; INSERT INTO hardbound_private.waitlist (email) VALUES ('abort@example.org'); ROLLBACK");
+  await db.exec("BEGIN; INSERT INTO asof_private.waitlist (email) VALUES ('abort@example.org'); ROLLBACK");
   assert.equal(await signup('seventh'), 7);
-  await db.exec('DELETE FROM hardbound_private.waitlist WHERE signup_number = 2');
+  await db.exec('DELETE FROM asof_private.waitlist WHERE signup_number = 2');
   assert.equal(await signup('fourth'), 4);
   assert.equal(await signup('eighth'), 8);
+});
+
+test('a waitlist under an earlier schema name is adopted with its numbers', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  assert.equal(await subscribe('first@example.org', db), 1);
+  // Recreate what an earlier release left behind, including a trigger body naming its schema.
+  await db.exec(`
+    ALTER SCHEMA asof_private RENAME TO earlier_private;
+    CREATE OR REPLACE FUNCTION earlier_private.assign_waitlist_number() RETURNS trigger
+    LANGUAGE plpgsql SET search_path = pg_catalog AS $assign$
+    BEGIN
+      SELECT coalesce(max(signup_number), 0) + 1 INTO NEW.signup_number FROM earlier_private.waitlist;
+      RETURN NEW;
+    END;
+    $assign$;
+  `);
+  assert.equal(await subscribe('second@example.org', db), 2);
+  assert.equal(await subscribe('first@example.org', db), 1);
+  const left = await db.query("SELECT to_regnamespace('earlier_private') AS schema");
+  assert.equal(left.rows[0].schema, null);
 });
 
 test('bad mailboxes, oversized payloads, cross-site posts and bots never reach storage', async () => {

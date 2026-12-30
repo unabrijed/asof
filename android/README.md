@@ -5,7 +5,7 @@ Use fictional data only. Both APKs are locally signed test builds. Select the en
 | Environment | App | Package | Bank access |
 | --- | --- | --- | --- |
 | `demo` | AsOf Demo | `org.balanceproof.connect` | Real bank directory plus clearly marked test connections. Upgrades previous test installs signed with the same key. |
-| `prod` | AsOf | `org.balanceproof.hardbound` | Real bank directory and offline manual logs only. Separate app storage, no internet permission or OAuth callback. |
+| `prod` | AsOf | `org.balanceproof.asof` | Real bank directory and offline manual logs only. Separate app storage, no internet permission or OAuth callback. |
 
 The country picker, directory and [bank icons](LOGOS.md) are local. No provider is called while browsing. The directory is a shortlist. You can still enter a bank manually in any country.
 

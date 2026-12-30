@@ -80,7 +80,7 @@ async function run() {
       await page.keyboard.press('Enter');
       await page.waitForSelector('#entry', {state:'hidden'});
     };
-    const waitlist = isMain ? '/#waitlist' : 'https://hardbound-landing.vercel.app/#waitlist';
+    const waitlist = isMain ? '/#waitlist' : 'https://asof-balance.vercel.app/#waitlist';
     const outage = async (expected, hidden, screenshot) => {
       await context.setOffline(true);
       try {

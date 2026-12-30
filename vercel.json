@@ -8,12 +8,6 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "hardbound-demo.vercel.app" }],
-      "destination": "/demo",
-      "permanent": false
-    },
-    {
-      "source": "/",
       "has": [{ "type": "host", "value": "daybook-lake-zeta.vercel.app" }],
       "destination": "/demo",
       "permanent": false

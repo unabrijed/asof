@@ -29,7 +29,7 @@ class PlaidDemo:
         from cryptography.fernet import Fernet
         self.client,self.secret=client,secret
         # Domain-separated authenticated wrapping. Rotating the sandbox secret invalidates handles.
-        key=hashlib.sha256(b"hardbound/plaid/sandbox/v1\0"+secret.encode()).digest()
+        key=hashlib.sha256(b"asof/plaid/sandbox/v1\0"+secret.encode()).digest()
         self.box=Fernet(base64.urlsafe_b64encode(key))
         self.starts=deque()
 

@@ -74,7 +74,7 @@ async function approve(id, status, button, signal) {
     const callback = starling ? '/callback' : '/truelayer/callback';
     const target = new URL(url);
     if (target.origin !== origin || target.searchParams.get('redirect_uri') !== location.origin + callback) throw 'setup';
-    channel = new BroadcastChannel('hardbound-' + state);
+    channel = new BroadcastChannel('asof-' + state);
     status.textContent = starling
       ? 'Keep Sandbox Simulation open while you approve in the developer portal. Skip the phone form.'
       : 'Waiting for sandbox approval…';

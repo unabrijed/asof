@@ -33,7 +33,7 @@ class WebTest(unittest.TestCase):
 
     def test_configuration_without_storage(self):
         with patch.dict("os.environ",{"STARLING_CLIENT_ID":"pilot","STARLING_CLIENT_SECRET":"dummy",
-                                     "HARDBOUND_HOST":"example.invalid"},clear=True):
+                                     "ASOF_HOST":"example.invalid"},clear=True):
             self.assertTrue(site.configured())
             self.assertIsNone(site.configured("TRUELAYER"))
 

@@ -1,7 +1,7 @@
 'use strict';
 const params = new URLSearchParams(location.search);
 history.replaceState(null, '', location.pathname);
-const channel = new BroadcastChannel('hardbound-' + params.get('state'));
+const channel = new BroadcastChannel('asof-' + params.get('state'));
 const message = document.querySelector('.prose p');
 channel.onmessage = () => {
   channel.close();

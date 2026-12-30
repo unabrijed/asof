@@ -72,7 +72,7 @@ The [bank API checks](https://asof-balance.vercel.app/checks) open on the regist
 
 Each successful check returns the amount and currency. The browser keeps results in memory until you clear them or leave. **Download JSON** saves the latest outcome per provider, including untested or unconfigured providers. A setup flag alone never counts as a successful read. Hosting and provider logs can still include request metadata and callback URLs.
 
-Deploy from the repository root using the existing hardbound-demo Vercel project. The root configuration builds landing/dist, serves the waitlist at /api/waitlist, and routes the demo, callbacks and App Links to api/index.py. See [deployment settings](landing/README.md#one-deployment) before switching public domains. Git deployments report their first 12 commit characters at /health. Manual CLI builds may report local.
+Deploy from the repository root using the existing Vercel project. The root configuration builds landing/dist, serves the waitlist at /api/waitlist, and routes the demo, callbacks and App Links to api/index.py. See [deployment settings](landing/README.md#one-deployment) before switching public domains. Git deployments report their first 12 commit characters at /health. Manual CLI builds may report local.
 
 ## Local development
 
@@ -115,7 +115,7 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 
 For local Plaid tests, put one complete pair of sandbox credentials in `.env` at the repository root and restart the server. Exported Plaid settings take precedence over the file. The original `PLAID_CLIENT_ID` pair wins if both pairs are complete. Vercel uses its own environment settings.
 
-For the hosted demo, register `https://hardbound-demo.vercel.app/callback` with Starling and `https://hardbound-demo.vercel.app/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `HARDBOUND_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
+For the hosted demo, register `https://asof-balance.vercel.app/callback` with Starling and `https://asof-balance.vercel.app/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
 
 ### Stateless approval
 

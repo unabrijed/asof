@@ -27,7 +27,7 @@ android {
         }
         prod {
             dimension 'environment'
-            applicationId 'org.balanceproof.hardbound'
+            applicationId 'org.balanceproof.asof'
             buildConfigField 'boolean', 'DEMO', 'false'
             buildConfigField 'String', 'GATEWAY', '""'
             manifestPlaceholders = [appName: 'AsOf']

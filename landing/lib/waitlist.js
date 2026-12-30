@@ -34,46 +34,57 @@ function database() {
 export async function prepareWaitlist(db = database()) {
   await db.query(`
     DO $init$
+    DECLARE earlier text;
     BEGIN
       PERFORM pg_advisory_xact_lock(1739042, 1);
-      CREATE SCHEMA IF NOT EXISTS hardbound_private;
-      REVOKE ALL ON SCHEMA hardbound_private FROM PUBLIC;
-      CREATE TABLE IF NOT EXISTS hardbound_private.waitlist (
+      -- Adopt a waitlist kept under an earlier schema name, so signups keep their numbers.
+      IF to_regnamespace('asof_private') IS NULL THEN
+        SELECT min(table_schema) INTO earlier FROM information_schema.tables
+          WHERE table_name = 'waitlist' AND right(table_schema, 8) = '_private'
+          HAVING count(*) = 1;
+        IF earlier IS NOT NULL THEN
+          EXECUTE format('ALTER SCHEMA %I RENAME TO asof_private', earlier);
+        END IF;
+      END IF;
+      CREATE SCHEMA IF NOT EXISTS asof_private;
+      REVOKE ALL ON SCHEMA asof_private FROM PUBLIC;
+      CREATE TABLE IF NOT EXISTS asof_private.waitlist (
         email text PRIMARY KEY,
         joined_at timestamptz NOT NULL DEFAULT now()
       );
-      ALTER TABLE hardbound_private.waitlist ENABLE ROW LEVEL SECURITY;
-      REVOKE ALL ON TABLE hardbound_private.waitlist FROM PUBLIC;
+      ALTER TABLE asof_private.waitlist ENABLE ROW LEVEL SECURITY;
+      REVOKE ALL ON TABLE asof_private.waitlist FROM PUBLIC;
+
+      -- Serialize just the allocation. Duplicates and rollbacks consume no numbers.
+      -- Replaced on every run because the body names the schema.
+      CREATE OR REPLACE FUNCTION asof_private.assign_waitlist_number() RETURNS trigger
+      LANGUAGE plpgsql SET search_path = pg_catalog AS $assign$
+      BEGIN
+        PERFORM pg_advisory_xact_lock(1739042, 2);
+        SELECT coalesce(max(signup_number), 0) + 1 INTO NEW.signup_number
+          FROM asof_private.waitlist;
+        RETURN NEW;
+      END;
+      $assign$;
+      REVOKE ALL ON FUNCTION asof_private.assign_waitlist_number() FROM PUBLIC;
 
       IF NOT EXISTS (
         SELECT FROM information_schema.columns
-        WHERE table_schema = 'hardbound_private' AND table_name = 'waitlist'
+        WHERE table_schema = 'asof_private' AND table_name = 'waitlist'
           AND column_name = 'signup_number'
       ) THEN
-        ALTER TABLE hardbound_private.waitlist ADD COLUMN signup_number bigint;
+        ALTER TABLE asof_private.waitlist ADD COLUMN signup_number bigint;
         WITH ordered AS (
           SELECT email, row_number() OVER (ORDER BY joined_at, email COLLATE "C") AS n
-          FROM hardbound_private.waitlist
+          FROM asof_private.waitlist
         )
-        UPDATE hardbound_private.waitlist AS w SET signup_number = ordered.n
+        UPDATE asof_private.waitlist AS w SET signup_number = ordered.n
         FROM ordered WHERE w.email = ordered.email;
-        ALTER TABLE hardbound_private.waitlist
+        ALTER TABLE asof_private.waitlist
           ALTER COLUMN signup_number SET NOT NULL,
           ADD UNIQUE (signup_number), ADD CHECK (signup_number > 0);
-
-        -- Serialize just the allocation. Duplicates and rollbacks consume no numbers.
-        CREATE FUNCTION hardbound_private.assign_waitlist_number() RETURNS trigger
-        LANGUAGE plpgsql SET search_path = pg_catalog AS $assign$
-        BEGIN
-          PERFORM pg_advisory_xact_lock(1739042, 2);
-          SELECT coalesce(max(signup_number), 0) + 1 INTO NEW.signup_number
-            FROM hardbound_private.waitlist;
-          RETURN NEW;
-        END;
-        $assign$;
-        REVOKE ALL ON FUNCTION hardbound_private.assign_waitlist_number() FROM PUBLIC;
-        CREATE TRIGGER assign_waitlist_number BEFORE INSERT ON hardbound_private.waitlist
-          FOR EACH ROW EXECUTE FUNCTION hardbound_private.assign_waitlist_number();
+        CREATE TRIGGER assign_waitlist_number BEFORE INSERT ON asof_private.waitlist
+          FOR EACH ROW EXECUTE FUNCTION asof_private.assign_waitlist_number();
       END IF;
     END
     $init$;`);
@@ -81,7 +92,7 @@ export async function prepareWaitlist(db = database()) {
 
 export async function subscribe(email, db = database()) {
   const insert = () => db.query(
-    `INSERT INTO hardbound_private.waitlist (email) VALUES ($1)
+    `INSERT INTO asof_private.waitlist (email) VALUES ($1)
      ON CONFLICT (email) DO NOTHING RETURNING signup_number`, [email]
   );
   let result;
@@ -95,7 +106,7 @@ export async function subscribe(email, db = database()) {
   if (!result.rows.length) {
     // A separate statement sees a simultaneous signup after its insert commits.
     result = await db.query(
-      'SELECT signup_number FROM hardbound_private.waitlist WHERE email = $1', [email]
+      'SELECT signup_number FROM asof_private.waitlist WHERE email = $1', [email]
     );
   }
   const position = Number(result.rows[0]?.signup_number);

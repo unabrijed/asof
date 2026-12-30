@@ -33,8 +33,8 @@ def country(name,code):
     find("All countries")
     type_into("Search country or code",code)
     find(name,True)
-prod=os.getenv("ASOF_ENV",os.getenv("HARDBOUND_ENV","demo"))=="prod"
-package="org.balanceproof.hardbound" if prod else "org.balanceproof.connect"
+prod=os.getenv("ASOF_ENV","demo")=="prod"
+package="org.balanceproof.asof" if prod else "org.balanceproof.connect"
 def launch():
     shell("am","start","-W","-n",package+"/proof.connect.MainActivity")
     time.sleep(1)
@@ -128,7 +128,7 @@ try:
     else:
         find("Choose a bank",True)
         find("Test connections",True)
-        if os.getenv("ASOF_ONLINE_TEST",os.getenv("HARDBOUND_ONLINE_TEST"))=="1":
+        if os.getenv("ASOF_ONLINE_TEST")=="1":
             find("SimpleFIN  ·  Online USD",True)
             find("Fetch sample balance",True)
             time.sleep(8)
@@ -140,7 +140,7 @@ try:
         find("Daily logging on")
         find("View history",True)
         find("Refresh balance",True)
-        if os.getenv("ASOF_ONLINE_TEST",os.getenv("HARDBOUND_ONLINE_TEST"))=="1":
+        if os.getenv("ASOF_ONLINE_TEST")=="1":
             time.sleep(4)
             find("Saved days  ·  1")
             assert "Could not validate" not in shell("cat","/sdcard/connect-view.xml")

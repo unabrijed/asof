@@ -16,7 +16,7 @@ from plaid_demo import PlaidDemo
 def configured(prefix="STARLING",kind=Gateway):
     client=os.getenv(prefix+"_CLIENT_ID","").strip()
     secret=os.getenv(prefix+"_CLIENT_SECRET","").strip()
-    host=os.getenv("HARDBOUND_HOST") or os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+    host=os.getenv("ASOF_HOST") or os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
     return kind(client,secret,host) if client and secret and host else None
 
 gateway=configured()
@@ -50,12 +50,12 @@ pages={
 def render(key, host=None):
     heading,description,tag=pages[key]
     brand=(os.environ.get("PILOT_NAME") or "AsOf").strip()
-    if brand.lower() in ("", "hardbound", "daybook"):
+    if brand.lower() in ("", "daybook"):
         brand="AsOf"
     show={"/demo":"home","/checks":"checks","/privacy":"privacy","/terms":"terms"}.get(key,"result")
     # The original demo host opens the journal at /, so waitlist links there
     # must return to the public origin. All other pages can use local paths.
-    home = os.getenv("SITE_ORIGIN", "") if host in ("hardbound-demo.vercel.app", "daybook-lake-zeta.vercel.app") else ""
+    home = os.getenv("SITE_ORIGIN", "") if host == "daybook-lake-zeta.vercel.app" else ""
     return template.replace("@@HOME@@",html.escape(home)).replace("@@CHECKS@@",checks_markup if key=="/checks" else "").replace(
         "@@LAND@@",landscape if key=="/demo" else "").replace("@@PAGE@@",show).replace("@@TITLE@@",heading).replace("@@TAG@@",tag).replace(
         "@@COPY@@",html.escape(description)).replace("@@BRAND@@",html.escape(brand)).replace(
@@ -89,7 +89,7 @@ def endpoint(env):
         if path=="/.well-known/assetlinks.json":
             return 200,asset_links
         if path=="/health":
-            return 200,{"ok":True,"revision":(os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("HARDBOUND_RELEASE","local"))[:12],"starlingConfigured":gateway is not None,
+            return 200,{"ok":True,"revision":(os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("ASOF_RELEASE","local"))[:12],"starlingConfigured":gateway is not None,
                 "trueLayerConfigured":truelayer is not None,"plaidConfigured":plaid is not None}
         if path in ("/callback","/truelayer/callback") and method=="GET":
             provider=truelayer if path.startswith("/truelayer/") else gateway

@@ -102,7 +102,6 @@ async function run(){
     assert.equal(response.headers()['x-robots-tag'],'noindex, nofollow')
     assert.ok((await page.title()).includes('AsOf'))
     assert.doesNotMatch(await page.content(), /pilot/i)
-    assert.ok(!(await page.textContent('body')).includes('Hardbound'))
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' at '+width)
     assert.ok((await page.locator('.brand svg').boundingBox()).width>=64)
     if(path==='/checks'){

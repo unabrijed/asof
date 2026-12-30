@@ -34,7 +34,7 @@ class Gateway:
         self.client, self.secret = client, secret
         self.redirect = "https://" + host + self.callback_path
         # This ticket stays with the app, outside the browser and the callback URL.
-        context = json.dumps(["hardbound/mobile/v1",self.redirect,client,secret]).encode()
+        context = json.dumps(["asof/mobile/v1",self.redirect,client,secret]).encode()
         self.tickets = Fernet(base64.urlsafe_b64encode(hashlib.sha256(context).digest()))
 
     def start(self, challenge, identifiers=False, *, web=False):

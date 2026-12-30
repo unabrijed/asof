@@ -18,12 +18,12 @@ Tests run against isolated in-memory PostgreSQL and need no password. The local 
 
 ## Mobile waitlist
 
-Set `SUPABASE_DB_PASSWORD` to the raw database password in **Production** on the **hardbound-demo** Vercel project. Redeploy from the repository root after changing it. The build uses only the presence of the password to switch between the form and “Waitlist opens soon”. Leave production credentials out of preview deployments.
+Set `SUPABASE_DB_PASSWORD` to the raw database password in **Production** on the Vercel project. Redeploy from the repository root after changing it. The build uses only the presence of the password to switch between the form and “Waitlist opens soon”. Leave production credentials out of preview deployments.
 
-- `api/waitlist.js` accepts JSON POST requests at `/api/waitlist`. The first valid signup initializes `hardbound_private.waitlist` in a transaction. The configured database role needs permission to create the private schema, table and numbering trigger on first use.
+- `api/waitlist.js` accepts JSON POST requests at `/api/waitlist`. The first valid signup initializes `asof_private.waitlist` in a transaction. A waitlist kept under an earlier schema name is renamed in the same transaction, so signups keep their numbers. The configured database role needs permission to create or rename the private schema, table and numbering trigger on first use.
 - `lib/waitlist.js` uses the Supabase transaction pooler on port 6543 with verified TLS. `WAITLIST_DATABASE_URL` can override the host, user, port and database without embedding a password. The current pooler needs the Supabase database root certificate in `WAITLIST_DB_CA`. Use the PEM contents with literal newlines or escaped line breaks. Certificate and hostname verification stay enabled.
 - The private table contains a normalized unique email address, signup timestamp and stable signup number. Existing rows are numbered in signup order when the schema is upgraded. A database trigger assigns later numbers under a transaction lock, including submissions from older clients. Row level security stays enabled. Keep this schema outside the Supabase Data API. A successful POST returns only `{ "ok": true, "position": 1 }` with the assigned number. Anyone who submits the same address gets the same number, without a new row. There is no GET lookup and the endpoint sends no email.
-- To check the count without displaying addresses, run `select count(*) from hardbound_private.waitlist;` in the Supabase SQL editor after the first signup.
+- To check the count without displaying addresses, run `select count(*) from asof_private.waitlist;` in the Supabase SQL editor after the first signup.
 
 ## One deployment
 
@@ -32,7 +32,7 @@ Deploy from the repository root, with the Vercel project root set to the reposit
 | Setting | Use |
 | --- | --- |
 | SITE_ORIGIN | Public HTTPS origin without a path. Currently https://asof-balance.vercel.app. Set this when moving domains and rebuild the site to update canonical links, social metadata, crawler files and the sitemap. |
-| HARDBOUND_HOST | Host registered for sandbox callbacks. Keep hardbound-demo.vercel.app while the existing bank registrations and Android builds use it. |
+| ASOF_HOST | Host registered for sandbox callbacks, asof-balance.vercel.app. The bank registrations and Android demo builds must use the same host. |
 | VERCEL_ENV | Vercel sets this automatically. Local and preview builds discourage indexing. |
 
 The landing page links to /demo and /demo#history. The demo links back to /#waitlist. The old demo root redirects to /demo so existing links with #history still work. Bank checks open on the callback origin to keep the two browser windows on the same origin. Callback paths and Android API routes stay unchanged. To change the bank host later, coordinate [provider redirects](../README.md#sandbox-configuration) and [Android App Links](../android/README.md#app-links). Publishing the site does not enable live banking.

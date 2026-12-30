@@ -27,7 +27,7 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   const read = build(t, { SITE_ORIGIN: site, VERCEL_ENV: 'production',
     VERCEL_PROJECT_PRODUCTION_URL: 'project.example' });
   const html = read('index.html');
-  assert.doesNotMatch(html, /localhost|127\.0\.0\.1|project\.example|\{\{|Hardbound|Stilltally|Good Copy|Notch|brand\/notch/);
+  assert.doesNotMatch(html, /localhost|127\.0\.0\.1|project\.example|\{\{|Stilltally|Good Copy|Notch|brand\/notch/);
   assert.ok(html.includes('<link rel="canonical" href="' + site + '/">'));
   assert.ok(html.includes('href="/demo"'));
   for (const tag of ['og:image', 'twitter:image']) {
@@ -56,7 +56,6 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   assert.ok(html.includes('name="description" content="' + find('WebPage').description + '"'));
   for (const file of ['llms.txt', 'llms-full.txt', 'site.webmanifest']) {
     assert.match(read(file), /AsOf/);
-    assert.doesNotMatch(read(file), /Hardbound|brand\/hardbound/);
   }
   const repository = 'https://github.com/unabrijed/asof';
   assert.equal(app.sameAs, repository);
@@ -106,7 +105,6 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
 
 test('production falls back to the landing project domain', t => {
   const read = build(t, { VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'asof.example' });
-  assert.doesNotMatch(read('index.html'), /hardbound-demo|hardbound-landing/);
   for (const path of ['/demo', '/demo#history', '/privacy', '/terms']) {
     assert.ok(read('index.html').includes('href="' + path + '"'));
   }
