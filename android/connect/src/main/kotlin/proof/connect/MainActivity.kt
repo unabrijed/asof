@@ -898,7 +898,10 @@ class MainActivity : ComponentActivity() {
             Text(if(concealed) "••••••" else (when(target) { Bank.SIMPLEFIN -> "Sample  "; Bank.BUNQ -> "Available  "; Bank.TRUELAYER,Bank.PLAID -> "Current  "; else -> "Cleared  " })+(row.reading.currency ?: target.currency)+" "+row.reading.amount(),
                 fontSize=20.sp,fontWeight=FontWeight.SemiBold)
             if(!concealed) row.reading.effective?.let { Note("Effective  GBP "+java.math.BigDecimal.valueOf(it,2).toPlainString()) }
-            if(target!=Bank.DEMO && target!=Bank.SIMPLEFIN) Note("Account ending "+row.reading.account.takeLast(6))
+            val number=row.reading.number
+            // The holder and number the bank's reply gave. A sealed export shows both in full.
+            if(number.isNotEmpty()) Note(listOf(row.reading.holder,if(concealed) "••"+number.takeLast(4) else number).filter { it.isNotEmpty() }.joinToString("  ·  "))
+            else if(target!=Bank.DEMO && target!=Bank.SIMPLEFIN) Note("Account ending "+row.reading.account.takeLast(6))
             if(target==Bank.BUNQ) TextButton({exporting=row},enabled=!busy) { Text("Export signed balance",color=ink,fontWeight=FontWeight.SemiBold) }
             if(row.sealed) TextButton({
                 io({ local.exportSeal(target,row.time) }) { bytes ->
