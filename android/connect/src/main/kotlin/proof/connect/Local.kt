@@ -4,7 +4,11 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.work.*
+import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 import java.security.SecureRandom
 import java.security.MessageDigest
 import java.time.Instant
@@ -36,7 +40,7 @@ internal fun authorize(data:com.fasterxml.jackson.databind.JsonNode,bank:Bank=Ba
 
 internal class Profile(val name:String,val region:String)
 internal class Plan(val connection:Connection,val enabled:Boolean,val id:String=UUID.randomUUID().toString())
-internal class Row(val time:Long,val reading:Reading)
+internal class Row(val time:Long,val reading:Reading,val sealed:Boolean=false)
 internal class Summary(val bank:Bank,val active:Boolean,val lastIssue:Boolean,val rows:List<Row>,val fingerprint:String,
                        val identifiers:Boolean)
 internal class Dashboard(val profile:Profile,val summaries:List<Summary>,val manual:List<ManualLog>)
@@ -69,6 +73,21 @@ internal class Local(private val ctx:Context) {
         return parse(c.doFinal(blob,12,blob.size-12))
     }
 
+    // The seal key signs and never leaves the Keystore. It needs no unlock, because the daily job signs in the background.
+    private val sealAlias="asof-seal-v1"
+    private fun sealKey():ByteArray {
+        keys.getCertificate(sealAlias)?.let { return it.publicKey.encoded }
+        return KeyPairGenerator.getInstance("EC","AndroidKeyStore").run {
+            initialize(KeyGenParameterSpec.Builder(sealAlias,KeyProperties.PURPOSE_SIGN)
+                .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_SHA256).build())
+            generateKeyPair().public.encoded
+        }
+    }
+    private fun sealSign(message:ByteArray)=Signature.getInstance("SHA256withECDSA").run {
+        initSign(keys.getKey(sealAlias,null) as PrivateKey); update(message); sign()
+    }
+    private fun sealLog()=load("seal")?.let(SealLog::decode)
+
     fun exists()=prefs.contains("profile")
     fun profile(name:String,country:String)=synchronized(lock) {
         require(name.length in 1..32 && country in java.util.Locale.getISOCountries())
@@ -87,13 +106,23 @@ internal class Local(private val ctx:Context) {
     private fun recordKeys(id:String)=prefs.all.keys.filter { it.startsWith(id+"/") }.sortedDescending()
     private fun record(plan:Plan,obs:Observation,install:Boolean=false) {
         val bank=plan.connection.bank
-        inspect(plan.connection,obs.reply)
+        val reading=inspect(plan.connection,obs.reply)
         require(obs.reply.bytes.size<=65536)
         val key=plan.id+"/"+day(obs.time)
         val value=encrypted(key,mapOf("receiptTime" to obs.time,"bytes" to obs.reply.bytes.base64(),"sig" to obs.reply.signature))
         val edit=prefs.edit().putString(key,value).remove(plan.id)
         if(install) edit.putString(bank.name,encodePlan(plan))
-        (recordKeys(plan.id)+key).distinct().sortedDescending().drop(30).forEach { edit.remove(it) }
+        val dropped=(recordKeys(plan.id)+key).distinct().sortedDescending().drop(30)
+        dropped.forEach { edit.remove(it) }
+        // Seal what was fetched. The reading is still saved if sealing fails, and its row then shows no seal.
+        runCatching {
+            val gone=dropped.toSet()+key
+            val public=sealKey()
+            val log=(sealLog()?.takeIf { it.key.contentEquals(public) } ?: SealLog(public,emptyList()))
+                .forget { it.owner==plan.id && plan.id+"/"+day(it.entry.time) in gone }
+                .add(plan.id,obs.time,Seal.fetched(bank,reading,obs.reply),::sealSign)
+            edit.putString("seal",encrypted("seal",log.encode()))
+        }
         check(edit.commit())
     }
     fun connect(link:Connection,daily:Boolean,banks:Banks=Banks(),first:Observation?=null) {
@@ -108,13 +137,16 @@ internal class Local(private val ctx:Context) {
     }
     fun dashboard():Dashboard=synchronized(lock) {
         val info=load("profile")!!
+        val log=runCatching { sealLog()?.also { Seal.verify(it.key,it.chain) } }.getOrNull()
         val list=if(!BuildConfig.DEMO) emptyList() else Bank.entries.mapNotNull { bank ->
             val plan=plan(bank) ?: return@mapNotNull null
             val rows=recordKeys(plan.id).map { key ->
                 val o=load(key)!!
                 val time=o.integer("receiptTime")
                 require(key==plan.id+"/"+day(time))
-                Row(time,inspect(plan.connection,Reply(o.text("bytes").bytes64(),o.text("sig"))))
+                val reply=Reply(o.text("bytes").bytes64(),o.text("sig"))
+                val reading=inspect(plan.connection,reply)
+                Row(time,reading,log?.holds(plan.id,time,Seal.fetched(bank,reading,reply))==true)
             }
             val fp=if(bank==Bank.BUNQ) MessageDigest.getInstance("SHA-256")
                 .digest(plan.connection.publicKey.bytes64()).base64() else ""
@@ -132,6 +164,11 @@ internal class Local(private val ctx:Context) {
         // A refresh can replace the day's reading. Never export one the user did not choose.
         require(o.integer("receiptTime")==time)
         exportBunq(p.connection,Observation(time,Reply(o.text("bytes").bytes64(),o.text("sig"))))
+    }
+
+    // The whole sealed chain, showing only the reading the user chose.
+    fun exportSeal(bank:Bank,time:Long):ByteArray=synchronized(lock) {
+        checkNotNull(sealLog()).export(checkNotNull(plan(bank)).id,time)
     }
 
     // Manual logs have no provider token, network transport or scheduled work.
@@ -174,12 +211,14 @@ internal class Local(private val ctx:Context) {
         val p=plan(bank) ?: return@synchronized
         val edit=prefs.edit().remove(bank.name).remove(p.id)
         recordKeys(p.id).forEach { edit.remove(it) }
+        runCatching { sealLog() }.getOrNull()?.let { edit.putString("seal",encrypted("seal",it.forget { h -> h.owner==p.id }.encode())) }
         check(edit.commit())
         WorkManager.getInstance(ctx).cancelUniqueWork(p.id)
     }
     fun erase()=synchronized(lock) {
         check(prefs.edit().clear().commit())
         keys.deleteEntry(alias)
+        keys.deleteEntry(sealAlias)
         WorkManager.getInstance(ctx).cancelAllWork()
         Unit
     }

@@ -3,6 +3,7 @@ package proof.connect
 import java.nio.ByteBuffer
 import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 import java.util.Currency
@@ -54,6 +55,16 @@ internal object Seal {
     fun manual(bank:String,currency:Currency,minor:Long):ByteArray=json.writeValueAsBytes(linkedMapOf(
         "kind" to "manual","bank" to bank,"currency" to currency.currencyCode,"amount" to currency.amount(minor)))
 
+    // A balance the app fetched itself: the bank's name, and the service it came through. reply is the SHA-256 of the
+    // reply as stored, so the original can be matched to this entry later. signed says whether the bank signed that reply.
+    // Every connection today is a sandbox, and the practice bank contacts nobody.
+    fun fetched(bank:Bank,reading:Reading,reply:Reply):ByteArray=json.writeValueAsBytes(linkedMapOf<String,Any>(
+        "kind" to "bank","environment" to (if(bank==Bank.DEMO) "practice" else "sandbox"),
+        "bank" to bank.bankName,
+        "source" to bank.title,"account" to reading.account,
+        "currency" to (reading.currency ?: bank.currency),"amount" to reading.amount(),
+        "reply" to sha(reply.bytes).joinToString("") { "%02x".format(it) },"signed" to reply.signature.isNotEmpty()))
+
     // Every entry travels, so the chain can be checked. Only the opened ones reveal their data.
     fun export(key:ByteArray,chain:List<Sealed>,opened:Map<Int,Opening>):ByteArray {
         verify(key,chain)
@@ -61,5 +72,36 @@ internal object Seal {
         return json.writerWithDefaultPrettyPrinter().writeValueAsBytes(linkedMapOf("format" to "asof-seal/1","key" to key.base64(),
             "entries" to chain.map { linkedMapOf("time" to it.time,"commit" to it.commit.base64(),"sig" to it.sig.base64()) },
             "opened" to opened.toSortedMap().map { (i,o) -> i.toString() to linkedMapOf("salt" to o.salt.base64(),"data" to o.data.base64()) }.toMap()))
+    }
+}
+
+// The log as the phone keeps it. Every entry stays, so the chain can always be checked.
+// An opening is kept only while the reading it describes is kept. owner is the connection it belongs to.
+internal class Held(val entry:Sealed,val owner:String,val opening:Opening?)
+// ponytail: one stored blob, rewritten and fully verified on each save. Split it if a log passes a few thousand entries.
+internal class SealLog(val key:ByteArray,val held:List<Held>) {
+    val chain get()=held.map { it.entry }
+    fun add(owner:String,time:Long,data:ByteArray,sign:(ByteArray)->ByteArray):SealLog {
+        val opening=Opening(ByteArray(32).also { SecureRandom().nextBytes(it) },data)
+        return SealLog(key,held+Held(Seal.append(key,chain,time,opening,sign),owner,opening))
+    }
+    fun forget(gone:(Held)->Boolean)=SealLog(key,held.map { if(it.opening!=null && gone(it)) Held(it.entry,"",null) else it })
+    private fun find(owner:String,time:Long)=held.indexOfLast { it.owner==owner && it.entry.time==time && it.opening!=null }
+    // Call on a verified chain. True when the sealed entry for this reading says exactly this.
+    fun holds(owner:String,time:Long,data:ByteArray)=find(owner,time).let { i ->
+        i>=0 && held[i].opening!!.data.contentEquals(data) && Seal.commit(held[i].opening!!).contentEquals(held[i].entry.commit) }
+    // The whole chain, showing only this reading.
+    fun export(owner:String,time:Long):ByteArray {
+        val i=find(owner,time)
+        require(i>=0)
+        return Seal.export(key,chain,mapOf(i to held[i].opening!!))
+    }
+    fun encode():Map<String,Any> = mapOf("key" to key.base64(),"entries" to held.map { h ->
+        mapOf("time" to h.entry.time,"commit" to h.entry.commit.base64(),"sig" to h.entry.sig.base64(),"owner" to h.owner,
+            "salt" to (h.opening?.salt?.base64() ?: ""),"data" to (h.opening?.data?.base64() ?: "")) })
+    companion object {
+        fun decode(node:com.fasterxml.jackson.databind.JsonNode)=SealLog(node.text("key").bytes64(),node.list("entries").map {
+            Held(Sealed(it.integer("time"),it.text("commit").bytes64(),it.text("sig").bytes64()),it.text("owner"),
+                it.text("salt").takeIf { s -> s.isNotEmpty() }?.let { s -> Opening(s.bytes64(),it.text("data").bytes64()) }) })
     }
 }

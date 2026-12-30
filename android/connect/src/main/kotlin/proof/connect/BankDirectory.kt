@@ -157,6 +157,13 @@ internal fun directoryBanks(region:String,query:String,demo:Boolean=BuildConfig.
     }
     return names.toMutableList().apply { addAll(if(firstOrNull()==STARLING_BANK) 1 else 0,samples) }
 }
+internal val Bank.bankName get() = when(this) {
+    Bank.STARLING -> STARLING_BANK
+    Bank.PLAID -> PLAID_BANK
+    Bank.TRUELAYER -> MOCK_BANK
+    else -> title
+}
+
 internal fun localProviders(region:String, demo:Boolean=BuildConfig.DEMO) = if(!demo) emptyList() else when(region) {
     "GB" -> listOf(Bank.STARLING,Bank.TRUELAYER,Bank.PLAID)
     "AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV",

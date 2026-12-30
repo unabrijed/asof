@@ -57,6 +57,41 @@ class SealTest {
         rejected(log.reversed(),file.text("key").bytes64())
     }
 
+    // test_verify_seal.py reads this same text, so the verifier and the app agree on what a fetched balance says.
+    private val starling=Reply("""{"clearedBalance":{"currency":"GBP","minorUnits":120416}}""".toByteArray())
+    private val fetched=Seal.fetched(Bank.STARLING,Reading("0a1b2c3d-0000-4000-8000-00000000abcd",120416),starling)
+
+    @Test fun aFetchedBalanceNamesItsBankAndReply() {
+        assertEquals("""{"kind":"bank","environment":"sandbox","bank":"Starling Bank","source":"Starling","account":"0a1b2c3d-0000-4000-8000-00000000abcd",""" +
+            """"currency":"GBP","amount":"1204.16","reply":"0ff97c6afbb3838fa4bbef74e07276cec970de5c691e56c9c5e8cdcc93abad9c","signed":false}""",String(fetched))
+        val plaid=parse(Seal.fetched(Bank.PLAID,Reading("GBP-a1",11000,currency="GBP"),Reply(byteArrayOf(1))))
+        assertEquals(listOf("Flexible Platypus Open Banking","Plaid"),listOf(plaid.text("bank"),plaid.text("source")))
+        assertEquals("practice",parse(Seal.fetched(Bank.DEMO,Reading("sample",1),Reply(byteArrayOf(1)))).text("environment"))
+        assertEquals("EUR",parse(Seal.fetched(Bank.BUNQ,Reading("42",1),Reply(byteArrayOf(1),"c2ln"))).text("currency"))
+        assertEquals(true,parse(Seal.fetched(Bank.BUNQ,Reading("42",1),Reply(byteArrayOf(1),"c2ln"))).required("signed").booleanValue())
+    }
+
+    @Test fun thePhoneKeepsOpeningsOnlyForReadingsItKeeps() {
+        val other=Seal.fetched(Bank.STARLING,Reading("0a1b2c3d-0000-4000-8000-00000000abcd",999),starling)
+        var log=SealLog(key,emptyList()).add("a",t0,fetched,::sign).add("b",t0+1,other,::sign).add("a",t0+day,other,::sign)
+        log=SealLog.decode(parse(json.writeValueAsBytes(log.encode())))
+        Seal.verify(log.key,log.chain)
+        assertEquals(true,log.holds("a",t0,fetched))
+        assertFalse(log.holds("a",t0,other))
+        assertFalse(log.holds("b",t0,fetched))
+        val shown=parse(log.export("a",t0))
+        System.getenv("SEAL_BANK_SAMPLE")?.let { java.io.File(it).writeBytes(log.export("a",t0)) }
+        assertEquals(3,shown.list("entries").size)
+        assertEquals(listOf("0"),shown.required("opened").fieldNames().asSequence().toList())
+        // Forgetting a reading keeps its place in the chain and drops what it said.
+        val less=SealLog.decode(parse(json.writeValueAsBytes(log.forget { it.owner=="a" && it.entry.time==t0 }.encode())))
+        assertArrayEquals(Seal.verify(log.key,log.chain),Seal.verify(less.key,less.chain))
+        assertFalse(less.holds("a",t0,fetched))
+        assertThrows(Exception::class.java) { less.export("a",t0) }
+        assertEquals(true,less.holds("a",t0+day,other))
+        assertEquals(4,less.add("a",t0+2*day,fetched,::sign).chain.size)
+    }
+
     @Test fun exportForThePythonVerifier() {
         val out=Seal.export(key,chain,mapOf(1 to openings[1],2 to openings[2]))
         assertEquals(3,parse(out).list("entries").size)
