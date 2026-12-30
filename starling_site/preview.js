@@ -1,15 +1,15 @@
 'use strict';
 
-// The two series are fictional amounts in pence and cents, newest entry last.
+// Two fictional banks. The series are fictional amounts in pence and cents, newest entry last.
 const accounts = [
   {
-    name: 'Everyday', currency: 'GBP', symbol: '£',
+    bank: 'Fernhill Bank', name: 'Everyday', currency: 'GBP', symbol: '£',
     samples: [404820,413700,412500,421250,414820,424450,431510,429000,434500,419220,
       416400,422250,419900,429100,443500,442900,452300,441660,439420,446160,
       448200,441990,459210,468940,466200,478420,473900,479430,475010,486240]
   },
   {
-    name: 'Checking', currency: 'USD', symbol: '$',
+    bank: 'Copperline Bank', name: 'Checking', currency: 'USD', symbol: '$',
     samples: [223500,228820,225800,225200,221900,233500,231500,249410,247970,245920,
       244400,237500,239950,238660,234480,229980,229210,247300,246380,243200,
       238820,237900,248000,253400,264200,259100,268520,260940,259200,254011]
@@ -314,7 +314,7 @@ function render() {
   $('.journal').classList.toggle('seal', inSeal());
   $('.journal').classList.toggle('tour', inTour());
   $('#heading').textContent = history ? 'History' : inSeal() ? 'Seal' : inTour() ? 'Tour' : 'Balance overview';
-  $('#label').textContent = account.name + ' account · ' + account.currency;
+  $('#label').textContent = account.bank + ' · ' + account.name + ' account · ' + account.currency;
   $('#visibility').setAttribute('aria-label', masked ? 'Show balances' : 'Hide balances');
   showAmount(history ? selectedAge : 0);
   if (history) renderCalendar();
@@ -386,7 +386,7 @@ function clearIssue() {
   $('#issue').textContent = '';
 }
 $('#edit').onclick = () => {
-  $('#account-name').textContent = account.name + ' account · ' + stamp(0,longDate);
+  $('#account-name').textContent = account.bank + ' · ' + stamp(0,longDate);
   $('#currency').textContent = account.currency;
   input.type = masked ? 'password' : 'text';
   input.value = '';
@@ -436,7 +436,7 @@ $('#close').onclick = () => guide.close();
 $('#try-outage').onclick = () => {
   $('#saved-example').hidden = true;
   $('#unavailable').hidden = false;
-  $('#outage-account').textContent = account.name;
+  $('#outage-account').textContent = account.bank;
   outage.setAttribute('aria-labelledby','outage-title');
   $('#show-saved').textContent = masked ? 'Reveal saved amount' : 'Check the saved entry';
   outage.showModal();
@@ -447,7 +447,7 @@ $('#show-saved').onclick = () => {
   amount.textContent = money(account.samples.at(-1));
   amount.classList.toggle('long', amount.textContent.length > 10);
   $('#saved-date').textContent = 'As of ' + stamp(0,longDate) + ' · UTC';
-  $('#saved-account').textContent = account.name + ' account · Sample';
+  $('#saved-account').textContent = account.bank + ' · Sample';
   $('#unavailable').hidden = true;
   $('#saved-example').hidden = false;
   outage.setAttribute('aria-labelledby','offline-title');
@@ -489,7 +489,7 @@ async function commitment(salt, data) {
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
 }
 function balanceData(owner, minor) {
-  return text.encode(JSON.stringify({ kind: 'manual', bank: owner.name, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
+  return text.encode(JSON.stringify({ kind: 'manual', bank: owner.bank, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
 }
 // Returns the head, or the first entry that fails. Each entry learns its own short seal for display.
 async function checkSeal(seal) {
@@ -649,6 +649,7 @@ async function renderTour() {
   $('.stage').classList.toggle('check', walk === 3);
   $('#bank-up').hidden = walk > 1;
   $('#bank-down').hidden = walk === 1;
+  $('#bank-name').textContent = $('#walk-bank').textContent = owner.bank;
   $('#bank-account').textContent = owner.name + ' account';
   $('#bank-amount').textContent = masked ? '••••••' : money(owner.initial);
   $('#walk-form').hidden = !form;
