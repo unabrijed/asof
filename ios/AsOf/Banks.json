@@ -1,0 +1,512 @@
+{
+  "IN": [
+    "State Bank of India",
+    "HDFC Bank",
+    "ICICI Bank",
+    "Axis Bank",
+    "Kotak Mahindra Bank",
+    "Punjab National Bank",
+    "Bank of Baroda",
+    "Canara Bank",
+    "Union Bank of India",
+    "IDFC FIRST Bank",
+    "IndusInd Bank",
+    "YES BANK",
+    "Federal Bank",
+    "Bank of India",
+    "Indian Bank",
+    "Indian Overseas Bank",
+    "Central Bank of India",
+    "IDBI Bank",
+    "AU Small Finance Bank",
+    "RBL Bank",
+    "South Indian Bank"
+  ],
+  "US": [
+    "Chase",
+    "Bank of America",
+    "Wells Fargo",
+    "Citibank",
+    "Capital One",
+    "U.S. Bank",
+    "PNC Bank",
+    "TD Bank",
+    "Truist"
+  ],
+  "GB": [
+    "Starling Bank",
+    "Barclays",
+    "HSBC UK",
+    "Lloyds Bank",
+    "NatWest",
+    "Monzo",
+    "Santander UK",
+    "Halifax",
+    "Nationwide"
+  ],
+  "CA": [
+    "RBC Royal Bank",
+    "TD Canada Trust",
+    "Scotiabank",
+    "BMO",
+    "CIBC",
+    "National Bank",
+    "Desjardins"
+  ],
+  "AU": [
+    "Commonwealth Bank",
+    "ANZ",
+    "NAB",
+    "Westpac",
+    "Macquarie Bank",
+    "Bendigo Bank"
+  ],
+  "NZ": [
+    "ANZ",
+    "ASB",
+    "BNZ",
+    "Kiwibank",
+    "Westpac"
+  ],
+  "NL": [
+    "ING",
+    "Rabobank",
+    "ABN AMRO",
+    "bunq"
+  ],
+  "DE": [
+    "Deutsche Bank",
+    "Commerzbank",
+    "Sparkasse",
+    "Volksbank",
+    "ING",
+    "N26"
+  ],
+  "FR": [
+    "BNP Paribas",
+    "Crédit Agricole",
+    "Société Générale",
+    "La Banque Postale",
+    "Crédit Mutuel"
+  ],
+  "ES": [
+    "Santander",
+    "BBVA",
+    "CaixaBank",
+    "Banco Sabadell"
+  ],
+  "IT": [
+    "Intesa Sanpaolo",
+    "UniCredit",
+    "Banco BPM",
+    "BPER Banca"
+  ],
+  "PT": [
+    "Caixa Geral de Depósitos",
+    "Millennium BCP",
+    "Santander",
+    "Novo Banco"
+  ],
+  "IE": [
+    "AIB",
+    "Bank of Ireland",
+    "PTSB",
+    "Revolut"
+  ],
+  "BE": [
+    "KBC",
+    "BNP Paribas Fortis",
+    "Belfius",
+    "ING"
+  ],
+  "CH": [
+    "UBS",
+    "PostFinance",
+    "Raiffeisen",
+    "Zürcher Kantonalbank"
+  ],
+  "AT": [
+    "Erste Bank",
+    "Raiffeisen",
+    "Bank Austria"
+  ],
+  "DK": [
+    "Danske Bank",
+    "Nordea",
+    "Jyske Bank"
+  ],
+  "SE": [
+    "Swedbank",
+    "Handelsbanken",
+    "SEB",
+    "Nordea"
+  ],
+  "NO": [
+    "DNB",
+    "SpareBank 1",
+    "Nordea"
+  ],
+  "FI": [
+    "OP",
+    "Nordea",
+    "Danske Bank"
+  ],
+  "PL": [
+    "PKO Bank Polski",
+    "Bank Pekao",
+    "mBank"
+  ],
+  "CZ": [
+    "Česká spořitelna",
+    "ČSOB",
+    "Komerční banka"
+  ],
+  "SK": [
+    "Slovenská sporiteľňa",
+    "VÚB",
+    "Tatra banka"
+  ],
+  "HU": [
+    "OTP Bank",
+    "K&H Bank",
+    "Erste Bank"
+  ],
+  "RO": [
+    "Banca Transilvania",
+    "BCR",
+    "BRD"
+  ],
+  "GR": [
+    "National Bank of Greece",
+    "Eurobank",
+    "Alpha Bank",
+    "Piraeus Bank"
+  ],
+  "EE": [
+    "Swedbank",
+    "SEB",
+    "LHV"
+  ],
+  "LV": [
+    "Swedbank",
+    "SEB",
+    "Citadele"
+  ],
+  "LT": [
+    "Swedbank",
+    "SEB",
+    "Revolut"
+  ],
+  "LU": [
+    "Spuerkeess",
+    "BGL BNP Paribas",
+    "BIL"
+  ],
+  "BG": [
+    "UniCredit Bulbank",
+    "DSK Bank",
+    "UBB"
+  ],
+  "HR": [
+    "Zagrebačka banka",
+    "PBZ",
+    "Erste Bank"
+  ],
+  "SI": [
+    "NLB",
+    "OTP banka"
+  ],
+  "CY": [
+    "Bank of Cyprus",
+    "Eurobank"
+  ],
+  "MT": [
+    "Bank of Valletta",
+    "HSBC Malta"
+  ],
+  "IS": [
+    "Landsbankinn",
+    "Arion Bank",
+    "Íslandsbanki"
+  ],
+  "RS": [
+    "Banca Intesa",
+    "OTP banka",
+    "Raiffeisen"
+  ],
+  "UA": [
+    "PrivatBank",
+    "Oschadbank",
+    "monobank"
+  ],
+  "RU": [
+    "Sberbank",
+    "VTB",
+    "Alfa-Bank"
+  ],
+  "TR": [
+    "Ziraat Bankası",
+    "İşbank",
+    "Garanti BBVA",
+    "Akbank"
+  ],
+  "AE": [
+    "Emirates NBD",
+    "First Abu Dhabi Bank",
+    "ADCB",
+    "Mashreq",
+    "Dubai Islamic Bank"
+  ],
+  "SA": [
+    "Al Rajhi Bank",
+    "Saudi National Bank",
+    "Riyad Bank",
+    "Alinma Bank"
+  ],
+  "QA": [
+    "QNB",
+    "Doha Bank",
+    "Commercial Bank"
+  ],
+  "KW": [
+    "National Bank of Kuwait",
+    "Kuwait Finance House",
+    "Gulf Bank"
+  ],
+  "BH": [
+    "National Bank of Bahrain",
+    "Bank of Bahrain and Kuwait"
+  ],
+  "OM": [
+    "Bank Muscat",
+    "National Bank of Oman"
+  ],
+  "IL": [
+    "Bank Hapoalim",
+    "Bank Leumi",
+    "Discount Bank"
+  ],
+  "JO": [
+    "Arab Bank",
+    "Bank of Jordan",
+    "Housing Bank"
+  ],
+  "PK": [
+    "HBL",
+    "Meezan Bank",
+    "United Bank",
+    "MCB Bank",
+    "Bank Alfalah"
+  ],
+  "BD": [
+    "BRAC Bank",
+    "Dutch-Bangla Bank",
+    "City Bank",
+    "Sonali Bank"
+  ],
+  "LK": [
+    "Bank of Ceylon",
+    "Commercial Bank of Ceylon",
+    "People’s Bank",
+    "Sampath Bank"
+  ],
+  "NP": [
+    "Nabil Bank",
+    "Global IME Bank",
+    "Nepal SBI Bank",
+    "NIC Asia Bank"
+  ],
+  "BT": [
+    "Bank of Bhutan",
+    "Bhutan National Bank"
+  ],
+  "MV": [
+    "Bank of Maldives",
+    "Maldives Islamic Bank"
+  ],
+  "SG": [
+    "DBS",
+    "POSB",
+    "OCBC",
+    "UOB",
+    "Standard Chartered"
+  ],
+  "MY": [
+    "Maybank",
+    "CIMB",
+    "Public Bank",
+    "RHB Bank"
+  ],
+  "ID": [
+    "Bank Central Asia",
+    "Bank Mandiri",
+    "BRI",
+    "BNI"
+  ],
+  "PH": [
+    "BDO Unibank",
+    "BPI",
+    "Metrobank",
+    "UnionBank"
+  ],
+  "TH": [
+    "Bangkok Bank",
+    "Kasikornbank",
+    "Siam Commercial Bank",
+    "Krungthai Bank"
+  ],
+  "VN": [
+    "Vietcombank",
+    "BIDV",
+    "VietinBank",
+    "Techcombank"
+  ],
+  "KH": [
+    "ABA Bank",
+    "ACLEDA Bank"
+  ],
+  "JP": [
+    "MUFG Bank",
+    "SMBC",
+    "Mizuho Bank",
+    "Japan Post Bank"
+  ],
+  "CN": [
+    "ICBC",
+    "China Construction Bank",
+    "Bank of China",
+    "Agricultural Bank of China"
+  ],
+  "HK": [
+    "HSBC",
+    "Hang Seng Bank"
+  ],
+  "TW": [
+    "Bank of Taiwan",
+    "CTBC Bank",
+    "Cathay United Bank"
+  ],
+  "KR": [
+    "KB Kookmin Bank",
+    "Shinhan Bank",
+    "Hana Bank",
+    "Woori Bank"
+  ],
+  "KZ": [
+    "Kaspi Bank",
+    "Halyk Bank"
+  ],
+  "ZA": [
+    "Standard Bank",
+    "First National Bank",
+    "Absa",
+    "Nedbank",
+    "Capitec"
+  ],
+  "NG": [
+    "Access Bank",
+    "GTBank",
+    "First Bank of Nigeria",
+    "Zenith Bank",
+    "UBA"
+  ],
+  "KE": [
+    "KCB Bank",
+    "Equity Bank",
+    "Co-operative Bank"
+  ],
+  "GH": [
+    "GCB Bank",
+    "Ecobank",
+    "Absa"
+  ],
+  "EG": [
+    "National Bank of Egypt",
+    "Banque Misr",
+    "CIB"
+  ],
+  "MA": [
+    "Attijariwafa bank",
+    "Banque Populaire",
+    "Bank of Africa"
+  ],
+  "UG": [
+    "Stanbic Bank",
+    "Centenary Bank",
+    "Equity Bank"
+  ],
+  "TZ": [
+    "CRDB Bank",
+    "NMB Bank"
+  ],
+  "ET": [
+    "Commercial Bank of Ethiopia",
+    "Awash Bank"
+  ],
+  "MU": [
+    "Mauritius Commercial Bank",
+    "SBM Bank"
+  ],
+  "BR": [
+    "Itaú",
+    "Banco do Brasil",
+    "Bradesco",
+    "Caixa",
+    "Nubank"
+  ],
+  "MX": [
+    "BBVA México",
+    "Banamex",
+    "Banorte",
+    "Santander",
+    "HSBC"
+  ],
+  "AR": [
+    "Banco Nación",
+    "Banco Galicia",
+    "Santander",
+    "BBVA"
+  ],
+  "CL": [
+    "Banco de Chile",
+    "BancoEstado",
+    "Santander"
+  ],
+  "CO": [
+    "Bancolombia",
+    "Banco de Bogotá",
+    "Davivienda"
+  ],
+  "PE": [
+    "BCP",
+    "BBVA",
+    "Interbank"
+  ],
+  "UY": [
+    "Banco República",
+    "Santander",
+    "Itaú"
+  ],
+  "EC": [
+    "Banco Pichincha",
+    "Banco Guayaquil"
+  ],
+  "PA": [
+    "Banco General",
+    "Banco Nacional de Panamá"
+  ],
+  "CR": [
+    "Banco Nacional",
+    "Banco de Costa Rica",
+    "BAC"
+  ],
+  "JM": [
+    "National Commercial Bank",
+    "Scotiabank"
+  ],
+  "TT": [
+    "Republic Bank",
+    "First Citizens",
+    "Scotiabank"
+  ]
+}

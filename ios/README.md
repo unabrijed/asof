@@ -1,0 +1,30 @@
+# AsOf for iPhone
+
+This is a native SwiftUI pilot for iOS 17 and later. It has no bank connections, network service, cloud sync or third-party packages. The Android demo and the website waitlist are separate.
+
+## Open the app
+
+Open `AsOf.xcodeproj` with Xcode 16 or newer. Select the shared AsOf scheme and an iPhone destination. For a device build select your signing team and a bundle identifier available to that team. The checked-in identifier is a development default. Use a passcode-enabled test device and fictional data.
+
+## Local journal
+
+Use a country and optional nickname to create a local profile. Choose a bank from the offline directory or type its name, check the currency, and optionally add the final four digits. Choose **Add balance** on the account to focus the editor or **View history** to review earlier days. Use the ± button for negative balances. The eye control remembers your choice across launches. Each account keeps the latest 30 recorded UTC days. Saving twice on one UTC day updates the same entry. The 7, 14 and 30 day windows end on the latest entry. Missing days interrupt the line. Older saved entries remain below the selected window.
+
+AsOf asks for device authentication when creating or reopening a journal. It clears the session in the background. It stores an encrypted file in Application Support, excludes the journal directory from backup, and stores the key in the device keychain with passcode protection. Removing the device passcode can make the journal unreadable. Deleting the app discards its journal. There is no recovery service.
+
+## Verification
+
+From this directory, run the model checks with the Swift command-line tools on macOS.
+
+```sh
+swiftc -swift-version 6 -parse-as-library AsOf/Journal.swift Tests/JournalChecks.swift -o /tmp/asof-journal-checks
+/tmp/asof-journal-checks
+```
+
+With full Xcode installed, check an unsigned simulator build using the command below.
+
+```sh
+xcodebuild -project AsOf.xcodeproj -scheme AsOf -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+Before distributing the pilot, check device authentication and cancellation, background privacy, large text, VoiceOver, amount masking, same-day replacement, relaunch and deletion on a passcode-enabled iPhone. The checks here cover the data model and encryption. The app still needs device verification.
