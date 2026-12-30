@@ -33,7 +33,7 @@ const longDate = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' });
 const decimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumSignificantDigits: 3 });
 // Keep navigation inside the tab so clicking the wordmark preserves sample edits.
-$('.brand').setAttribute('href', '#overview');
+$('.brand').setAttribute('href', '#tour');
 let account = accounts[0];
 let days = 30;
 let oldestFirst = false;
@@ -55,6 +55,9 @@ function inHistory() {
 }
 function inSeal() {
   return location.hash === '#seal';
+}
+function inTour() {
+  return !['#overview', '#history', '#seal'].includes(location.hash);
 }
 function make(tag, text) {
   const node = document.createElement(tag);
@@ -297,7 +300,7 @@ function renderEntries(history) {
 function render() {
   const history = inHistory();
   for (const link of $$('.web-nav a')) {
-    if (link.hash === (history ? '#history' : inSeal() ? '#seal' : '#overview')) link.setAttribute('aria-current','page');
+    if (link.hash === (inSeal() ? '#seal' : inTour() ? '#tour' : '#overview')) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
   for (const button of $$('[data-index]')) {
@@ -309,7 +312,8 @@ function render() {
   $('.journal').classList.toggle('history', history);
   $('.journal').classList.toggle('masked', masked);
   $('.journal').classList.toggle('seal', inSeal());
-  $('#heading').textContent = history ? 'History' : inSeal() ? 'Seal' : 'Balance overview';
+  $('.journal').classList.toggle('tour', inTour());
+  $('#heading').textContent = history ? 'History' : inSeal() ? 'Seal' : inTour() ? 'Tour' : 'Balance overview';
   $('#label').textContent = account.name + ' account · ' + account.currency;
   $('#visibility').setAttribute('aria-label', masked ? 'Show balances' : 'Hide balances');
   showAmount(history ? selectedAge : 0);
@@ -317,8 +321,8 @@ function render() {
   $('#reset').hidden = !accounts.some(a => a.initial !== a.samples.at(-1));
   renderEntries(history);
   draw();
-  renderSteps();
   if (inSeal()) renderSeal();
+  else if (inTour()) renderTour();
   else syncSeals().catch(() => {});
 }
 
@@ -370,6 +374,13 @@ $('#reset').onclick = () => {
   window.scrollTo(0,0);
 };
 
+function parseMinor(value) {
+  const match = /^(-?)(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  const minor = Number(match[2])*100 + Number((match[3] || '').padEnd(2,'0'));
+  return match[1] ? -minor : minor;
+}
+const amountIssue = 'Use up to 7 digits and 2 decimal places, without thousands separators.';
 function clearIssue() {
   input.removeAttribute('aria-invalid');
   $('#issue').textContent = '';
@@ -396,21 +407,20 @@ editor.onclose = () => {
 };
 $('#sample-form').onsubmit = event => {
   event.preventDefault();
-  const match = /^(-?)(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(input.value.trim());
-  if (!match) {
+  const minor = parseMinor(input.value);
+  if (minor === null) {
     input.setAttribute('aria-invalid','true');
-    $('#issue').textContent = 'Use up to 7 digits and 2 decimal places, without thousands separators.';
+    $('#issue').textContent = amountIssue;
     input.focus();
     return;
   }
-  const minor = Number(match[2])*100 + Number((match[3] || '').padEnd(2,'0'));
   const samples = account.samples;
   const previous = samples.at(-1);
-  samples[samples.length - 1] = match[1] ? -minor : minor;
+  samples[samples.length - 1] = minor;
   oldestFirst = false;
   selectedAge = 0;
   month = monthStart(lastDay);
-  progress.save = true;
+  account.resave = true;
   editor.close();
   render();
   notify('Saved for ' + stamp(0) + '.', () => samples[samples.length - 1] = previous);
@@ -440,8 +450,6 @@ $('#show-saved').onclick = () => {
   $('#saved-account').textContent = account.name + ' account · Sample';
   $('#unavailable').hidden = true;
   $('#saved-example').hidden = false;
-  progress.outage = true;
-  renderSteps();
   outage.setAttribute('aria-labelledby','offline-title');
   amount.focus({preventScroll:true});
   outage.scrollTop = 0;
@@ -466,7 +474,6 @@ const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join
 const b64 = bytes => btoa(String.fromCharCode(...bytes));
 const sha = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 const ECDSA = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' };
-const progress = { save: false, outage: false, seal: false };
 function sealedBytes(previous, index, time, commit) {
   const bytes = new Uint8Array(92);
   bytes.set(text.encode('asof-seal-v1'));
@@ -498,7 +505,7 @@ async function checkSeal(seal) {
 }
 async function appendSeal(owner, time, minor) {
   const seal = owner.seal;
-  if (seal.backup) { seal.entries = seal.backup; seal.backup = null }
+  restore(seal);
   const { head } = await checkSeal(seal);
   const salt = crypto.getRandomValues(new Uint8Array(32));
   const data = balanceData(owner, minor);
@@ -523,7 +530,8 @@ let sealQueue = sealsReady;
 function syncSeals() {
   return sealQueue = sealQueue.then(async () => {
     for (const owner of accounts) {
-      if (owner.seal.last !== owner.samples.at(-1)) await appendSeal(owner, Date.now(), owner.samples.at(-1));
+      if (owner.seal.last !== owner.samples.at(-1) || owner.resave) await appendSeal(owner, Date.now(), owner.samples.at(-1));
+      owner.resave = false;
     }
   });
 }
@@ -544,7 +552,6 @@ async function renderSeal() {
     const when = shortDate.format(seal.entries[result.failed].time);
     verdict.replaceChildren(make('strong', 'Changed after it was saved.'),
       make('p', 'The entry for ' + when + ' no longer matches its signature, so it and everything after it are rejected.'));
-    progress.seal = true;
   } else {
     verdict.replaceChildren(make('strong', 'Intact. Nothing was changed.'),
       make('p', seal.entries.length + ' entries, each signed and chained to the one before. Save this fingerprint somewhere else and a rewritten log can never match it:'),
@@ -563,34 +570,33 @@ async function renderSeal() {
     row.insertCell().textContent = broken && i >= result.failed ? (i === result.failed ? 'broken' : 'rejected') : entry.seal;
     return row;
   }));
-  renderSteps();
 }
-function renderSteps() {
-  const next = Object.keys(progress).find(step => !progress[step]);
-  for (const button of $$('[data-step]')) {
-    const step = button.dataset.step;
-    button.parentNode.className = progress[step] ? 'done' : step === next ? 'next' : '';
-  }
-}
-async function tamper(change) {
+async function alter(change) {
   const seal = account.seal;
   seal.backup = seal.entries;
   seal.entries = seal.entries.map(entry => ({ ...entry }));
-  await change(seal.entries, seal.entries.length - 4);
-  await renderSeal();
-  $('#repair').focus({ preventScroll: true });
+  await change(seal.entries);
+}
+function restore(seal) {
+  if (!seal?.backup) return;
+  seal.entries = seal.backup;
+  seal.backup = null;
 }
 // What someone editing the saved file could do: rewrite the amount and its commitment. They cannot re-sign it.
-$('#forge').onclick = () => tamper(async (entries, i) => {
-  const entry = entries[i];
+async function addThousand(entry) {
   entry.minor += 100000;
   entry.data = balanceData(account, entry.minor);
   entry.commit = await commitment(entry.salt, entry.data);
-});
+}
+async function tamper(change) {
+  await alter(entries => change(entries, entries.length - 4));
+  await renderSeal();
+  $('#repair').focus({ preventScroll: true });
+}
+$('#forge').onclick = () => tamper((entries, i) => addThousand(entries[i]));
 $('#erase').onclick = () => tamper((entries, i) => entries.splice(i, 1));
 $('#repair').onclick = () => {
-  account.seal.entries = account.seal.backup;
-  account.seal.backup = null;
+  restore(account.seal);
   renderSeal().then(() => $('#forge').focus({ preventScroll: true }));
 };
 // openssl and Java read DER signatures. WebCrypto writes the two numbers side by side.
@@ -619,10 +625,100 @@ $('#export-seal').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-const stepActions = { save: () => $('#edit').click(), outage: () => $('#try-outage').click(), seal: () => { location.hash = '#seal' } };
-for (const button of $$('[data-step]')) button.onclick = () => {
-  if (button.dataset.step !== 'seal' && location.hash === '#seal') history.replaceState(null, '', '#overview'), render();
-  stepActions[button.dataset.step]();
+// The tour follows one balance: saved on a normal day, read during an outage, then checked against its seal.
+const tourCopy = {
+  1: ['Before anything goes wrong.', 'Copy the balance your bank shows into AsOf. It takes a few seconds and needs no bank login.'],
+  saved: ['Saved on your phone.', 'That is all AsOf asks of you. Do it whenever you check your bank, and your latest balance stays with you.'],
+  2: ['Then your bank goes down.', 'The bank’s app has nothing to show you. AsOf still has the last balance you saved and when you saved it, with no connection.'],
+  3: ['Has it been changed since?', 'When you saved it, AsOf signed the entry and chained it to the one before. Change the amount later and the check fails.']
+};
+let walk = 1, walkSaved = false, retries = 0;
+async function renderTour() {
+  const owner = account;
+  const form = walk === 1 && !walkSaved;
+  const [title, body] = tourCopy[walk === 1 && walkSaved ? 'saved' : walk];
+  $('#tour-count').textContent = 'Step ' + walk + ' of 3';
+  $('#tour-title').textContent = title;
+  $('#tour-text').textContent = body;
+  for (const button of $$('[data-walk]')) {
+    const step = Number(button.dataset.walk);
+    button.setAttribute('aria-current', step === walk ? 'step' : 'false');
+    button.classList.toggle('done', step < walk || step === 1 && walkSaved);
+  }
+  $('.stage').classList.toggle('check', walk === 3);
+  $('#bank-up').hidden = walk > 1;
+  $('#bank-down').hidden = walk === 1;
+  $('#bank-account').textContent = owner.name + ' account';
+  $('#bank-amount').textContent = masked ? '••••••' : money(owner.initial);
+  $('#walk-form').hidden = !form;
+  $('#walk-saved').hidden = form;
+  $('#walk-currency').textContent = owner.currency;
+  const field = $('#walk-amount');
+  field.type = masked ? 'password' : 'text';
+  // Start from the bank's figure, so one tap saves it.
+  if (form && !field.value && document.activeElement !== field) field.value = (owner.initial / 100).toFixed(2);
+  $('#asof-state').textContent = walk === 1 ? 'On your phone' : 'No connection';
+  $('#tour-next').hidden = form;
+  $('#tour-log').hidden = $('#tour-end').hidden = walk < 3;
+  let entry, broken = false;
+  try {
+    await syncSeals();
+    broken = (await checkSeal(owner.seal)).failed !== undefined;
+    entry = owner.seal.entries.at(-1);
+  } catch { /* No WebCrypto. The tour still shows the saved balance. */ }
+  if (owner !== account || !inTour()) return;
+  $('#walk-shown').textContent = masked ? '••••••' : money(entry ? entry.minor : owner.samples.at(-1));
+  $('#walk-as-of').textContent = 'As of ' + (entry ? sealTime.format(entry.time) + ' UTC' : stamp(0, longDate));
+  const line = $('#walk-seal');
+  line.hidden = walk < 3;
+  line.classList.toggle('broken', broken || !entry);
+  line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Seal broken. Changed after it was saved.' : 'Seal intact. Nothing changed since you saved it.';
+  $('.asof-app').classList.toggle('broken', broken && walk === 3);
+  $('#tour-next').replaceChildren(walk === 1 ? 'Take the bank down' : walk === 2 ? 'Has it been changed since?' : broken ? 'Undo the change' : 'Add ' + owner.symbol + '1,000 to it');
+  if (walk === 3 && !entry) $('#tour-next').hidden = true;
+}
+function setWalk(step) {
+  restore(account.seal);
+  walk = step;
+  retries = 0;
+  $('#bank-status').textContent = '';
+  render();
+  $('#tour-title').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+for (const button of $$('[data-walk]')) button.onclick = () => {
+  if (button.dataset.walk === '1') walkSaved = false;
+  setWalk(Number(button.dataset.walk));
+};
+$('#walk-form').onsubmit = event => {
+  event.preventDefault();
+  const field = $('#walk-amount');
+  const minor = parseMinor(field.value);
+  if (minor === null) {
+    field.setAttribute('aria-invalid', 'true');
+    $('#walk-issue').textContent = amountIssue;
+    field.focus();
+    return;
+  }
+  account.samples[account.samples.length - 1] = minor;
+  account.resave = walkSaved = true;
+  field.value = '';
+  render();
+  $('#tour-next').focus({ preventScroll: true });
+};
+$('#walk-amount').oninput = () => {
+  $('#walk-amount').removeAttribute('aria-invalid');
+  $('#walk-issue').textContent = '';
+};
+$('#bank-retry').onclick = () => {
+  $('#bank-status').textContent = 'Still down. Tried ' + (++retries) + (retries === 1 ? ' time.' : ' times.');
+};
+$('#tour-next').onclick = async () => {
+  if (walk < 3) return setWalk(walk + 1);
+  if (account.seal.backup) restore(account.seal);
+  else await alter(entries => addThousand(entries.at(-1)));
+  await renderTour();
+  $('#tour-next').focus({ preventScroll: true });
 };
 $('#to-seal').onclick = () => { outage.close(); location.hash = '#seal' };
 accounts.forEach(a => a.initial = a.samples.at(-1));

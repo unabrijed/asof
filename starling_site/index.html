@@ -453,15 +453,57 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .history .entries.wide td:not(:first-child) { padding-block: 0 }
 }
 
-/* Three things to try, and the seal view */
-.steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; list-style: none; padding: 0; margin: 28px 0 -8px }
-.steps button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 62px; padding: 9px 16px; text-align: left; border: 1px solid var(--line); border-radius: 16px; font-size: 15px; font-weight: 580; line-height: 1.3 }
-.steps b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); font-size: 13px; font-weight: 600 }
-.steps small { display: block; font-size: 13px; font-weight: 450; color: var(--muted) }
-.steps .done b { background: var(--ink); color: #fff; font-size: 0 }
-.steps .done b::after { content: "✓"; font-size: 14px }
-.steps .next button { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
-.history .steps, .seal-view, .seal .workspace > :not(.accounts) { display: none }
+/* The tour follows one balance through a normal day, an outage and the seal check. */
+.tour-view, .tour .workspace, .tour .endnote { display: none }
+.tour .tour-view { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); grid-template-areas: "rail rail" "copy stage"; gap: 44px clamp(36px,6vw,92px); margin: 30px 0 64px; align-items: center }
+.rail { grid-area: rail; display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 }
+.rail li { flex: 1 }
+.rail button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding-bottom: 12px; border-bottom: 2px solid var(--line); font-size: 14px; font-weight: 550; color: var(--muted); text-align: left }
+.rail b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft); font-size: 12px; font-weight: 600 }
+.rail [aria-current=step] { color: var(--ink); border-color: var(--ink) }
+.rail [aria-current=step] b, .rail .done b { background: var(--ink); color: #fff }
+.rail .done b { font-size: 0 }
+.rail .done b::after { content: "✓"; font-size: 13px }
+.tour-copy { grid-area: copy; min-width: 0 }
+.tour-copy .eyebrow { font-weight: 550 }
+.tour-copy h2 { font-size: clamp(34px,4vw,54px); font-weight: 500; letter-spacing: -.045em; margin-top: 10px }
+#tour-text { color: var(--muted); font-size: 18px; line-height: 1.5; margin-top: 16px; max-width: 33ch; text-wrap: pretty }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px }
+.tour-actions .pill { font-size: 15px; min-height: 50px; padding-inline: 24px; gap: 12px }
+.tour-actions svg { width: 17px }
+#tour-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500 }
+#tour-end b { width: 100%; font-size: 16px; font-weight: 580; padding-top: 6px }
+#tour-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
+#tour-end svg { width: 15px !important; height: 15px !important }
+.stage { grid-area: stage; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0 }
+.app { display: flex; flex-direction: column; gap: 18px; min-width: 0; min-height: 340px; padding: 20px; border: 1px solid var(--line); border-radius: 26px }
+.app header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 620 }
+.app header small { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0 }
+.app > div, .app > form { margin-block: auto }
+.app small { display: block; font-size: 13px; color: var(--muted) }
+.app strong { display: block; font-size: clamp(27px,2.6vw,36px); font-weight: 560; letter-spacing: -.04em; line-height: 1.2; margin: 6px 0; overflow-wrap: anywhere }
+.app span { font-size: 13px; color: var(--muted) }
+.bank { background: #f4f4f2; border-color: transparent }
+#bank-down { text-align: center }
+#bank-down span { display: block }
+#bank-down svg { width: 46px; height: 46px; margin-bottom: 10px }
+#bank-down strong { font-size: 19px; letter-spacing: -.03em; text-wrap: balance }
+#bank-down .pill { margin-top: 16px; background: #fff; font-size: 14px; min-height: 44px }
+#bank-status { display: block; min-height: 20px; margin-top: 8px }
+#walk-form label { display: block; font-size: 14px; font-weight: 550; margin-bottom: 8px }
+#walk-form .pill { width: 100%; margin-top: 14px; font-size: 15px }
+#walk-amount { outline: none; background: none; font-size: 24px; font-variant-numeric: tabular-nums; width: 0; flex: 1; min-width: 0; letter-spacing: -.025em; border: 0; padding: 4px 0 }
+#walk-issue { font-size: 13px; color: #982318; margin-top: 8px }
+#walk-issue:empty { display: none }
+.saved-card { padding: 20px; border-radius: 18px; background: linear-gradient(135deg,#101010,#292929); color: #fff }
+.saved-card small, .saved-card span { color: #d0d0d0 }
+#walk-seal { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 14px; font-weight: 550; color: var(--ink); line-height: 1.35 }
+#walk-seal::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px }
+#walk-seal.broken { color: #8a1f14 }
+#walk-seal.broken::before { content: "✕"; background: #8a1f14 }
+.asof-app.broken { border-color: #8a1f14; box-shadow: inset 0 0 0 1px #8a1f14 }
+.asof-app.broken .saved-card { background: #8a1f14 }
+.seal-view, .seal .workspace > :not(.accounts) { display: none }
 .seal .workspace { display: block }
 .seal .seal-view { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 34px clamp(40px,6vw,90px); margin: 34px 0 20px; align-items: start }
 .seal-view h2 { font-size: clamp(30px,3.4vw,44px); font-weight: 500; letter-spacing: -.045em }
@@ -486,22 +528,39 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 #chain .after td { color: #a3a3a3; text-decoration: line-through }
 #chain .was td:nth-child(2) { font-weight: 450; color: var(--muted) }
 #to-seal { margin-top: 10px }
+@media (max-width: 1050px) {
+  /* One column: the panels sit between the step text and the closing links. */
+  .tour .tour-view { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: 24px }
+  .tour-copy { display: contents }
+  .rail { margin-bottom: 26px }
+  .stage { order: 1; margin-top: 28px }
+  #tour-end { order: 2 }
+  #tour-text { max-width: 44ch }
+}
 @media (max-width: 860px) {
-  .steps { margin: 22px 0 -6px; gap: 8px }
-  .steps button { padding: 8px 12px; gap: 10px; font-size: 14px }
   .seal .seal-view { grid-template-columns: 1fr; margin-top: 26px }
 }
 @media (max-width: 610px) {
-  .steps { margin: 16px 0 -4px; gap: 6px }
-  .steps button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; min-height: 0; font-size: 13px; border-radius: 14px }
-  .steps b { width: 24px; height: 24px; font-size: 12px }
-  .steps small { display: none }
+  .tour .tour-view { margin: 16px 0 40px }
+  .rail { margin-bottom: 18px }
+  .stage { margin-top: 20px }
+  .stage.check .asof-app { order: -1 }
+  .rail button { gap: 7px; font-size: 13px; min-height: 46px; padding-bottom: 9px }
+  .rail b { width: 22px; height: 22px }
+  .tour-copy h2 { font-size: clamp(28px,8.4vw,36px); margin-top: 6px }
+  #tour-text { font-size: 16px; margin-top: 10px }
+  .tour-actions { margin-top: 18px }
+  .tour-actions .pill { flex: 1 1 auto }
+  .stage { grid-template-columns: 1fr; gap: 10px }
+  .app { min-height: 0; padding: 16px; gap: 14px; border-radius: 20px }
+  .app strong { font-size: 30px }
+  #bank-down svg { width: 34px; height: 34px; margin-bottom: 4px }
   .cheat .pill { flex: 1 1 auto }
   #chain td, #chain-head th { font-size: 13px }
 }
 </style>
 <noscript><style>
-  .home .workspace, .home .endnote, .home .web-nav, .home [data-guide] { display: none }
+  .home .workspace, .home .tour-view, .home .endnote, .home .web-nav, .home [data-guide] { display: none }
   .home .journal { padding-block: 64px; font-size: 20px }
 </style></noscript>
 <body class="@@PAGE@@">
@@ -534,8 +593,8 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       <span class="badge">Demo</span>
     </div>
     <nav class="web-nav" aria-label="Journal">
-      <a href="#overview" aria-current="page">Overview</a>
-      <a href="#history">History</a>
+      <a href="#tour" aria-current="page">Tour</a>
+      <a href="#overview">Journal</a>
       <a href="#seal">Seal</a>
       <a href="/checks" class="checks-mode">API checks</a>
     </nav>
@@ -548,14 +607,68 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 </header>
 <main class="wrap">
   @@CHECKS@@
-  <section class="journal" aria-labelledby="heading">
-    <h1 class="sr" id="heading" tabindex="-1">Balance overview</h1>
+  <section class="journal tour" aria-labelledby="heading">
+    <h1 class="sr" id="heading" tabindex="-1">Tour</h1>
     <noscript>Enable JavaScript to try the sample journal. It works without a bank login.</noscript>
-    <ol class="steps" aria-label="Three things to try">
-      <li><button type="button" data-step="save"><b>1</b><span>Save a balance<small>Type any amount</small></span></button></li>
-      <li><button type="button" data-step="outage"><b>2</b><span>Take the bank down<small>Read it anyway</small></span></button></li>
-      <li><button type="button" data-step="seal"><b>3</b><span>Try to change it<small>Watch the seal break</small></span></button></li>
-    </ol>
+    <section class="tour-view" aria-labelledby="tour-title">
+      <ol class="rail" aria-label="Tour steps">
+        <li><button type="button" data-walk="1"><b>1</b>Save</button></li>
+        <li><button type="button" data-walk="2"><b>2</b>Outage</button></li>
+        <li><button type="button" data-walk="3"><b>3</b>Check</button></li>
+      </ol>
+      <div class="tour-copy">
+        <p class="eyebrow" id="tour-count">Step 1 of 3</p>
+        <h2 id="tour-title" tabindex="-1">Before anything goes wrong.</h2>
+        <p id="tour-text" aria-live="polite"></p>
+        <div class="tour-actions">
+          <button type="button" class="pill primary" id="tour-next" hidden></button>
+          <a class="pill line" id="tour-log" href="#seal" hidden>See the whole log</a>
+        </div>
+        <div id="tour-end" hidden>
+          <b>That’s AsOf.</b>
+          <a href="@@HOME@@/#waitlist" rel="noreferrer">Join the waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
+          <a href="@@HOME@@/whitepaper" rel="noreferrer">Read the whitepaper <svg aria-hidden="true"><use href="#across"/></svg></a>
+          <a href="#overview">Open the journal</a>
+        </div>
+      </div>
+      <div class="stage">
+        <article class="app bank" aria-label="Your bank’s app">
+          <header>Your bank<small>Fictional</small></header>
+          <div id="bank-up">
+            <small id="bank-account">Everyday account</small>
+            <strong id="bank-amount"></strong>
+            <span>Available balance</span>
+          </div>
+          <div id="bank-down" hidden>
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 24Q9 21 13 19M22 15Q42 10 58 24M14 33Q18 29 23 28M35 26Q44 27 50 33M23 42Q31 35 41 42M9 9L55 55"/><circle cx="32" cy="51" r="3" fill="currentColor" stroke="none"/></svg>
+            <strong>We can’t show your balance right now.</strong>
+            <span>Please try again later.</span>
+            <button type="button" class="pill line" id="bank-retry">Try again</button>
+            <span id="bank-status" role="status"></span>
+          </div>
+        </article>
+        <article class="app asof-app" aria-label="AsOf on your phone">
+          <header>AsOf<small id="asof-state">On your phone</small></header>
+          <form id="walk-form" autocomplete="off" novalidate>
+            <label for="walk-amount">Balance your bank shows</label>
+            <div class="number-field">
+              <span id="walk-currency">GBP</span>
+              <input inputmode="decimal" id="walk-amount" autocomplete="off" aria-describedby="walk-issue" required placeholder="0.00">
+            </div>
+            <p id="walk-issue" role="alert"></p>
+            <button class="pill primary" type="submit">Save balance</button>
+          </form>
+          <div id="walk-saved" hidden>
+            <div class="saved-card">
+              <small>Last saved</small>
+              <strong id="walk-shown"></strong>
+              <span id="walk-as-of"></span>
+            </div>
+            <p id="walk-seal" role="status" hidden></p>
+          </div>
+        </article>
+      </div>
+    </section>
     <div class="workspace">
       <div class="accounts" role="group" aria-label="Sample accounts">
         <button type="button" class="account" data-index="0" aria-label="Everyday account in British pounds" aria-pressed="true">
@@ -731,12 +844,11 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
       <h2 id="guideTitle">Demo guide</h2>
       <button class="icon" aria-label="Close guide" id="close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
     </div>
-    <p>Try checking your balance when your bank app is down. Use a fictional amount. Reloading resets your edits.</p>
+    <p>Everything here is fictional. Reloading resets your edits.</p>
     <ol>
-      <li>Choose a sample account and select <b>Add balance</b>.</li>
-      <li>Enter an amount and select <b>Save balance</b>.</li>
-      <li>Select <b>Simulate an outage</b>, then <b>Check the saved entry</b> to see the amount and date you saved.</li>
-      <li>Open <b>Seal</b> and try to change an old balance.</li>
+      <li><b>Tour</b> follows one balance: save it, take the bank down, then try to change it.</li>
+      <li><b>Journal</b> is the full sample log. Add a balance, read the chart, or select <b>Simulate an outage</b>.</li>
+      <li><b>Seal</b> shows every signed entry. Change or delete one and the check fails.</li>
     </ol>
     <details>
       <summary>Test connections</summary>

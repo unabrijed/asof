@@ -51,7 +51,7 @@ Use [the X profile cover](src/brand/x-cover.png) for the 1500 × 500 banner. The
 
 From the repository root, run `node landing/journal.browser.cjs` with Chrome, a resolvable `playwright-core`, the landing dependencies and the project Python virtual environment installed. The script uses the combined local site on port 4173. Use `ASOF_PREVIEWS` to choose where screenshots go. It defaults to the current directory’s `dist/`.
 
-The checks cover the demo guide, numbered waitlist confirmations, UTC dates, journal editing, undo, persistent masking, keyboard chart controls, account selection, full history and mocked sandbox results. The screenshot of provider checks uses a mocked response. No live account or mailing list is required.
+The checks cover the demo tour, the seal check, the demo guide, numbered waitlist confirmations, UTC dates, journal editing, undo, persistent masking, keyboard chart controls, account selection, full history and mocked sandbox results. The screenshot of provider checks uses a mocked response. No live account or mailing list is required.
 
 ## Share previews
 

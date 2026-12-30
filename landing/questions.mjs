@@ -2,22 +2,28 @@ export const questions = [
   {
     id: 'about',
     title: 'What is AsOf?',
-    answer: 'When your bank app won’t open, AsOf lets you check the last balance you saved by hand and when you saved it. Each log keeps up to 30 recorded days on your phone, available offline.'
+    answer: 'AsOf is a balance journal that lives on your phone. When your bank app won’t open, it shows the last balance you saved and when you saved it. Each log keeps up to 30 recorded days, available offline.'
   },
   {
     id: 'offline',
     title: 'Can I check my balance if my bank’s app is down?',
-    answer: 'Yes, if you saved a balance before the outage. Open AsOf on your phone to see the amount and date offline. Your balance may have changed since that entry. Check with your bank for the current amount.'
+    answer: 'Yes, if you saved one before the outage. Open AsOf to see the amount and the date, with no connection. Your balance may have changed since that entry, so check with your bank for the current amount once it is back.'
+  },
+  {
+    id: 'seal',
+    title: 'Can I prove my balance to someone else?',
+    answer: 'Not yet. Today a saved balance is your own note. We are building a seal that signs each entry on your phone and chains it to the one before, so anyone you show it to can check it wasn’t edited later. The seal shows what you typed, not what your bank holds. It runs in the browser demo today and is not in the app yet. The whitepaper lists what it cannot prove.',
+    link: { path: '/whitepaper', label: 'Read the whitepaper' }
   },
   {
     id: 'bank-access',
     title: 'Does AsOf need my bank login?',
-    answer: 'No. The offline Android app has no internet permission and never asks for your banking password. The separate AsOf Demo app offers optional test connections.'
+    answer: 'No. You type the balance yourself. The offline Android app has no internet permission and never asks for your banking password. Test bank connections live only in the separate AsOf Demo app.'
   },
   {
     id: 'history',
     title: 'What happens if I skip a day or enter a balance twice?',
-    answer: 'Skipped days stay blank. A new entry for the same bank log on the same UTC day replaces the previous one. Each log keeps the latest 30 days you actually recorded.'
+    answer: 'Skipped days stay blank. A second entry for the same bank log on the same UTC day replaces the first. Each log keeps the latest 30 days you actually recorded.'
   },
   {
     id: 'privacy',
@@ -28,7 +34,7 @@ export const questions = [
   {
     id: 'demo',
     title: 'Can I try AsOf in a browser?',
-    answer: 'Yes. The browser demo lets you edit a fictional balance and explore 30 days of history for two accounts. Reloading resets your edits. The demo cannot read the journal on your phone.',
+    answer: 'Yes. The demo walks you through saving a balance, a bank outage and the seal check, using fictional balances. Reloading resets it. The demo cannot read the journal on your phone.',
     link: { path: '/demo', label: 'Open the browser demo' }
   },
   {
