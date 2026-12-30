@@ -898,6 +898,12 @@ class MainActivity : ComponentActivity() {
             if(!concealed) row.reading.effective?.let { Note("Effective  GBP "+java.math.BigDecimal.valueOf(it,2).toPlainString()) }
             if(target!=Bank.DEMO && target!=Bank.SIMPLEFIN) Note("Account ending "+row.reading.account.takeLast(6))
             if(target==Bank.BUNQ) TextButton({exporting=row},enabled=!busy) { Text("Export signed balance",color=ink,fontWeight=FontWeight.SemiBold) }
+            if(row.sealed) TextButton({
+                io({ local.exportSeal(target,row.time) }) { bytes ->
+                    export=bytes
+                    saveExport.launch("asof-seal-"+day(row.time)+".json")
+                }
+            },enabled=!busy) { Text("Export sealed balance",color=ink,fontWeight=FontWeight.SemiBold) }
         }
         exporting?.let { row -> AlertDialog(onDismissRequest={exporting=null},title={Text("Export this signed balance?")},text={
             Text("The file holds bunq’s full signed reply. It can include your name, IBAN and other account details. It also holds an installation token, which a reviewer uses to check bunq’s key. The file is not encrypted. bunq does not sign the time of the reading.")
