@@ -649,10 +649,12 @@ class MainActivity : ComponentActivity() {
                 TextButton({pending=null;message=""},enabled=!busy){Text(if(p.denied) "Close" else "Cancel connection")}
             }
         }
+        // A flag tells the same bank name apart once the logs span countries.
+        val abroad=d.manual.map { it.details.region }.distinct().size>1
         for(log in d.manual) BalancePanel {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 BankLogo(log.details.region,log.details.name)
-                Text(log.details.title,Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+                Text((if(abroad) flag(log.details.region)+"  " else "")+log.details.title,Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.SemiBold)
             }
             val last=log.entries.firstOrNull()
             if(last!=null) {
