@@ -180,9 +180,16 @@ internal val Bank.bankName get() = when(this) {
 // Where the account is held. Each connection reaches one country's test bank.
 internal val Bank.region get() = when(this) { Bank.BUNQ -> "NL"; Bank.SIMPLEFIN -> "US"; else -> "GB" }
 
-// ponytail: the country's currency and three common foreign-account currencies. A full picker when someone needs a fifth.
+// The country's own currency, then the three most common in foreign-currency accounts, then every currency a country uses.
 internal fun currencyChoices(region:String):List<Currency> =
-    (listOfNotNull(currencyFor(region))+listOf("USD","EUR","GBP").map(Currency::getInstance)).distinct()
+    (listOfNotNull(currencyFor(region))+listOf("USD","EUR","GBP").map(Currency::getInstance)+
+        countries.mapNotNull(::currencyFor).sortedBy { it.currencyCode }).distinct()
+
+internal fun matchingCurrencies(region:String,query:String):List<Currency> {
+    val key=query.foldName()
+    return currencyChoices(region).filter {
+        key.isEmpty() || it.currencyCode.foldName().contains(key) || it.getDisplayName(Locale.ENGLISH).foldName().contains(key) }
+}
 
 internal fun localProviders(region:String, demo:Boolean=BuildConfig.DEMO) = if(!demo) emptyList() else when(region) {
     "GB" -> listOf(Bank.STARLING,Bank.TRUELAYER,Bank.PLAID)

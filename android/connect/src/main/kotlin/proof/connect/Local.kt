@@ -176,8 +176,7 @@ internal class Local(private val ctx:Context) {
         check(exists() && log.id.startsWith("manual/"))
         check(prefs.edit().putString(log.id,encrypted(log.id,log.encode())).commit())
     }
-    fun addBank(details:BankDetails)=synchronized(lock) {
-        val currency=currencyFor(details.region) ?: java.util.Currency.getInstance("USD")
+    fun addBank(details:BankDetails,currency:java.util.Currency=currencyChoices(details.region).first())=synchronized(lock) {
         val id="manual/"+UUID.randomUUID()
         saveManual(ManualLog(id,details,currency,emptyList()))
         id

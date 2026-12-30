@@ -454,7 +454,9 @@ class MainActivity : ComponentActivity() {
         val bankName=pickedName.ifEmpty { enteredName ?: detected.orEmpty() }
         val issue=codeIssue(bankRegion,code,bankName.trim())
         if(pickedName.isEmpty()) ScreenTitle("Other bank") else BankTitle(bankRegion,pickedName)
-        Note(country(bankRegion)+"  ·  "+(currencyFor(bankRegion)?.currencyCode ?: "USD")+"  ·  Manual log")
+        var currency by remember { mutableStateOf(currencyChoices(bankRegion).first()) }
+        Note(flag(bankRegion)+"  "+country(bankRegion)+"  ·  Manual log")
+        CurrencyPicker(bankRegion,currency,!busy) { currency=it }
         Panel {
             OutlinedTextField(rawCode,{ if(it.length<=24) rawCode=it },Modifier.fillMaxWidth(),
                 enabled=!busy,singleLine=true,label={Text(kind.label+" (optional)")},
@@ -474,7 +476,7 @@ class MainActivity : ComponentActivity() {
         Note((if(BuildConfig.DEMO) "Use test details only. " else "")+"No bank is contacted. You’ll enter your balance next.")
         ActionButton("Save bank",ok=bankName.isNotBlank() && issue==null && (ending.isEmpty() || ending.length==4)) {
             val details=BankDetails(bankRegion,bankName.trim(),code,ending)
-            io({ local.addBank(details) to local.dashboard() }) { (id,updated) ->
+            io({ local.addBank(details,currency) to local.dashboard() }) { (id,updated) ->
                 dashboard=updated
                 manualId=id
                 go(Page.MANUAL)

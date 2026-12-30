@@ -49,6 +49,15 @@ class DirectoryTest {
         assertEquals("FR/Crédit Agricole",found("GB","credit agricole").single())
         assertEquals("GB/Starling Bank",found("AQ","starl").single())
         assertTrue(found("IN","zzzz").isEmpty())
+        fun codes(region:String,query:String="") = matchingCurrencies(region,query).map { it.currencyCode }
+        assertEquals(listOf("INR","USD","EUR","GBP","AED"),codes("IN").take(5))
+        assertEquals(listOf("GBP","USD","EUR","AED"),codes("GB").take(4))
+        assertEquals(listOf("USD","EUR","GBP","AED"),codes("AQ").take(4))
+        assertEquals(codes("IN").distinct(),codes("IN"))
+        assertTrue(listOf("JPY","CHF","SGD","AED","KWD").all { it in codes("IN") })
+        assertEquals(listOf("JPY"),codes("IN","yen"))
+        assertEquals("CHF",codes("IN"," chf ").single())
+        assertTrue(codes("IN","zzzz").isEmpty())
     }
 
     @Test fun codesAndSuffix() {
