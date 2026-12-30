@@ -151,6 +151,12 @@ struct Profile: View {
     }
 }
 
+struct Suggestion: Identifiable {
+    let country: String
+    let name: String
+    var id: String { country + "/" + name }
+}
+
 struct AddBank: View {
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -167,8 +173,17 @@ struct AddBank: View {
     }
 
     private var name: String { bank.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var suggestions: [String] {
-        (Catalog.banks[country] ?? []).filter { name.isEmpty || $0.localizedCaseInsensitiveContains(name) }
+    // The selected country first. Two letters or more also search every other listed country.
+    private var suggestions: [Suggestion] {
+        let local = (Catalog.banks[country] ?? []).filter { name.isEmpty || $0.localizedStandardContains(name) }
+            .map { Suggestion(country: country, name: $0) }
+        guard name.count >= 2 else { return local }
+        return local + Catalog.banks.keys.filter { $0 != country }
+            .sorted { Catalog.title($0).localizedStandardCompare(Catalog.title($1)) == .orderedAscending }
+            .flatMap { region in
+                (Catalog.banks[region] ?? []).filter { $0.localizedStandardContains(name) }
+                    .map { Suggestion(country: region, name: $0) }
+            }
     }
 
     var body: some View {
@@ -176,7 +191,8 @@ struct AddBank: View {
             Form {
                 Section {
                     CountryMenu(code: $country).onChange(of: country) { _, newValue in
-                        bank = ""
+                        // A bank picked from another country brings its country with it. Keep the name.
+                        if !(Catalog.banks[newValue] ?? []).contains(name) { bank = "" }
                         ending = ""
                         currency = Catalog.currency(for: newValue)
                     }
@@ -202,12 +218,17 @@ struct AddBank: View {
                 }
                 if !suggestions.isEmpty {
                     Section("Banks") {
-                        ForEach(suggestions, id: \.self) { suggestion in
-                            Button { bank = suggestion } label: {
+                        ForEach(suggestions) { suggestion in
+                            Button {
+                                country = suggestion.country
+                                bank = suggestion.name
+                            } label: {
                                 HStack {
-                                    Text(suggestion)
+                                    Text(suggestion.name)
                                     Spacer()
-                                    if name == suggestion { Image(systemName: "checkmark") }
+                                    if suggestion.country != country {
+                                        Text(Catalog.title(suggestion.country)).foregroundStyle(.secondary)
+                                    } else if name == suggestion.name { Image(systemName: "checkmark") }
                                 }.frame(minHeight: 40)
                             }
                         }
