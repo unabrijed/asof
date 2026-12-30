@@ -45,9 +45,10 @@ Starling requests `account-list:read` and `balance:read` by default. Enable `acc
 
 1. Confirm the suggested device region or tap **Change**. The country picker uses Android’s country list and needs no GPS access.
 2. Create a local profile and unlock with your device credentials.
-3. On **Choose a bank**, switch the bank country independently of the profile. Search the offline shortlist or choose **Other bank**.
-4. For India, try the synthetic IFSC `HDFC0ABC123`. The prefix suggests a bank. The app checks the format without verifying the branch. Other optional fields include UK sort codes, US routing numbers, Australian BSB, Canadian transit and institution digits and SWIFT/BIC.
-5. Choose **Save bank**, enter an amount and tap **Save balance**. A second entry on the same UTC day replaces the first. **Remove bank and history** deletes the manual log.
+3. On **Choose a bank**, switch the bank country independently of the profile. Search the offline shortlist or choose **Other bank**. Two letters or more also search other countries. A bank picked from another country switches the country.
+4. Change the account currency if it differs from the country’s. The list starts with the country’s own, then USD, EUR and GBP, then every other currency.
+5. For India, try the synthetic IFSC `HDFC0ABC123`. The prefix suggests a bank. The app checks the format without verifying the branch. Other optional fields include UK sort codes, US routing numbers, Australian BSB, Canadian transit and institution digits and SWIFT/BIC.
+6. Choose **Save bank**, enter an amount and tap **Save balance**. A second entry on the same UTC day replaces the first. **Remove bank and history** deletes the manual log.
 
 In Demo, for simulated automatic readings, open **Test connections → Practice bank → Start demo**. The [data flow guide](../README.md#what-leaves-the-phone) explains which connections contact a backend.
 
