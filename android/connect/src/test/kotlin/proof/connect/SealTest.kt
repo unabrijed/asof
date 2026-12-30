@@ -14,7 +14,7 @@ class SealTest {
     private val pair=KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private val key=pair.public.encoded
     private fun sign(bytes:ByteArray)=Signature.getInstance("SHA256withECDSA").run { initSign(pair.private); update(bytes); sign() }
-    private fun opening(i:Int,amount:Long)=Opening(ByteArray(32) { i.toByte() },Seal.manual("Test bank",Currency.getInstance("GBP"),amount))
+    private fun opening(i:Int,amount:Long)=Opening(ByteArray(32) { i.toByte() },Seal.manual("GB","Test bank",Currency.getInstance("GBP"),amount))
     private val day=86_400_000L
     private val t0=1798618440000
     private val openings=listOf(opening(0,126040),opening(1,125190),opening(2,120416))
@@ -43,7 +43,7 @@ class SealTest {
         assertArrayEquals(chain[2].commit,Seal.commit(openings[2]))
         assertFalse(chain[2].commit.contentEquals(Seal.commit(Opening(ByteArray(32),openings[2].data))))
         assertThrows(Exception::class.java) { Seal.export(key,chain,mapOf(2 to openings[1])) }
-        assertEquals("""{"kind":"manual","bank":"Test bank","currency":"GBP","amount":"1204.16"}""",String(openings[2].data))
+        assertEquals("""{"kind":"manual","country":"GB","bank":"Test bank","currency":"GBP","amount":"1204.16"}""",String(openings[2].data))
     }
 
     // Written by test_verify_seal.py with openssl, so both implementations must agree.
@@ -62,8 +62,13 @@ class SealTest {
     private val fetched=Seal.fetched(Bank.STARLING,Reading("0a1b2c3d-0000-4000-8000-00000000abcd",120416),starling)
 
     @Test fun aFetchedBalanceNamesItsBankAndReply() {
-        assertEquals("""{"kind":"bank","environment":"sandbox","bank":"Starling Bank","source":"Starling","account":"0a1b2c3d-0000-4000-8000-00000000abcd",""" +
-            """"currency":"GBP","amount":"1204.16","reply":"0ff97c6afbb3838fa4bbef74e07276cec970de5c691e56c9c5e8cdcc93abad9c","signed":false}""",String(fetched))
+        assertEquals("""{"kind":"bank","environment":"sandbox","country":"GB","bank":"Starling Bank","source":"Starling","holder":"","number":"",""" +
+            """"account":"0a1b2c3d-0000-4000-8000-00000000abcd","currency":"GBP","amount":"1204.16",""" +
+            """"reply":"0ff97c6afbb3838fa4bbef74e07276cec970de5c691e56c9c5e8cdcc93abad9c","signed":false}""",String(fetched))
+        // bunq's reply names the holder and the IBAN, so the seal carries both.
+        val bunq=parse(Seal.fetched(Bank.BUNQ,Reading("42",1,holder="Test Person",number="NL00BUNQ0000000000"),Reply(byteArrayOf(1),"c2ln")))
+        assertEquals(listOf("NL","Test Person","NL00BUNQ0000000000"),listOf("country","holder","number").map(bunq::text))
+        assertEquals("US",parse(Seal.fetched(Bank.SIMPLEFIN,Reading("a",1),Reply(byteArrayOf(1)))).text("country"))
         val plaid=parse(Seal.fetched(Bank.PLAID,Reading("GBP-a1",11000,currency="GBP"),Reply(byteArrayOf(1))))
         assertEquals(listOf("Flexible Platypus Open Banking","Plaid"),listOf(plaid.text("bank"),plaid.text("source")))
         assertEquals("practice",parse(Seal.fetched(Bank.DEMO,Reading("sample",1),Reply(byteArrayOf(1)))).text("environment"))

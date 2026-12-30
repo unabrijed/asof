@@ -52,16 +52,18 @@ internal object Seal {
         return Sealed(time,commit,sign(message(verify(key,chain),chain.size,time,commit)))
     }
 
-    fun manual(bank:String,currency:Currency,minor:Long):ByteArray=json.writeValueAsBytes(linkedMapOf(
-        "kind" to "manual","bank" to bank,"currency" to currency.currencyCode,"amount" to currency.amount(minor)))
+    fun manual(country:String,bank:String,currency:Currency,minor:Long):ByteArray=json.writeValueAsBytes(linkedMapOf(
+        "kind" to "manual","country" to country,"bank" to bank,"currency" to currency.currencyCode,"amount" to currency.amount(minor)))
 
-    // A balance the app fetched itself: the bank's name, and the service it came through. reply is the SHA-256 of the
-    // reply as stored, so the original can be matched to this entry later. signed says whether the bank signed that reply.
+    // A balance the app fetched itself: the bank, its country and the service it came through. holder and number are
+    // the account holder's name and the account number as the bank's reply gave them, or empty. account is the
+    // provider's own id for the account. reply is the SHA-256 of the reply as stored, so the original can be matched
+    // to this entry later. signed says whether the bank signed that reply.
     // Every connection today is a sandbox, and the practice bank contacts nobody.
     fun fetched(bank:Bank,reading:Reading,reply:Reply):ByteArray=json.writeValueAsBytes(linkedMapOf<String,Any>(
         "kind" to "bank","environment" to (if(bank==Bank.DEMO) "practice" else "sandbox"),
-        "bank" to bank.bankName,
-        "source" to bank.title,"account" to reading.account,
+        "country" to bank.region,"bank" to bank.bankName,"source" to bank.title,
+        "holder" to reading.holder,"number" to reading.number,"account" to reading.account,
         "currency" to (reading.currency ?: bank.currency),"amount" to reading.amount(),
         "reply" to sha(reply.bytes).joinToString("") { "%02x".format(it) },"signed" to reply.signature.isNotEmpty()))
 
