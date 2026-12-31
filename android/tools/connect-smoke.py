@@ -42,10 +42,16 @@ pin=str(secrets.randbelow(899999)+100000)
 if "set to" not in shell("locksettings","set-pin",pin).lower():
     raise RuntimeError("Fresh project emulator required")
 def unlock():
-    time.sleep(1)
+    # The system prompt can take several seconds to appear.
+    for _ in range(30):
+        shell("uiautomator","dump","/sdcard/connect-view.xml")
+        if "PIN area" in shell("cat","/sdcard/connect-view.xml"):
+            break
+        time.sleep(.5)
     shell("input","text",pin)
+    time.sleep(1)
     shell("input","keyevent","KEYCODE_ENTER")
-    time.sleep(2)
+    time.sleep(3)
 try:
     launch()
     country("India","IN")
