@@ -135,6 +135,7 @@ article p, details p { color: var(--secondary); line-height: 1.6; margin-top: 12
 .next li + li { border-top: 1px solid var(--line) }
 .next h3 { margin: 0; font-size: 19px; font-weight: 550; line-height: 1.35; letter-spacing: -.023em }
 .next p { color: var(--secondary); line-height: 1.6; margin-top: 6px; text-wrap: pretty }
+.next p b { color: #101010; font-weight: 550 }
 .next p a { white-space: nowrap }
 .next p a[hidden] { display: none }
 .tag { width: fit-content; padding: 3px 11px; border: 1px solid #c9c9c9; border-radius: 99px; font-size: 13px; font-weight: 550 }
