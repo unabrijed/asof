@@ -142,6 +142,9 @@ class LocalTest {
             val demo=Connection(Bank.DEMO,account="sample")
             local.connect(demo,true)
             val first=local.dashboard().summaries.single().rows.single()
+            // The Keystore key signed it.
+            assertTrue(first.sealed)
+            assertEquals("Sample Holder",first.reading.holder)
             val id=prefs.all.keys.single { "/" in it }.substringBefore("/")
             val tomorrow=first.time+86400000
             local.sync(Bank.DEMO,id,now={tomorrow})
