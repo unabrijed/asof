@@ -43,7 +43,7 @@ bunq issues a separate signing key to every installation, so a signature by itse
 - **Check the key before an outage.** While bunq is unreachable the verifier reports **NOT CONFIRMED** and exits with 2. A reviewer who confirmed the key earlier can pass its fingerprint with `--pin`.
 - **bunq does not sign the time of the reading.** The saved time comes from the phone.
 - **The export is private and unencrypted.** It holds the full reply, which can include a name and IBAN, and the installation token. The balance cannot be redacted out of it without breaking the signature.
-- **Sandbox only.** The balances and customers are fictional. A complete run with a bunq test account is still to do, because bunq’s test-user signup was unavailable on 30 December 2026.
+- **Sandbox only.** The balances and customers are fictional. bunq has [paused creating sandbox users](https://doc.bunq.com/sandbox-users) but existing ones still work, so the app also accepts the key of an existing sandbox user. On 31 December the live sandbox issued a signing key and its signature verified. A complete run with a bunq test account is still to do.
 
 ## Sealed log
 
