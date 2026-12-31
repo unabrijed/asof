@@ -113,8 +113,9 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 `);
 const resources = [
   `- [AsOf](${home})`,
+  `- [The problem](${home}#problem)`,
+  `- [What we’re building](${home}#next)`,
   `- [How it works](${home}#how)`,
-  `- [What’s next](${home}#next)`,
   `- [Whitepaper: sealed balance logs](${home}whitepaper)`,
   ...(waitlistOpen ? [`- [Join the waitlist](${home}#waitlist)`] : []),
   `- [Brand and logos](${home}brand)`,

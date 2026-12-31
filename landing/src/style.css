@@ -114,13 +114,21 @@ dl div { display: flex; align-items: center; justify-content: space-between; fon
 dl div + div { border-top: 1px solid #eee }
 dt { color: var(--secondary) }
 dd { font-weight: 550; font-variant-numeric: tabular-nums }
-.steps, .next, .faq, footer { border-top: 1px solid var(--line) }
+.steps, .faq, footer { border-top: 1px solid var(--line) }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7%; padding: 62px 0 78px }
 article svg { width: 32px; height: 32px; stroke-width: 1.65; margin-bottom: 17px }
 h2 { font-size: 23px; font-weight: 550; line-height: 1.2; letter-spacing: -.045em }
 article p, details p { color: var(--secondary); line-height: 1.6; margin-top: 12px; text-wrap: pretty }
 .next, .faq { padding-block: 80px; display: grid; grid-template-columns: 36% 64% }
-.next { scroll-margin-top: 0 }
+.next > div > p { font-size: 18px; max-width: 17em }
+.problem { background: #101010; color: #fff; --secondary: #c4c4c4 }
+.problem .wrap { display: grid; grid-template-columns: 62% 32%; justify-content: space-between; align-items: end; padding-block: clamp(64px, 8vw, 116px) }
+.problem h2 { font-size: clamp(34px, 4.7vw, 66px); font-weight: 500; line-height: 1.06; letter-spacing: -.045em; text-wrap: balance }
+.problem p { color: var(--secondary); line-height: 1.55; margin-top: 22px; font-size: 18px; text-wrap: pretty }
+.figure { border-top: 1px solid #444; padding-top: 20px }
+.figure strong { font-size: clamp(38px, 3.8vw, 54px); font-weight: 500; line-height: 1; letter-spacing: -.045em }
+.figure p { font-size: 15px; margin-top: 12px }
+.figure a { color: #fff; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap }
 .next ol { list-style: none; margin: 0; padding: 0 }
 .next li { display: grid; grid-template-columns: 116px 1fr; align-items: start; padding: 24px 0 }
 .next li:first-child { padding-top: 6px }
@@ -194,6 +202,11 @@ footer svg, .github svg { width: 15px; height: 15px }
   article p { margin-top: 7px }
   h2 { font-size: 21px }
   .faq, .next { gap: 14px }
+  .next { gap: 26px }
+  .next > div > p { max-width: none; font-size: 17px }
+  .problem .wrap { grid-template-columns: 1fr; gap: 40px }
+  .problem p { font-size: 17px; margin-top: 16px }
+  .figure p { font-size: 15px; margin-top: 10px }
   .next li { grid-template-columns: 1fr; gap: 10px; padding: 20px 0 }
   summary { font-size: 18px }
 }
