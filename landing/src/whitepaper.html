@@ -113,7 +113,7 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
       <p>A typed balance is what the owner typed. A stronger entry is one where the bank itself signed the amount.</p>
       <p>bunq signs its replies. AsOf Demo stores each signed reply exactly as received and can export one for somebody else to check. Our tests against bunq’s test system on 30 December 2026 found that bunq issues a different signing key to every installation. A signature alone is therefore no evidence, because anyone can make a key. The checker asks bunq which key it issued and compares.</p>
       <p>Most banks do not sign their replies. For those, a reading fetched over a secure connection is still only the phone’s word for what the bank said.</p>
-      <p>A fetched entry records the bank, its country and, when the bank’s reply gives them, the account holder’s name and the account number. bunq’s signed reply gives both. The checker lists each one, or says the bank did not report it.</p>
+      <p>A fetched entry records the bank, its country and, when the bank’s reply gives them, the account holder’s name and the account number. bunq’s signed reply gives both. Starling gives both in separate unsigned replies, once the owner allows it. The checker lists each one, or says the bank did not report it.</p>
     </section>
 
     <section id="limits">

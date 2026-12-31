@@ -102,7 +102,7 @@ The profile, manual bank details and balance history stay on the phone. The Andr
 
 If an HTTPS callback opens in the browser, the fallback page offers **Open AsOf**. This request includes the provider’s code or denial and state in its URL. The page removes the query from the current history entry. Browser, hosting and provider logs have separate retention policies. Avoid recording request URLs or bodies. These test flows do not certify account ownership or a real balance.
 
-Demo 0.9 offers optional Starling account matching and detail display. Enable `account-identifier:read` on the Starling sandbox app for this feature. The phone sends only a consent flag to request this extra scope, then queries Starling directly for identifiers. See [Android setup](android/README.md#app-links).
+Demo 0.9 offers optional Starling account matching. With it on, each fetched balance is saved and sealed with the holder’s name, account number and sort code. Enable `account-identifier:read` and `account-holder-name:read` on the Starling sandbox app for this feature. The phone sends only a consent flag to request these extra scopes, then queries Starling directly for them. See [Android setup](android/README.md#app-links).
 
 Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. After the demo host change, restart pending approvals and reconnect existing Plaid sandbox accounts. Keep the previous offline Android app installed to access its journals.
 
