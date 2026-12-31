@@ -1,5 +1,5 @@
 """Run only on the dedicated project-owned Android emulator. Uses synthetic content."""
-import os, pathlib, secrets, subprocess, re, time, xml.etree.ElementTree as ET
+import base64, json, os, pathlib, secrets, subprocess, re, sys, time, xml.etree.ElementTree as ET
 
 adb=[os.environ["ANDROID_HOME"]+"/platform-tools/adb","-s","emulator-5584"]
 def run(*args):
@@ -171,6 +171,25 @@ try:
             assert "Could not validate" not in shell("cat","/sdcard/connect-view.xml")
         else:
             find("Saved days  ·  1")
+            find("Sample Holder  ·  00-00-00 00000000")
+        # The sealed export, saved through the system file screen and read back by verify_seal.py.
+        shell("rm -f /sdcard/Download/asof-seal-*.json")
+        find("Export sealed balance",True)
+        find("Export this sealed balance?")
+        find("Choose where to save",True)
+        time.sleep(3)
+        find("SAVE",True)
+        time.sleep(3)
+        find("Export saved",partial=True)
+        saved=shell("cat /sdcard/Download/asof-seal-*.json")
+        shell("rm -f /sdcard/Download/asof-seal-*.json")
+        entry,=json.loads(saved)["opened"].values()
+        assert json.loads(base64.b64decode(entry["data"]))["kind"]=="bank"
+        here=pathlib.Path(__file__).resolve()
+        verifier=next(p for p in (here.parents[2]/"verify_seal.py",here.parents[1]/"asof"/"verify_seal.py") if p.exists())
+        checked=subprocess.run([sys.executable,str(verifier),"/dev/stdin"],input=saved.encode(),capture_output=True,timeout=60)
+        assert checked.returncode==2 and b"INTACT, NOT PINNED" in checked.stdout, checked
+        print("PASS sealed export saved from the phone and read by verify_seal.py",flush=True)
         shell("input","keyevent","KEYCODE_HOME")
         time.sleep(2)
         launch()
