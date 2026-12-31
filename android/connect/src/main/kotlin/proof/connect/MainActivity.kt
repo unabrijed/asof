@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
     private var task:Job?=null
     private var generation=0
     private var exporting by mutableStateOf<Row?>(null)
+    private var sealing by mutableStateOf<Row?>(null)
     private var export:ByteArray?=null
     // The picker stops this activity, which locks the journal. The file is ready before the picker opens.
     private val saveExport=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -148,6 +149,7 @@ class MainActivity : ComponentActivity() {
             busy=false
             confirm=false
             exporting=null
+            sealing=null
             message=""
             page=Page.LOCKED
         }
@@ -158,7 +160,7 @@ class MainActivity : ComponentActivity() {
         auth=null
         super.onDestroy()
     }
-    private fun go(to:Page) { message=""; confirm=false; exporting=null; page=to }
+    private fun go(to:Page) { message=""; confirm=false; exporting=null; sealing=null; page=to }
     private fun back() {
         choices=emptyList()
         go(when(page) {
@@ -905,13 +907,18 @@ class MainActivity : ComponentActivity() {
             if(number.isNotEmpty()) Note(listOf(row.reading.holder,if(concealed) "••"+number.takeLast(4) else number).filter { it.isNotEmpty() }.joinToString("  ·  "))
             else if(target!=Bank.DEMO && target!=Bank.SIMPLEFIN) Note("Account ending "+row.reading.account.takeLast(6))
             if(target==Bank.BUNQ) TextButton({exporting=row},enabled=!busy) { Text("Export signed balance",color=ink,fontWeight=FontWeight.SemiBold) }
-            if(row.sealed) TextButton({
-                io({ local.exportSeal(target,row.time) }) { bytes ->
-                    export=bytes
-                    saveExport.launch("asof-seal-"+day(row.time)+".json")
-                }
-            },enabled=!busy) { Text("Export sealed balance",color=ink,fontWeight=FontWeight.SemiBold) }
+            if(row.sealed) TextButton({sealing=row},enabled=!busy) { Text("Export sealed balance",color=ink,fontWeight=FontWeight.SemiBold) }
         }
+        sealing?.let { row -> AlertDialog(onDismissRequest={sealing=null},title={Text("Export this sealed balance?")},text={
+            Text("The file shows this balance and the bank. If the bank gave a holder name and account number, it shows both in full. The file is not encrypted.")
+        },dismissButton={TextButton({sealing=null}) {Text("Cancel")}},
+        confirmButton={TextButton({
+            sealing=null
+            io({ local.exportSeal(target,row.time) }) { bytes ->
+                export=bytes
+                saveExport.launch("asof-seal-"+day(row.time)+".json")
+            }
+        }) {Text("Choose where to save")}}) }
         exporting?.let { row -> AlertDialog(onDismissRequest={exporting=null},title={Text("Export this signed balance?")},text={
             Text("The file holds bunq’s full signed reply. It can include your name, IBAN and other account details. It also holds an installation token, which a reviewer uses to check bunq’s key. The file is not encrypted. bunq does not sign the time of the reading.")
         },dismissButton={TextButton({exporting=null}) {Text("Cancel")}},
