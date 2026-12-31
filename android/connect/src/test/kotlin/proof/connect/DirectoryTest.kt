@@ -71,6 +71,11 @@ class DirectoryTest {
         val prefixes=Regex("\"([A-Z]{4})\": \"([^\"]+)\"").findAll(java.io.File(ios,"Journal.swift").readText())
             .associate { it.groupValues[1] to it.groupValues[2] }
         assertEquals(indianBanks,prefixes)
+        // Every Android bank icon has an iPhone asset under the name the iPhone app looks up. ios/bank-icons.py writes them.
+        val assets=java.io.File(ios,"Assets.xcassets").list()!!.toSet()
+        val missing=regions.flatMap { region -> bankChoices(region).filter { bankLogo(region,it)!=null }
+            .map { "bank_"+region.lowercase()+"_"+it.foldName().filter { c -> c.code<128 }+".imageset" } }.filterNot(assets::contains)
+        assertEquals(emptyList<String>(),missing)
     }
 
     @Test fun codesAndSuffix() {

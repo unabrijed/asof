@@ -16,7 +16,7 @@ internal fun flag(code:String):String {
     return code.map { 0x1F1E6 + (it - 'A') }.toIntArray().let { String(it,0,it.size) }
 }
 
-private fun String.foldName() = Normalizer.normalize(this,Normalizer.Form.NFD)
+internal fun String.foldName() = Normalizer.normalize(this,Normalizer.Form.NFD)
     .filter { it.isLetterOrDigit() }.lowercase(Locale.ROOT)
 
 internal fun matchingCountries(query:String):List<String> {

@@ -68,6 +68,12 @@ struct JournalChecks {
         precondition(Directory.countries(matching: "Atlantis", in: regions, title: title).isEmpty)
         precondition(Directory.flag("IN") == "🇮🇳" && Directory.initials("Bank of America") == "BA")
 
+        // Every bank icon in the asset catalog belongs to a listed bank, under the name the app looks up.
+        let icons = try FileManager.default.contentsOfDirectory(atPath: "AsOf/Assets.xcassets").filter { $0.hasPrefix("bank_") }
+        let listed = Set(banks.flatMap { country, names in names.map { Directory.icon(country: country, name: $0) + ".imageset" } })
+        precondition(icons.count >= 300 && icons.allSatisfy(listed.contains))
+        precondition(Directory.icon(country: "TR", name: "Ziraat Bankası") == "bank_tr_ziraatbankas")
+
         func valid(_ region: String, _ raw: String, _ pick: String = "") -> Bool {
             Directory.issue(region: region, code: Directory.clean(raw), pick: pick, title: title) == nil
         }
