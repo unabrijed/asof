@@ -526,33 +526,45 @@ body:not(:has(.tour)) .waves { display: none }
 /* The seal */
 .seal-view, .seal .workspace > :not(.accounts) { display: none }
 .seal .workspace { display: block }
-.seal .seal-view { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 34px clamp(40px,6vw,90px); margin: 34px 0 20px; align-items: start }
-.seal-view h2 { font-size: clamp(30px,3.4vw,44px); font-weight: 500; letter-spacing: -.045em }
-.seal-view > div > p { color: var(--muted); margin-top: 12px; max-width: 44ch; text-wrap: pretty }
-#verdict { margin-top: 24px; padding: 20px 22px; border-radius: 18px; background: var(--soft) }
-#verdict strong { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 580; letter-spacing: -.03em }
-#verdict strong::before { content: "✓"; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px }
-#verdict p { font-size: 15px; color: #484848; margin-top: 8px }
-#verdict code { display: block; margin-top: 12px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere; color: #484848 }
-#verdict.broken { background: #fbeceb }
-#facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 22px; margin-top: 18px; padding: 0 22px; font-size: 15px }
+.seal .seal-view { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 34px clamp(40px,6vw,90px); margin: 44px 0 56px; align-items: start }
+.seal-view h2 { font-size: clamp(40px,4.6vw,64px) }
+.seal-view > div > p { color: var(--muted); font-size: 18px; margin-top: 18px; text-wrap: balance }
+#verdict { margin-top: 28px; padding: 26px; border-radius: 24px; background: linear-gradient(135deg,#101010,#292929); color: #fff }
+#verdict strong { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 550; letter-spacing: -.04em; line-height: 1.2 }
+#verdict strong::before { content: "✓"; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 15px }
+#verdict p { font-size: 15px; color: #d5d5d5; margin-top: 10px }
+#verdict.broken { background: #8a1f14 }
+#verdict.broken p { color: #fff }
+#verdict.broken strong::before { content: "✕"; color: #8a1f14 }
+.cheat { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
+.cheat .pill { flex: 1 1 auto }
+.fold { border-top: 1px solid var(--line) }
+.fold:last-of-type { border-bottom: 1px solid var(--line) }
+.fold summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 19px 0; list-style: none; font-size: 18px; font-weight: 500; letter-spacing: -.023em }
+.fold summary::-webkit-details-marker { display: none }
+.fold summary::after { content: "+"; font-size: 24px; font-weight: 400; line-height: 1 }
+.fold[open] summary::after { content: "−" }
+.fold > p, .fold > ol { color: #4b4b4b; line-height: 1.6; margin: 0 5% 20px 0; text-wrap: pretty }
+.seal-view .fold { margin-top: 26px; border-bottom: 1px solid var(--line) }
+.seal-view .fold > p { font-size: 15px }
+.seal-view code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; overflow-wrap: anywhere }
+#facts { display: grid; grid-template-columns: auto 1fr; gap: 9px 22px; margin-bottom: 20px; font-size: 15px }
 #facts[hidden] { display: none }
 #facts dt { color: var(--muted) }
 #facts dd { font-weight: 520; overflow-wrap: anywhere }
-#verdict.broken strong { color: #8a1f14 }
-#verdict.broken strong::before { content: "✕"; background: #8a1f14 }
-.cheat { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
-.cheat .pill { font-size: 14px }
-.seal-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; font-size: 14px; font-weight: 500 }
-.seal-links > * { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
-.seal-note { font-size: 13px !important; margin-top: 6px !important }
+.seal-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 14px; font-size: 14px; font-weight: 550 }
+.seal-links > * { display: inline-flex; align-items: center; gap: 7px; min-height: 44px }
 #chain td:last-child { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0 }
-#chain td { padding-block: 15px }
+#chain td { padding-block: 17px }
 #chain .bad td { background: #fbeceb; color: #8a1f14 }
 #chain .bad td:first-child { box-shadow: inset 2px 0 0 #8a1f14; padding-left: 10px }
-#chain .after td { color: #a3a3a3; text-decoration: line-through }
+#chain .after td { color: #8c8c8c; text-decoration: line-through }
 #chain .was td:nth-child(2) { font-weight: 450; color: var(--muted) }
 #to-seal { margin-top: 10px }
+@media (max-width: 860px) {
+  .seal .seal-view { grid-template-columns: 1fr; margin-top: 34px }
+  #chain td:last-child, #chain-head th:last-child { display: none }
+}
 @media (max-width: 1050px) {
   .tour .tour-view { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 22px 0 56px; text-align: center }
   .tour-copy { display: contents }
@@ -883,20 +895,24 @@ body:not(:has(.tour)) .waves { display: none }
     <section class="seal-view" aria-labelledby="seal-title">
       <div>
         <h2 id="seal-title">Sealed when you <em>saved it.</em></h2>
-        <p>Each balance is signed and chained to the one before. Change one and the check fails.</p>
+        <p>Change one balance and the check fails.</p>
         <div id="verdict" role="status" aria-atomic="true"><strong>Checking…</strong></div>
-        <dl id="facts" aria-label="What the newest entry says" hidden></dl>
         <div class="cheat" role="group" aria-label="Try to cheat">
           <button type="button" class="pill line" id="forge">Add £1,000 to a balance</button>
           <button type="button" class="pill line" id="erase">Delete a day</button>
           <button type="button" class="pill primary" id="repair" hidden>Undo</button>
         </div>
+        <details class="fold">
+          <summary>What’s in a seal</summary>
+          <dl id="facts" aria-label="What the newest entry says" hidden></dl>
+          <p id="print" hidden>Keep this fingerprint elsewhere. A rewritten log can’t match it:<br><code></code></p>
+          <p>The download shows today’s balance and hides the rest. Check it offline with <b>verify_seal.py</b>.</p>
+          <p>Demo only. The key lives in this tab. On Android, AsOf Demo seals each balance it fetches.</p>
+        </details>
         <div class="seal-links">
           <button type="button" id="export-seal">Download the log</button>
           <a href="/whitepaper" rel="noreferrer">How it works <svg aria-hidden="true"><use href="#across"/></svg></a>
         </div>
-        <p class="seal-note">The download shows today’s balance and hides the rest. Check it offline with <b>verify_seal.py</b>.</p>
-        <p class="seal-note">Demo only. The key lives in this tab. On Android, AsOf Demo seals each balance it fetches.</p>
       </div>
       <div>
         <table aria-label="Sealed entries, newest first">

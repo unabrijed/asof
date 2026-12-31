@@ -555,10 +555,10 @@ async function renderSeal() {
       make('p', 'The entry for ' + when + ' fails its signature. It and every later entry are rejected.'));
   } else {
     verdict.replaceChildren(make('strong', 'Intact.'),
-      make('p', seal.entries.length + ' entries. None changed.'),
-      Object.assign(make('p', 'Keep this fingerprint elsewhere. A rewritten log can’t match it:'), { className: 'print' }),
-      make('code', result.head));
+      make('p', seal.entries.length + ' entries. None changed.'));
+    $('#print code').textContent = result.head;
   }
+  $('#print').hidden = broken;
   // What the newest entry says. A typed entry names no holder or account: only a bank's reply can.
   const newest = seal.entries.at(-1);
   $('#facts').hidden = broken;
