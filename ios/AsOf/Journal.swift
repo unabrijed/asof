@@ -219,6 +219,11 @@ enum Directory {
         return local + abroad.filter { fold($0.name).hasPrefix(term) } + abroad.filter { !fold($0.name).hasPrefix(term) }
     }
 
+    // The asset name of a bank's icon, in ASCII. bank-icons.py writes each asset under the same name.
+    static func icon(country: String, name: String) -> String {
+        "bank_" + country.lowercased() + "_" + fold(name).filter(\.isASCII)
+    }
+
     static func currency(for region: String) -> String? { Locale(identifier: "en_" + region).currency?.identifier }
 
     // The country's own currency, then the three most common in foreign-currency accounts, then every currency a country uses.

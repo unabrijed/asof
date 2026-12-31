@@ -49,7 +49,7 @@ struct Dashboard: View {
                         ForEach(journal.accounts) { account in
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack(spacing: 12) {
-                                    BankMark(name: account.name)
+                                    BankMark(country: account.country ?? journal.country, name: account.name)
                                     Text((abroad ? Directory.flag(account.country ?? journal.country) + "  " : "") + account.title)
                                         .font(.headline)
                                 }
@@ -160,15 +160,28 @@ struct BankChoice: Hashable {
     let code: String
 }
 
-// The bank's initials in a tile, as the Android app shows when it has no icon for a bank.
+// The bank's icon in a tile, or its initials when the app has no icon for it. The Android app shows the same tile.
 struct BankMark: View {
+    let country: String
     let name: String
     var body: some View {
-        RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.1)).frame(width: 42, height: 42)
-            .overlay { Text(Directory.initials(name)).font(.subheadline.weight(.semibold)) }
+        let icon = Directory.icon(country: country, name: name)
+        let found = bundled(icon)
+        RoundedRectangle(cornerRadius: 12).fill(found ? Color.white : Color.primary.opacity(0.1)).frame(width: 42, height: 42)
+            .overlay {
+                if found { Image(icon).resizable().scaledToFit().frame(width: 30, height: 30) }
+                else { Text(Directory.initials(name)).font(.subheadline.weight(.semibold)) }
+            }
+            .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08)) }
             .accessibilityHidden(true)
     }
 }
+
+#if canImport(UIKit)
+private func bundled(_ asset: String) -> Bool { UIImage(named: asset) != nil }
+#else
+private func bundled(_ asset: String) -> Bool { NSImage(named: asset) != nil }
+#endif
 
 struct AddBank: View {
     @Environment(\.dismiss) private var dismiss
@@ -199,7 +212,7 @@ struct AddBank: View {
                     ForEach(hits) { hit in
                         Button { pick(hit) } label: {
                             HStack(spacing: 13) {
-                                BankMark(name: hit.name)
+                                BankMark(country: hit.country, name: hit.name)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(hit.name).fontWeight(.medium)
                                     if hit.country != country {
