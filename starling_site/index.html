@@ -237,32 +237,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 #guide dl div { padding: 10px 0; border-bottom: 1px solid var(--line) }
 #guide dd { color: var(--muted) }
 
-/* Service pages */
-.prose, .checks-main { margin: 64px auto 80px }
-.prose { max-width: 680px; line-height: 1.7 }
-.prose small { font-weight: 550; color: var(--muted) }
-.prose h1, .checks-main h1 { font-size: clamp(36px,4.8vw,56px); font-weight: 500; letter-spacing: -.05em; margin: 14px 0 16px }
-.prose > p, .checks-main .top p { font-size: 18px; color: var(--muted); max-width: 45ch; text-wrap: pretty }
-.prose h2 { margin-top: 34px }
-.legal p { margin-top: 12px; color: #484848; text-wrap: pretty }
-.legal a:not(.pill) { text-decoration: underline }
-.result-text { margin-top: 26px }
-.checks-main { max-width: 920px }
-.checks-main .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px }
-.check-actions { display: flex; gap: 10px }
-.providers { margin-top: 40px }
-#check-summary { padding-bottom: 15px; font-weight: 550; font-size: 14px }
-.provider { display: grid; grid-template-columns: 46px minmax(0,1fr) auto; gap: 18px; align-items: center; padding: 24px 0; border-top: 1px solid var(--line) }
-.provider h2, .checks-main aside h2 { font-size: 21px }
-.provider p, .checks-main aside p, .checks-main aside a { margin-top: 6px; font-size: 15px; color: var(--muted) }
-.provider small { display: block; margin-top: 4px; font-size: 14px; color: #494949 }
-.provider .ring { border-radius: 50%; background: var(--soft); display: grid; place-items: center; width: 46px; height: 46px; font-weight: 600 }
-.provider[data-status=passed] .ring { background: var(--ink); color: white }
-.provider[data-status=failed] small { color: #982318 }
-.provider .action { min-width: 126px }
-.provider .action:disabled { opacity: 1; background: var(--soft); color: #606060; border-color: transparent }
-.checks-main aside { background: var(--soft); padding: 28px; margin-top: 24px; border-radius: 18px }
-.checks-main aside a { display: inline-block; color: var(--ink); padding: 10px 0 0; font-weight: 550; text-decoration: underline }
+.legal a:not(.pill) { text-underline-offset: 4px }
 @media (hover:hover) and (pointer:fine) {
   a:not(.pill,.brand):hover, [data-guide]:hover, #reset:hover, #sort:hover { text-decoration: underline }
   .web-nav a:hover { color: var(--ink); text-decoration: none !important }
@@ -337,7 +312,6 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .entries .list-head { margin-bottom: 4px }
   .list-head h2 { font-size: 23px }
   td { padding-block: 18px }
-  .prose, .checks-main { margin: 38px auto 60px }
   .endnote { margin: 12px 0 30px }
 }
 @media (max-width: 720px) {
@@ -347,9 +321,6 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .tools .pill { font-size: 13px }
   body:not(.home) .tools .join-asof { display: none }
   .tools .return-link { font-size: 14px; min-height: 44px }
-  .provider { grid-template-columns: 38px minmax(0,1fr); gap: 12px }
-  .provider .ring { width: 38px; height: 38px }
-  .provider .action { grid-column: 2; justify-self: start }
   footer { display: block; padding: 18px 0 22px }
   footer nav { gap: 0 20px }
 }
@@ -400,11 +371,6 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .list-head h2 { font-size: 22px }
   td { padding-block: 16px }
   .endnote { font-size: 13px; gap: 0 }
-  .prose > p, .checks-main .top p { font-size: 16px }
-  .check-actions { gap: 8px }
-  .check-actions .action { padding-inline: 16px }
-  .checks-main aside { padding: 20px }
-  .checks-main aside p, .provider p { font-size: 14px }
   dialog { padding: 18px 22px 24px; border-radius: 22px }
   dialog h2 { font-size: 24px }
 }
@@ -995,20 +961,21 @@ body:not(:has(.tour)) .waves { display: none }
   </dialog>
   <div class="prose" @@HIDE@@><small>@@TAG@@</small><h1>@@TITLE@@</h1><p>@@COPY@@</p>
 <section class="legal privacy-text">
-<h2>Waitlist</h2><p>The AsOf waitlist stores your email address, signup date and waitlist number for Android and iPhone launch updates. Submitting the same email again shows the same number. It has no access to your balances. <a href="/#waitlist-privacy" rel="noreferrer">Read about the waitlist</a>.</p>
-<h2>Sample journal</h2><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser. The seal view creates a signing key in the open tab and discards it when you leave.</p>
-<h2>Browser API checks</h2><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p>
-<h2>On your device</h2><p>The Android app encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p>
-<h2>Online demo</h2><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. AsOf requests the balance only. Your profile stays on the phone.</p>
-<h2>UK sandbox tests</h2><p>When enabled, TrueLayer opens a browser for Mock Bank approval. AsOf exchanges and renews access through this service. Your phone reads the account list and balances directly from TrueLayer. Plaid tests use an automatically generated sandbox account. This service receives its simulated balance, returns it to your phone and keeps no balance history. The phone holds an encrypted reference for later checks. These tests never need a real bank login.</p>
-<h2>Starling approval</h2><p>When enabled, the UK sandbox redirects you to Starling for approval to read accounts and balances. The sign-in service handles temporary codes and exchanges and refreshes tokens. The phone retrieves balances directly from the bank’s sandbox. With separate approval it can also read the holder’s name, account number and sort code. AsOf matches any number or account ID you enter on your phone. The sign-in service receives only a flag for this extra permission. With that approval the phone saves them, encrypted, with each balance. They never reach this service. This service does not store a balance database or write credentials to application logs.</p>
+<details class="fold"><summary>Waitlist</summary><p>The AsOf waitlist stores your email address, signup date and waitlist number for Android and iPhone launch updates. Submitting the same email again shows the same number. It has no access to your balances. <a href="/#waitlist-privacy" rel="noreferrer">Read about the waitlist</a>.</p></details>
+<details class="fold"><summary>Sample journal</summary><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser. The seal view creates a signing key in the open tab and discards it when you leave.</p></details>
+<details class="fold"><summary>Bank checks</summary><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p></details>
+<details class="fold"><summary>On your device</summary><p>The Android app encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p></details>
+<details class="fold"><summary>Online demo</summary><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. AsOf requests the balance only. Your profile stays on the phone.</p></details>
+<details class="fold"><summary>UK sandbox tests</summary><p>When enabled, TrueLayer opens a browser for Mock Bank approval. AsOf exchanges and renews access through this service. Your phone reads the account list and balances directly from TrueLayer. Plaid tests use an automatically generated sandbox account. This service receives its simulated balance, returns it to your phone and keeps no balance history. The phone holds an encrypted reference for later checks. These tests never need a real bank login.</p></details>
+<details class="fold"><summary>Starling approval</summary><p>When enabled, the UK sandbox redirects you to Starling for approval to read accounts and balances. The sign-in service handles temporary codes and exchanges and refreshes tokens. The phone retrieves balances directly from the bank’s sandbox. With separate approval it can also read the holder’s name, account number and sort code. AsOf matches any number or account ID you enter on your phone. The sign-in service receives only a flag for this extra permission. With that approval the phone saves them, encrypted, with each balance. They never reach this service. This service does not store a balance database or write credentials to application logs.</p>
 <p>For Starling and TrueLayer, the app keeps a pending approval in memory for up to five minutes. The bank can return directly to the app. If the browser opens this site instead, the callback address contains a one-time code or a denial. The service exchanges codes and renews tokens without saving approval records. Your balance history stays on your phone.</p>
-<p>The hosting provider processes network requests and may retain technical logs. The website uses no analytics or advertising cookies. Revoke access separately with the provider.</p>
+<p>The hosting provider processes network requests and may retain technical logs. The website uses no analytics or advertising cookies. Revoke access separately with the provider.</p></details>
 </section>
 <section class="legal terms-text">
-<h2>Saved balances</h2><p>AsOf is a personal record. The amount you enter can go out of date and cannot prove account ownership. Check your bank for your current balance.</p>
-<h2>Testing limits</h2><p>This experimental Android service is independent of the bank. It does not provide a bank account or initiate payments. Test connections can expire or fail. Daily checks may be delayed or missed. The results cannot establish customer identity, account ownership or a right to repayment.</p>
-<p>Do not enter real banking credentials on this site. Stop the test by disconnecting in the app and withdrawing any provider permissions.</p></section>
+<details class="fold"><summary>Saved balances</summary><p>AsOf is a personal record. The amount you enter can go out of date and cannot prove account ownership. Check your bank for your current balance.</p></details>
+<details class="fold"><summary>Testing limits</summary><p>This experimental Android service is independent of the bank. It does not provide a bank account or initiate payments. Test connections can expire or fail. Daily checks may be delayed or missed. The results cannot establish customer identity, account ownership or a right to repayment.</p>
+<p>Do not enter real banking credentials on this site. Stop the test by disconnecting in the app and withdrawing any provider permissions.</p></details>
+</section>
 <section class="legal result-text"><a class="pill primary" id="return-to-app" hidden>Open AsOf</a><p><a href="/demo">Back to the demo</a></p></section>
 </div>
 </main>
