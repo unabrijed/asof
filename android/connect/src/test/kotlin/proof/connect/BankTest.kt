@@ -52,6 +52,7 @@ class BankTest {
     @Test fun bunq() {
         val server=KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         var client:PublicKey?=null
+        var owner="UserPerson"
         val body=("""{"Response":[{"MonetaryAccountBank":{"id":457,"alias":[{"type":"PHONE_NUMBER","value":"+31600000000","name":"x"},""" +
             """{"type":"IBAN","value":"NL00BUNQ0000000000","name":"Test Person"}],"balance":{"currency":"EUR","value":"120.41"}}}]}""").toByteArray()
         fun signed(data:ByteArray):Reply {
@@ -77,7 +78,7 @@ class BankTest {
                     reply("""{"Response":[{"Token":{"token":"device-token"}},{"ServerPublicKey":{"server_public_key":"${server.public.encoded.base64()}"}}]}""")
                 }
                 "/v1/device-server" -> reply("{}")
-                "/v1/session-server" -> reply("""{"Response":[{"Token":{"token":"session-token"}},{"UserPerson":{"id":123}}]}""")
+                "/v1/session-server" -> reply("""{"Response":[{"Token":{"token":"session-token"}},{"$owner":{"id":123}}]}""")
                 "/v1/user/123/monetary-account-bank", "/v1/user/123/monetary-account-bank/457" -> {
                     assertEquals("session-token",headers["X-Bunq-Client-Authentication"])
                     signed(body)
@@ -103,6 +104,10 @@ class BankTest {
         assertTrue(runCatching { inspect(account,Reply(body)) }.isFailure)
         assertTrue(runCatching { inspect(account,Reply(body+32.toByte(),obs.reply.signature)) }.isFailure)
         assertTrue(runCatching { inspect(account,signed(body.decodeToString().replace("EUR","USD").toByteArray())) }.isFailure)
-        assertTrue(runCatching { api.registerBunq("not-a-sandbox-key") }.isFailure)
+        // The key of an existing sandbox user can belong to a business. A real key is refused before anything is sent.
+        owner="UserCompany"
+        assertEquals("457",api.bunqAccounts(api.registerBunq("sandbox_existingkey")).single().account)
+        val offline=Banks(Transport { _,_,_,_ -> error("Nothing may be sent") })
+        for(secret in listOf("not-a-sandbox-key","sandbox_","sandbox_with space")) assertThrows(Problem::class.java) { offline.registerBunq(secret) }
     }
 }

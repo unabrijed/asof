@@ -29,6 +29,7 @@ internal fun ByteArray.base64():String = Base64.getEncoder().encodeToString(this
 internal fun String.bytes64():ByteArray = Base64.getDecoder().decode(this)
 private fun JsonNode.item(key:String) = list("Response").single { it.has(key) }.required(key)
 private fun checkedToken(value:String) = value.also { require(it.matches(Regex("[!-~]{8,8192}"))) }
+internal fun bunqKey(value:String) = value.matches(Regex("sandbox_[!-~]{1,200}"))
 private fun rsa() = KeyFactory.getInstance("RSA")
 private fun checkSignature(key:String, data:ByteArray, signature:String) {
     val publicKey=rsa().generatePublic(X509EncodedKeySpec(key.bytes64())) as RSAPublicKey
@@ -115,7 +116,8 @@ internal object Https : Transport {
                     status in 300..399 -> "The sandbox redirected the request. Stopped for safety."
                     status==401 || status==403 -> "Access was denied. Try connecting again."
                     status==429 -> "Sandbox limit reached. Try again later."
-                    path=="/v1/sandbox-user-person" -> "bunq could not create a test user. Try again later or use the offline demo."
+                    path=="/v1/sandbox-user-person" -> "bunq could not create a test user. Use a sandbox key instead, or try again later."
+                    path=="/v1/device-server" || path=="/v1/session-server" -> "bunq did not accept this sandbox key."
                     else -> "The sandbox could not complete this request."
                 }
                 throw Problem(hint+" (HTTP "+status+")",status==429 || status>=500)
@@ -278,7 +280,7 @@ internal class Banks(private val http:Transport=Https) {
     fun createBunq():String = checkedToken(parse(bunq("sandbox-user-person",byteArrayOf()).bytes).item("ApiKey").text("api_key"))
 
     fun registerBunq(secret:String):Connection {
-        require(checkedToken(secret).startsWith("sandbox_"))
+        if(!bunqKey(secret)) throw Problem("Use a bunq key that starts with sandbox_. Never enter a real one.")
         val pair=KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val pem="-----BEGIN PUBLIC KEY-----\n"+pair.public.encoded.base64().chunked(64).joinToString("\n")+"\n-----END PUBLIC KEY-----\n"
         val install=parse(bunq("installation",json.writeValueAsBytes(mapOf("client_public_key" to pem))).bytes)
@@ -297,7 +299,8 @@ internal class Banks(private val http:Transport=Https) {
     private fun session(link:Connection):Pair<Long,String> {
         val data=json.writeValueAsBytes(mapOf("secret" to link.token))
         val session=parse(bunq("session-server",data,link.installation,link.privateKey).bytes)
-        val user=session.item("UserPerson").integer("id")
+        // A sandbox key belongs to a person or a business.
+        val user=session.list("Response").mapNotNull { it.get("UserPerson") ?: it.get("UserCompany") }.single().integer("id")
         require(user>0)
         return user to session.item("Token").text("token")
     }

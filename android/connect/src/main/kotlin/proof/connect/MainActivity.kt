@@ -227,7 +227,7 @@ class MainActivity : ComponentActivity() {
         choices=accounts
         go(Page.ACCOUNTS)
     }
-    private fun connect(request:StarlingRequest?=null) {
+    private fun connect(request:StarlingRequest?=null,bunqSecret:String="") {
         require(BuildConfig.DEMO && (request==null || bank==Bank.STARLING))
         when(bank) {
             Bank.PLAID -> {
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
             }
             Bank.BUNQ -> io({
                 val banks=Banks()
-                banks.bunqAccounts(banks.registerBunq(banks.createBunq()))
+                banks.bunqAccounts(banks.registerBunq(bunqSecret.ifEmpty { banks.createBunq() }))
             },::present)
             Bank.STARLING,Bank.TRUELAYER -> {
                 val provider=bank
@@ -495,7 +495,7 @@ class MainActivity : ComponentActivity() {
         val providers=localProviders(bankRegion).filterNot { it in connected }
         if(providers.isNotEmpty()) Panel {
             if(Bank.BUNQ in providers) {
-                Note("New EUR test accounts are sometimes unavailable.")
+                Note("EUR test account. bunq signs every balance.")
                 ActionButton("Continue with bunq",false) { choose(Bank.BUNQ) }
             } else if(BuildConfig.GATEWAY.isBlank()) Note("UK sandboxes are unavailable in this build.")
             else {
@@ -610,9 +610,19 @@ class MainActivity : ComponentActivity() {
             Bank.PLAID -> "Create a fictional Plaid sandbox account. AsOf’s server will retrieve the current sample balance. It keeps no balance history. The currency comes from Plaid."
             Bank.SIMPLEFIN -> "Connect to SimpleFIN’s demo server for a sample USD checking balance. Only the balance is requested. Your profile stays on this phone."
             Bank.DEMO -> "Create an example GBP account here. Every entry is simulated."
-            Bank.BUNQ -> "Ask bunq’s sandbox to create a fictional customer. It receives your connection details and a generated public key. Your profile stays on this phone."
+            Bank.BUNQ -> "Connect a fictional bunq customer. bunq signs each balance, so someone else can check it. Your profile stays on this phone."
             Bank.STARLING -> return
         })
+        var secret by remember { mutableStateOf("") }
+        val key=secret.trim()
+        if(bank==Bank.BUNQ) Panel {
+            OutlinedTextField(secret,{ if(it.length<=240) secret=it },Modifier.fillMaxWidth(),
+                singleLine=true,enabled=!busy,label={ Text("Sandbox key (optional)") },
+                visualTransformation=PasswordVisualTransformation(),isError=key.isNotEmpty() && !bunqKey(key),
+                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+            Note(if(key.isEmpty() || bunqKey(key)) "Paste a key from an existing bunq sandbox user. Leave blank to ask for a new one, which bunq sometimes pauses."
+                else "Use a key that starts with sandbox_. Never enter a real bunq key.")
+        }
         Panel {
             Text("What gets saved",fontWeight=FontWeight.Bold)
             Note("AsOf encrypts the latest balance for each of 30 recorded days, plus the connection details, on this phone. Some bank responses include extra account details.")
@@ -629,9 +639,9 @@ class MainActivity : ComponentActivity() {
             Bank.TRUELAYER -> "Open Mock Bank"
             Bank.SIMPLEFIN -> "Fetch sample balance"
             Bank.DEMO -> "Start demo"
-            Bank.BUNQ -> "Create test account"
+            Bank.BUNQ -> if(key.isEmpty()) "Create test account" else "Connect"
             Bank.STARLING -> "Approve in browser"
-        }) { connect() }
+        },ok=bank!=Bank.BUNQ || key.isEmpty() || bunqKey(key)) { connect(bunqSecret=if(bank==Bank.BUNQ) key else "") }
         if(message.isNotEmpty()) ActionButton("Choose another bank",false) { back() }
     }
 
