@@ -8,6 +8,7 @@ class StarlingTest {
     private val number="00123456"
     private val link=Connection(Bank.STARLING,"testonly",identifiers=true)
     private val paths=mutableListOf<String>()
+    private var named=true
     private val fields="""{"identifierType":"SORT_CODE","accountIdentifier":"$number","bankIdentifier":"001122"}"""
     private val banks=Banks(Transport { bank,path,_,payload ->
         assertNull(payload)
@@ -16,6 +17,8 @@ class StarlingTest {
         Reply(when(path) {
             "/api/v2/accounts" -> """{"accounts":[{"currency":"GBP","accountUid":"$id"},{"currency":"EUR","accountUid":"foreign"}]}"""
             "/api/v2/accounts/$id/identifiers" -> """{"accountIdentifiers":[{"identifierType":"IBAN"},$fields]}"""
+            "/api/v2/accounts/$id/balance" -> """{"clearedBalance":{"minorUnits":750,"currency":"GBP"}}"""
+            "/api/v2/account-holder/name" -> if(named) """{"accountHolderName":" Sample Holder "}""" else error("Denied")
             else -> error("Unexpected path")
         }.toByteArray())
     })
@@ -34,6 +37,23 @@ class StarlingTest {
         assertEquals("00-11-22",details.sortCode)
         assertThrows(Problem::class.java) { banks.starlingAccounts(link,StarlingRequest("00000000",true)) }
         assertTrue(paths.none { it.contains(number) })
+    }
+    @Test fun fetchReadsHolderAndNumberOnlyWithConsent() {
+        val plain=Connection(Bank.STARLING,"testonly",account=id)
+        val bare=inspect(plain,banks.fetch(plain).reply)
+        assertEquals("",bare.holder+bare.number)
+        assertEquals(listOf("/api/v2/accounts/$id/balance"),paths)
+        val selected=link.select(id)
+        val reply=banks.fetch(selected).reply
+        val reading=inspect(selected,reply)
+        assertEquals(750,reading.minor)
+        assertEquals("Sample Holder",reading.holder)
+        assertEquals("00-11-22 $number",reading.number)
+        assertTrue(String(Seal.fetched(Bank.STARLING,reading,reply)).contains(""""holder":"Sample Holder","number":"00-11-22 $number""""))
+        // A refused name still leaves the balance and the number.
+        named=false
+        val unnamed=inspect(selected,banks.fetch(selected).reply)
+        assertEquals("" to "00-11-22 $number",unnamed.holder to unnamed.number)
     }
     @Test fun idMatchingDoesNotReadNumbers() {
         val request=StarlingRequest(id,false)

@@ -19,7 +19,7 @@ internal class StarlingRequest(val reference:String, val identifiers:Boolean, va
     }
 }
 
-// UK account numbers and sort codes stay in memory and retain leading zeroes.
+// UK account numbers and sort codes retain leading zeroes. They are saved only inside a balance fetched with them.
 internal class StarlingDetails(val number:String,val sort:String) {
     val sortCode get()=sort.chunked(2).joinToString("-")
 }

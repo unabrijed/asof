@@ -51,7 +51,9 @@ class Connection(val bank:Bank, val token:String="", val installation:String="",
     fun select(id:String) = Connection(bank,token,installation,privateKey,publicKey,id,refresh,expires,identifiers)
 }
 
-class Reply(val bytes:ByteArray, val signature:String="")
+// holder and number are set only for Starling, whose balance reply names neither: they come from its
+// account-holder/name and identifiers replies, fetched beside the balance when the user allowed it.
+class Reply(val bytes:ByteArray, val signature:String="", val holder:String="", val number:String="")
 class Problem(val hint:String, val retry:Boolean=false):Exception(hint)
 internal fun interface Transport {
     fun request(bank:Bank, path:String, headers:Map<String,String>, body:ByteArray?):Reply
@@ -182,8 +184,8 @@ internal fun inspect(link:Connection, evidence:Reply):Reading {
     }
     val practice=link.bank==Bank.DEMO
     return Reading(link.account,units("clearedBalance"),if(info.has("effectiveBalance")) units("effectiveBalance") else null,
-        holder=if(practice) info.path("holder").asText("").take(120) else "",
-        number=if(practice) info.path("number").asText("").take(40) else "")
+        holder=if(practice) info.path("holder").asText("").take(120) else evidence.holder,
+        number=if(practice) info.path("number").asText("").take(40) else evidence.number)
 }
 
 // bunq issues a separate signing key per installation, so a signature alone proves nothing to a third party.
@@ -233,8 +235,8 @@ internal class Banks(private val http:Transport=Https) {
         return link to Observation(System.currentTimeMillis(),reply)
     }
 
-    private fun starling(token:String, suffix:String=""):Reply =
-        http.request(Bank.STARLING,"/api/v2/accounts"+suffix,
+    private fun starling(token:String, suffix:String="", root:String="/api/v2/accounts"):Reply =
+        http.request(Bank.STARLING,root+suffix,
             mapOf("Authorization" to "Bearer "+checkedToken(token)),null)
 
     fun starlingDetails(link:Connection):StarlingDetails? {
@@ -324,7 +326,12 @@ internal class Banks(private val http:Transport=Https) {
             Bank.SIMPLEFIN -> SimpleFinDemo.fetch(http,link)
             Bank.STARLING -> {
                 require(UUID.fromString(link.account).toString()==link.account)
-                starling(link.token,"/"+link.account+"/balance")
+                val balance=starling(link.token,"/"+link.account+"/balance")
+                // The balance is kept even when Starling returns no name or number.
+                if(!link.identifiers) balance else Reply(balance.bytes,
+                    holder=runCatching { parse(starling(link.token,"/name","/api/v2/account-holder").bytes)
+                        .text("accountHolderName").trim().take(120) }.getOrDefault(""),
+                    number=runCatching { starlingDetails(link)?.let { it.sortCode+" "+it.number } }.getOrNull().orEmpty())
             }
             Bank.BUNQ -> {
                 require(link.account.matches(Regex("[1-9][0-9]{0,17}")))
