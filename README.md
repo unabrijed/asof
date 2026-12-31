@@ -9,7 +9,7 @@
 
 The [Android app](android/README.md) has two builds for testing. AsOf Demo can contact sandbox providers. The offline `prod` build keeps a separate local journal and has no network access. The browser preview uses fictional balances.
 
-[Join the waitlist](https://asof-balance.vercel.app/#waitlist) · [Open the interactive preview](https://asof-balance.vercel.app/demo) · [Check the deployed revision](https://asof-balance.vercel.app/health)
+[Join the waitlist](https://useasof.com/#waitlist) · [Open the interactive preview](https://useasof.com/demo) · [Check the deployed revision](https://useasof.com/health)
 
 ## Starling first
 
@@ -47,7 +47,7 @@ bunq issues a separate signing key to every installation, so a signature by itse
 
 ## Sealed log
 
-A sealed log is an append-only chain of signed entries, so a saved balance cannot be changed, removed or reordered later without the check failing. The [whitepaper](https://asof-balance.vercel.app/whitepaper) explains the design and its limits. Its source is `landing/src/whitepaper.html`.
+A sealed log is an append-only chain of signed entries, so a saved balance cannot be changed, removed or reordered later without the check failing. The [whitepaper](https://useasof.com/whitepaper) explains the design and its limits. Its source is `landing/src/whitepaper.html`.
 
 ```sh
 python3 verify_seal.py asof-sealed-everyday.json
@@ -67,11 +67,11 @@ The [iPhone pilot](ios/README.md) is a native SwiftUI implementation in developm
 
 ## Public website
 
-[AsOf](https://asof-balance.vercel.app/) and the [demo](https://asof-balance.vercel.app/demo) share one root Vercel deployment. The landing page is static. The Node [waitlist API](landing/README.md#mobile-waitlist) and Python sandbox run in separate functions. Only the demo can start test bank connections.
+[AsOf](https://useasof.com/) and the [demo](https://useasof.com/demo) share one root Vercel deployment. The landing page is static. The Node [waitlist API](landing/README.md#mobile-waitlist) and Python sandbox run in separate functions. Only the demo can start test bank connections.
 
 ## Deployment
 
-The [bank API checks](https://asof-balance.vercel.app/checks) open on the registered callback host. Plaid creates a temporary sandbox item and requests its removal after reading the balance. SimpleFIN uses the developer demo. Starling and TrueLayer require approval in a separate window on the registered callback origin. Confirm **Read balance** in the original tab within five minutes. These checks use synthetic accounts only.
+The [bank API checks](https://useasof.com/checks) open on the registered callback host. Plaid creates a temporary sandbox item and requests its removal after reading the balance. SimpleFIN uses the developer demo. Starling and TrueLayer require approval in a separate window on the registered callback origin. Confirm **Read balance** in the original tab within five minutes. These checks use synthetic accounts only.
 
 Each successful check returns the amount and currency. The browser keeps results in memory until you clear them or leave. **Download JSON** saves the latest outcome per provider, including untested or unconfigured providers. A setup flag alone never counts as a successful read. Hosting and provider logs can still include request metadata and callback URLs.
 
@@ -118,7 +118,7 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 
 For local Plaid tests, put one complete pair of sandbox credentials in `.env` at the repository root and restart the server. Exported Plaid settings take precedence over the file. The original `PLAID_CLIENT_ID` pair wins if both pairs are complete. Vercel uses its own environment settings.
 
-For the hosted demo, register `https://asof-balance.vercel.app/callback` with Starling and `https://asof-balance.vercel.app/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
+For the hosted demo, register `https://useasof.com/callback` with Starling and `https://useasof.com/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
 
 ### Stateless approval
 
