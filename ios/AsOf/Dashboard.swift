@@ -34,7 +34,10 @@ struct Dashboard: View {
                             Spacer()
                             if !journal.accounts.isEmpty { VisibilityControl() }
                         }
-                        Text(Catalog.title(journal.country) + "  ·  Offline").foregroundStyle(.secondary)
+                        Text(Directory.flag(journal.country) + "  " + Catalog.title(journal.country) + "  ·  Offline")
+                            .foregroundStyle(.secondary)
+                        // A flag tells the same bank name apart once the logs span countries.
+                        let abroad = Set(journal.accounts.map { $0.country ?? journal.country }).count > 1
                         if journal.accounts.isEmpty {
                             VStack(alignment: .leading, spacing: 14) {
                                 Image(systemName: "book.closed").font(.title)
@@ -45,7 +48,11 @@ struct Dashboard: View {
                         }
                         ForEach(journal.accounts) { account in
                             VStack(alignment: .leading, spacing: 12) {
-                                Label(account.title, systemImage: "building.columns").font(.headline)
+                                HStack(spacing: 12) {
+                                    BankMark(name: account.name)
+                                    Text((abroad ? Directory.flag(account.country ?? journal.country) + "  " : "") + account.title)
+                                        .font(.headline)
+                                }
                                 if let last = account.entries.first {
                                     Amount(account: account, entry: last)
                                     if !session.hidden && account.entries.count > 1 {
@@ -62,7 +69,7 @@ struct Dashboard: View {
                         }
                         Button("Choose a bank") { adding = true }
                             .buttonStyle(Pill(primary: journal.accounts.isEmpty))
-                        Label("Encrypted on this device", systemImage: "lock")
+                        Label("Encrypted on this device. Times are local.", systemImage: "lock")
                             .font(.footnote).foregroundStyle(.secondary)
                     }.padding(20)
                 }
