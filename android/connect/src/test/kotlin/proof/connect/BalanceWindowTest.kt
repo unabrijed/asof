@@ -23,4 +23,13 @@ class BalanceWindowTest {
         assertEquals(5,log.entries.inWindow(30).size)
         assertEquals(6,log.entries.size)
     }
+    @Test fun savedWhenCountsCalendarDays() {
+        val india=java.time.ZoneId.of("Asia/Kolkata")
+        val late=1_798_653_600_000L // 23:30 in India
+        fun at(later:Long)=savedWhen(late,late+later,india)
+        assertEquals("Saved today",at(0))
+        assertEquals("Saved yesterday. Add today’s balance.",at(3_600_000))
+        assertEquals("Saved 3 days ago. Add today’s balance.",at(3*86_400_000L))
+        assertEquals("Saved today",at(-86_400_000))
+    }
 }

@@ -52,6 +52,13 @@ internal fun Currency.parseAmount(raw:String):Long? {
     return runCatching { number.movePointRight(defaultFractionDigits).longValueExact() }.getOrNull()
 }
 
+// How old the last saved balance is on the phone's calendar, and what to do about it. Entry.saved in Journal.swift matches.
+internal fun savedWhen(time:Long,now:Long=System.currentTimeMillis(),zone:java.time.ZoneId=java.time.ZoneId.systemDefault()):String {
+    fun date(at:Long)=java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toEpochDay()
+    val days=date(now)-date(time)
+    return if(days<=0) "Saved today" else (if(days==1L) "Saved yesterday" else "Saved $days days ago")+". Add today’s balance."
+}
+
 internal val ManualEntry.utcDay:Long get() = Math.floorDiv(time,86_400_000L)
 
 // Entries are newest first. Anchor the chart to the last saved day, even during an outage.

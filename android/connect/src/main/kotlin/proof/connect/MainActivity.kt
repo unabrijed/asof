@@ -663,8 +663,9 @@ class MainActivity : ComponentActivity() {
             val last=log.entries.firstOrNull()
             if(last!=null) {
                 BalanceAmount(log,last)
+                Text(savedWhen(last.time),color=highlight,fontSize=14.sp)
                 if(!concealed && log.entries.size>1) BalanceChart(log.entries,30)
-            } else Text("No entries yet",color=silver)
+            } else Text("No balance yet. Add the first one.",color=silver)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 Button({
@@ -699,7 +700,7 @@ class MainActivity : ComponentActivity() {
         val empty=d.summaries.isEmpty() && d.manual.isEmpty()
         if(empty) BalancePanel {
             Text("Your first balance",fontSize=24.sp,fontWeight=FontWeight.SemiBold)
-            Text("Choose a bank and enter an amount. You’ll see the date you saved it here.",color=silver)
+            Text("Choose a bank and save your balance. If your bank goes down, open AsOf to read it.",color=silver)
         }
         if(pending==null) ActionButton("Choose a bank",empty) { bankRegion=d.profile.region; go(Page.CHOOSE) }
         Note("Encrypted on this device. Times are local.")
