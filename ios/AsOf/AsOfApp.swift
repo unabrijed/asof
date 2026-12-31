@@ -189,7 +189,7 @@ struct Start: View {
                             Text("Your balance,").font(.largeTitle.weight(.medium)).tracking(-1)
                             Text("offline.").font(.system(.largeTitle, design: .serif).italic())
                         }.padding(.top, 20)
-                        Text("Enter your balance by hand. Read the amount and date you saved even when your bank’s app is down.")
+                        Text("Save your balance by hand. Read your last entry even when your bank’s app is down.")
                             .foregroundStyle(.secondary)
                         VStack(spacing: 16) {
                             CountryMenu(code: $country)
@@ -210,17 +210,56 @@ struct Start: View {
     }
 }
 
+// A row that opens a searchable list of every country, as the Android app's country row does.
 struct CountryMenu: View {
+    var label = "Country"
     @Binding var code: String
+    @State private var open = false
+
     var body: some View {
-        HStack {
-            Text("Country").foregroundStyle(.secondary)
-            Spacer()
-            Picker("Country", selection: $code) {
-                ForEach(Catalog.regions, id: \.self) { region in
-                    Text(Catalog.title(region)).tag(region)
+        Button { open = true } label: {
+            HStack(spacing: 12) {
+                Text(Directory.flag(code)).font(.title2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(.caption).foregroundStyle(.secondary)
+                    Text(Catalog.title(code)).fontWeight(.medium).foregroundStyle(.primary)
                 }
-            }.labelsHidden().pickerStyle(.menu)
-        }.frame(minHeight: 44)
+                Spacer()
+                Text("Change").font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+            }.frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $open) { CountryList(selected: $code).privacyScreen() }
+    }
+}
+
+struct CountryList: View {
+    @Binding var selected: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        let found = Directory.countries(matching: query, in: Catalog.regions, title: Catalog.title)
+        NavigationStack {
+            List(found, id: \.self) { code in
+                Button {
+                    selected = code
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        Text(Directory.flag(code))
+                        Text(Catalog.title(code)).foregroundStyle(.primary)
+                        Spacer()
+                        if code == selected { Image(systemName: "checkmark") }
+                    }.frame(minHeight: 40)
+                }
+            }
+            .overlay { if found.isEmpty { Text("No countries found.").foregroundStyle(.secondary) } }
+            .searchable(text: $query, prompt: "Search country or code")
+            .navigationTitle("All countries")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
     }
 }
