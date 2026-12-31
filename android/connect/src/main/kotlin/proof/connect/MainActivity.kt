@@ -263,7 +263,7 @@ class MainActivity : ComponentActivity() {
                         url.getQueryParameter("redirect_uri")=="https://"+BuildConfig.GATEWAY+provider.prefix+"/callback")
                     if(provider==Bank.STARLING) {
                         val scopes=setOf("account-list:read","balance:read")
-                        val expectedScopes=if(request?.identifiers==true) scopes+"account-identifier:read" else scopes
+                        val expectedScopes=if(request?.identifiers==true) scopes+"account-identifier:read"+"account-holder-name:read" else scopes
                         require(url.getQueryParameter("scope")?.split(' ')?.toSet()==expectedScopes)
                     }
                     pending=Pending(provider,state,secret,data.text("ticket"),daily,started,request=request)
