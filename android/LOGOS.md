@@ -1,6 +1,6 @@
 # Bank icons
 
-These site icons and bank marks identify the listed institutions. Their respective owners retain their rights. Inclusion does not imply endorsement or a live connection. The app reads only bundled assets and uses initials when an icon is unavailable. Indian bank marks also use the [Indian Banks collection](https://github.com/praveenpuglia/indian-banks). Review redistribution rights before store publication.
+These site icons and bank marks identify the listed institutions. Their respective owners retain their rights. Inclusion does not imply endorsement or a live connection. The app reads only bundled assets and uses initials when an icon is unavailable. The iPhone app bundles copies of the same files, which `python3 ios/bank-icons.py` rewrites. Indian bank marks also use the [Indian Banks collection](https://github.com/praveenpuglia/indian-banks). Review redistribution rights before store publication.
 
 Country | Bank | Asset | Source
 --- | --- | --- | ---
