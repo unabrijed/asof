@@ -95,7 +95,8 @@ class Gateway:
             granted=set(data.get("scope","").split())
             if granted and (not {"accounts","balance"} <= granted or not granted <= self.scopes):
                 raise PermissionError()
-        elif set(data["scope"].split()) != (self.scopes | DETAIL_SCOPES if identifiers else self.scopes):
+        # Starling's sandbox grants every scope enabled for the app, not just those requested.
+        elif not (self.scopes | DETAIL_SCOPES if identifiers else self.scopes) <= set(data["scope"].split()):
             raise PermissionError()
         if data["token_type"].lower()!="bearer":
             raise PermissionError()

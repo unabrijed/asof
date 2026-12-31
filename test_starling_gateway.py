@@ -76,10 +76,12 @@ class OAuthTest(unittest.TestCase):
                 self.app.tokens(identifiers=True,grant_type="refresh_token",refresh_token="old")
             data["scope"]+=" account-holder-name:read"
             response.read.return_value=json.dumps(data)
-            with self.assertRaises(PermissionError):
-                self.app.tokens(grant_type="refresh_token",refresh_token="old")
+            self.assertNotIn("identifiers",self.app.tokens(grant_type="refresh_token",refresh_token="old"))
             self.assertTrue(self.app.tokens(identifiers=True,grant_type="refresh_token",refresh_token="old")["identifiers"])
-            data["scope"]+=" payee:write"
+            data["scope"]+=" payee:read"
+            response.read.return_value=json.dumps(data)
+            self.assertEqual(self.app.tokens(grant_type="refresh_token",refresh_token="old")["access_token"],"fake-access")
+            data["scope"]="balance:read payee:read"
             response.read.return_value=json.dumps(data)
             with self.assertRaises(PermissionError):
                 self.app.tokens(grant_type="refresh_token",refresh_token="old")
