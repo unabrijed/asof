@@ -18,7 +18,7 @@ class BankChecks(unittest.TestCase):
             self.assertNotIn(b"@@", page)
         self.assertNotIn(b"fetch(", visit("/demo")[1])
         page = visit("/checks")[1]
-        self.assertIn(b"Download JSON", page)
+        self.assertIn(b"Download results", page)
         for value in (b"localStorage", b"sessionStorage", b"indexedDB", b"document.cookie"):
             self.assertNotIn(value, page)
 
@@ -35,7 +35,7 @@ class BankChecks(unittest.TestCase):
                 self.assertEqual(dict(pairs)["Cache-Control"], "no-store")
             self.assertEqual(site.application(env, headers), [b""])
             env["HTTP_HOST"] = "bank.example"
-            self.assertIn(b"Bank API checks", site.application(env, lambda *args: None)[0])
+            self.assertIn(b"Bank checks", site.application(env, lambda *args: None)[0])
 
     def test_plaid_one_time(self):
         provider = PlaidDemo("synthetic", "test")

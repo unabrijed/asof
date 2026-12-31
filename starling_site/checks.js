@@ -21,9 +21,10 @@ function reset(row) {
   const ready = row.dataset.setup === 'Configured';
   const button = row.querySelector('button');
   row.dataset.status = ready ? 'untested' : 'unconfigured';
-  row.querySelector('small').textContent = ready ? '' : 'Sandbox credentials are missing on this deployment.';
+  row.querySelector('small').textContent = ready ? '' : 'Not set up on this site yet.';
+  row.querySelector('.answer').textContent = '';
   button.disabled = !ready;
-  button.textContent = !ready ? 'Setup needed' : needsApproval(id) ? 'Connect' : 'Run check';
+  button.textContent = needsApproval(id) ? 'Connect' : 'Run check';
   button.onclick = () => run(row);
 }
 
@@ -76,8 +77,9 @@ async function approve(id, status, button, signal) {
     if (target.origin !== origin || target.searchParams.get('redirect_uri') !== location.origin + callback) throw 'setup';
     channel = new BroadcastChannel('asof-' + state);
     status.textContent = starling
-      ? 'Keep Sandbox Simulation open while you approve in the developer portal. Skip the phone form.'
+      ? 'Waiting for your approval. Skip the phone form.'
       : 'Waiting for sandbox approval…';
+    if (starling) status.nextElementSibling.open = true;
     const code = await new Promise((resolve, reject) => {
       channel.onmessage = ({data}) => {
         if (data?.path !== callback) return;
@@ -110,6 +112,7 @@ async function run(row) {
   results.delete(id);
   updateActions();
   row.dataset.status = 'running';
+  row.querySelector('.answer').textContent = '';
   status.textContent = 'Connecting…';
   button.textContent = 'Cancel';
   button.onclick = () => controller.abort('cancelled');
@@ -144,7 +147,12 @@ async function run(row) {
   reset(row);
   row.dataset.status = result.status;
   status.textContent = result.error ? errors[result.error] :
-    'Passed · ' + result.currency + ' ' + result.amount + ' · ' + result.durationMs + ' ms';
+    'Passed in ' + (result.durationMs / 1000).toFixed(1) + ' s';
+  if (result.status === 'passed') {
+    row.querySelector('.answer').textContent = new Intl.NumberFormat('en-GB',
+      {style: 'currency', currency: result.currency, currencyDisplay: 'narrowSymbol'}).format(result.amount);
+    button.textContent = 'Run again';
+  }
   updateActions();
 }
 

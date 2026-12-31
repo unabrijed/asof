@@ -47,13 +47,13 @@ return_digest=script_hash(return_script)
 calls=deque()
 pages={
     "/demo": ("AsOf balance demo", "Try a fictional bank outage. See how a balance saved in AsOf stays readable on your phone when your bank app is down.", "Balance preview"),
-    "/checks": ("Bank API checks", "Request a sample balance from a provider sandbox and download the results.", "Bank API checks"),
-    "web": ("Sandbox approval", "Return to the bank API checks tab to continue.", "Bank API checks"),
-    "/privacy": ("Your log stays on your phone.", "This sandbox uses simulated bank accounts. Do not use real account details or credentials here.", "Privacy"),
-    "/terms": ("For testing only.", "Use fictional accounts and test balances. This independent demo offers no payments, financial advice or guarantee of a balance.", "Demo terms"),
-    "ok": ("Return to AsOf", "Open the app on this phone and unlock it to finish. If the button does not open AsOf, check that you have the latest version installed.", "Bank connection"),
-    "error": ("Connection incomplete.", "Return to the Android app to restart the connection. This can happen when approval is declined or the request expires.", "Bank connection"),
-    "waiting": ("Setup in progress.", "The UK bank connection is not enabled yet. Try the SimpleFIN sample account or the offline demo in the Android app.", "Bank connection"),
+    "/checks": ("Bank checks", "Request a sample balance from a provider sandbox and download the results.", "Bank checks"),
+    "web": ("Sandbox <em>approved.</em>", "Return to the bank checks tab to continue.", "Bank checks"),
+    "/privacy": ("Your log stays <em>on your phone.</em>", "This sandbox uses simulated bank accounts. Do not use real account details or credentials here.", "Privacy"),
+    "/terms": ("For testing <em>only.</em>", "Use fictional accounts and test balances. This independent demo offers no payments, financial advice or guarantee of a balance.", "Demo terms"),
+    "ok": ("Return to <em>AsOf.</em>", "Unlock the app to finish. If it does not open, install the latest version.", "Bank connection"),
+    "error": ("Not <em>connected.</em>", "Approval was declined or ran out of time. Start again in the app.", "Bank connection"),
+    "waiting": ("Not ready <em>yet.</em>", "UK bank connections are off. Try the SimpleFIN sample in the app.", "Bank connection"),
 }
 def render(key):
     heading,description,tag=pages[key]

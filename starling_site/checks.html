@@ -1,45 +1,49 @@
 <section class="checks-main" aria-labelledby="checks-title">
   <div class="top">
     <div>
-      <h1 id="checks-title">Bank API checks</h1>
-      <p>Request a balance from a bank sandbox. All accounts and amounts are simulated.</p>
+      <h1 id="checks-title">Bank <em>checks.</em></h1>
+      <p>Read a test balance from a bank sandbox.</p>
     </div>
     <div class="check-actions">
       <button class="action" id="clear" disabled>Clear</button>
-      <button class="action primary" id="download" disabled>Download JSON ↓</button>
+      <button class="action primary" id="download" disabled>Download results</button>
     </div>
   </div>
-  <div class="layout">
-    <section class="providers" aria-label="Sandbox providers">
-      <p id="check-summary" role="status" aria-atomic="true"></p>
-      <noscript>Enable JavaScript to run API checks.</noscript>
-      <div class="provider" data-id="plaid" data-setup="@@PLAID@@">
-        <span class="ring" aria-hidden="true">P</span>
-        <div><h2>Plaid</h2><p>Create a temporary UK test account and read its balance.</p><small role="status"></small></div>
-        <button class="action" disabled>Run check</button>
+  <p id="check-summary" role="status" aria-atomic="true"></p>
+  <noscript>Enable JavaScript to run bank checks.</noscript>
+  <section class="providers" aria-label="Sandbox providers">
+    <div class="provider" data-id="starling" data-setup="@@STAR@@">
+      <div>
+        <h2>Starling</h2><p>UK test customer, in pounds.</p>
+        <strong class="answer"></strong><small role="status"></small>
+        <details class="steps">
+          <summary>How to approve</summary>
+          <ol>
+            <li>Select <b>Connect</b>. Keep the new window open.</li>
+            <li>There, select <b>Sandbox Simulation</b> and copy the Authorisation ID.</li>
+            <li>In Starling’s developer portal, open your test customer and select <b>OAuth Simulation</b>.</li>
+            <li>Paste the ID and approve. Ignore the link shown there.</li>
+            <li>Return here and select <b>Read balance</b>.</li>
+          </ol>
+        </details>
       </div>
-      <div class="provider" data-id="simplefin" data-setup="Configured">
-        <span class="ring" aria-hidden="true">S</span>
-        <div><h2>SimpleFIN</h2><p>Read the demo checking balance in USD.</p><small role="status"></small></div>
-        <button class="action" disabled>Run check</button>
-      </div>
-      <div class="provider" data-id="starling" data-setup="@@STAR@@">
-        <span class="ring" aria-hidden="true">S</span>
-        <div><h2>Starling</h2><p>Choose Sandbox Simulation in the popup. Copy the Authorisation ID into your test customer’s OAuth Simulation, approve, then return here and select Read balance.</p><small role="status"></small></div>
-        <button class="action" disabled>Connect</button>
-      </div>
-      <div class="provider" data-id="truelayer" data-setup="@@TRUE@@">
-        <span class="ring" aria-hidden="true">T</span>
-        <div><h2>TrueLayer</h2><p>Approve Mock Bank to read a GBP balance.</p><small role="status"></small></div>
-        <button class="action" disabled>Connect</button>
-      </div>
-    </section>
-    <aside class="about-checks">
-      <h2>About these checks</h2>
-      <p>Each check contacts the provider. A check passes when the API returns a valid sample balance.</p>
-      <p>Use test credentials only. Complete approvals in the provider window within five minutes.</p>
-      <p>Leaving this page clears your results. Download the latest result for each provider to keep a copy.</p>
-      <a href="/privacy" class="link">How we handle data ↗</a>
-    </aside>
-  </div>
+      <button class="action" disabled>Connect</button>
+    </div>
+    <div class="provider" data-id="plaid" data-setup="@@PLAID@@">
+      <div><h2>Plaid</h2><p>Temporary UK test account.</p><strong class="answer"></strong><small role="status"></small></div>
+      <button class="action" disabled>Run check</button>
+    </div>
+    <div class="provider" data-id="simplefin" data-setup="Configured">
+      <div><h2>SimpleFIN</h2><p>Demo checking account, in dollars.</p><strong class="answer"></strong><small role="status"></small></div>
+      <button class="action" disabled>Run check</button>
+    </div>
+    <div class="provider" data-id="truelayer" data-setup="@@TRUE@@">
+      <div><h2>TrueLayer</h2><p>Mock Bank, in pounds.</p><strong class="answer"></strong><small role="status"></small></div>
+      <button class="action" disabled>Connect</button>
+    </div>
+  </section>
+  <details class="fold">
+    <summary>About these checks</summary>
+    <p>All accounts and amounts are simulated. Use test credentials only, and finish approvals within five minutes. Leaving this page clears your results. <a href="/privacy">How we handle data</a></p>
+  </details>
 </section>

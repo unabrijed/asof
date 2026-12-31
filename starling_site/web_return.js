@@ -5,7 +5,7 @@ const channel = new BroadcastChannel('asof-' + params.get('state'));
 const message = document.querySelector('.prose p');
 channel.onmessage = () => {
   channel.close();
-  message.textContent = 'You can close this window and return to API checks.';
+  message.textContent = 'You can close this window and return to bank checks.';
   window.close();
 };
 channel.postMessage({path: location.pathname, code: params.get('code')});
