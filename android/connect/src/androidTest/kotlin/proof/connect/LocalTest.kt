@@ -33,6 +33,7 @@ class LocalTest {
                     assertEquals("Bearer updated-test",headers["Authorization"])
                     """{"accountIdentifier":"00123456","bankIdentifier":"001122"}"""
                 }
+                "/api/v2/account-holder/name" -> """{"accountHolderName":"Sample Holder"}"""
                 else -> error("Unexpected path")
             }.toByteArray())
         })
@@ -50,6 +51,14 @@ class LocalTest {
             val before=ctx.getSharedPreferences("connect",0).all
             assertEquals("00123456",restored.starlingDetails(id,banks)?.number)
             assertEquals(before,ctx.getSharedPreferences("connect",0).all)
+            // After approval the next balance is saved and sealed with the holder and number.
+            val tomorrow=System.currentTimeMillis()+86400000
+            restored.sync(Bank.STARLING,banks=banks,now={tomorrow})
+            val row=Local(ctx).dashboard().summaries.single().rows.first()
+            assertEquals("Sample Holder" to "00-11-22 00123456",row.reading.holder to row.reading.number)
+            assertTrue(row.sealed)
+            val opened=parse(restored.exportSeal(Bank.STARLING,row.time)).required("opened").single()
+            assertTrue(String(opened.text("data").bytes64()).contains(""""holder":"Sample Holder","number":"00-11-22 00123456""""))
         } finally { local.erase() }
     }
 

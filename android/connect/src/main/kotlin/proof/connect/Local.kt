@@ -109,7 +109,8 @@ internal class Local(private val ctx:Context) {
         val reading=inspect(plan.connection,obs.reply)
         require(obs.reply.bytes.size<=65536)
         val key=plan.id+"/"+day(obs.time)
-        val value=encrypted(key,mapOf("receiptTime" to obs.time,"bytes" to obs.reply.bytes.base64(),"sig" to obs.reply.signature))
+        val value=encrypted(key,mapOf("receiptTime" to obs.time,"bytes" to obs.reply.bytes.base64(),"sig" to obs.reply.signature,
+            "holder" to obs.reply.holder,"number" to obs.reply.number))
         val edit=prefs.edit().putString(key,value).remove(plan.id)
         if(install) edit.putString(bank.name,encodePlan(plan))
         val dropped=(recordKeys(plan.id)+key).distinct().sortedDescending().drop(30)
@@ -144,7 +145,7 @@ internal class Local(private val ctx:Context) {
                 val o=load(key)!!
                 val time=o.integer("receiptTime")
                 require(key==plan.id+"/"+day(time))
-                val reply=Reply(o.text("bytes").bytes64(),o.text("sig"))
+                val reply=Reply(o.text("bytes").bytes64(),o.text("sig"),o.path("holder").asText(""),o.path("number").asText(""))
                 val reading=inspect(plan.connection,reply)
                 Row(time,reading,log?.holds(plan.id,time,Seal.fetched(bank,reading,reply))==true)
             }
