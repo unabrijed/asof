@@ -114,16 +114,27 @@ dl div { display: flex; align-items: center; justify-content: space-between; fon
 dl div + div { border-top: 1px solid #eee }
 dt { color: var(--secondary) }
 dd { font-weight: 550; font-variant-numeric: tabular-nums }
-.steps, .faq, footer { border-top: 1px solid var(--line) }
+.steps, .next, .faq, footer { border-top: 1px solid var(--line) }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7%; padding: 62px 0 78px }
 article svg { width: 32px; height: 32px; stroke-width: 1.65; margin-bottom: 17px }
 h2 { font-size: 23px; font-weight: 550; line-height: 1.2; letter-spacing: -.045em }
 article p, details p { color: var(--secondary); line-height: 1.6; margin-top: 12px; text-wrap: pretty }
-.faq { padding-block: 80px; display: grid; grid-template-columns: 36% 64% }
-.faq h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 500; letter-spacing: -.043em }
+.next, .faq { padding-block: 80px; display: grid; grid-template-columns: 36% 64% }
+.next { scroll-margin-top: 0 }
+.next ol { list-style: none; margin: 0; padding: 0 }
+.next li { display: grid; grid-template-columns: 116px 1fr; align-items: start; padding: 24px 0 }
+.next li:first-child { padding-top: 6px }
+.next li + li { border-top: 1px solid var(--line) }
+.next h3 { margin: 0; font-size: 19px; font-weight: 550; line-height: 1.35; letter-spacing: -.023em }
+.next p { color: var(--secondary); line-height: 1.6; margin-top: 6px; text-wrap: pretty }
+.next p a { white-space: nowrap }
+.next p a[hidden] { display: none }
+.tag { width: fit-content; padding: 3px 11px; border: 1px solid #c9c9c9; border-radius: 99px; font-size: 13px; font-weight: 550 }
+.tag.now { background: #101010; border-color: #101010; color: #fff }
+.next h2, .faq h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 500; letter-spacing: -.043em }
 details + details { border-top: 1px solid var(--line) }
 details p { margin: 0 5% 24px 0 }
-details p a, details p button, .steps p a { text-decoration: underline; text-underline-offset: 3px; color: #111 }
+details p a, details p button, .next p a { text-decoration: underline; text-underline-offset: 3px; color: #111 }
 summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; cursor: pointer; padding: 21px 0; list-style: none; font-size: 19px; font-weight: 500; letter-spacing: -.023em }
 summary::-webkit-details-marker { display: none }
 summary::after { content: "+"; font-size: 24px; font-weight: 400; line-height: 1 }
@@ -177,12 +188,13 @@ footer svg, .github svg { width: 15px; height: 15px }
   .primary { height: 50px; padding: 0 19px; gap: 10px }
   .device { font-size: clamp(13px, 3.7vw, 16px); margin: 0 }
   .waves { top: auto; width: 168%; left: -33%; bottom: 5%; height: 64% }
-  .steps, .faq { display: grid; grid-template-columns: 1fr; padding-block: 46px; gap: 32px }
+  .steps, .next, .faq { display: grid; grid-template-columns: 1fr; padding-block: 46px; gap: 32px }
   article { padding-left: 48px; position: relative }
   article svg { position: absolute; left: 0; top: -2px; width: 28px; height: 28px }
   article p { margin-top: 7px }
   h2 { font-size: 21px }
-  .faq { gap: 14px }
+  .faq, .next { gap: 14px }
+  .next li { grid-template-columns: 1fr; gap: 10px; padding: 20px 0 }
   summary { font-size: 18px }
 }
 @media (max-width: 370px) {
@@ -222,4 +234,33 @@ footer svg, .github svg { width: 15px; height: 15px }
   .contents { grid-template-columns: 1fr }
   .paper section { margin-top: 44px }
   .paper pre { font-size: 12px; padding: 14px }
+}
+
+/* Brand */
+.kit { padding: clamp(28px, 5vw, 70px) 0 90px }
+.kit h1 { font-size: clamp(44px, 6vw, 76px) }
+.kit .lead { font-size: 19px; color: var(--secondary); margin-top: 14px }
+.kit section { margin-top: 60px }
+.kit section > p { color: var(--secondary); line-height: 1.6; margin-top: 18px; max-width: 42em; text-wrap: pretty }
+.plates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 20px }
+.plates figure { margin: 0; min-width: 0 }
+.plates figure > div { display: grid; place-items: center; height: clamp(150px, 20vw, 230px); border: 1px solid var(--line); border-radius: 20px }
+.plates .dark { background: #101010; border-color: #101010 }
+.plates img { max-width: 62%; height: auto }
+.plates figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 550; padding: 0 4px }
+.plates figcaption a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; list-style: none; margin: 20px 0 0; padding: 0 }
+.swatches li { display: grid; font-size: 15px }
+.swatches i { height: 96px; border-radius: 16px; border: 1px solid var(--line); margin-bottom: 10px }
+.swatches b { font-weight: 550 }
+.swatches code { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; color: var(--secondary) }
+.kit section > .specimen { color: #101010; font-size: clamp(36px, 6vw, 68px); line-height: 1.1; letter-spacing: -.048em; font-weight: 500; max-width: none }
+.words { margin-top: 14px; max-width: 560px }
+.words div { font-size: 16px }
+@media (max-width: 760px) {
+  .kit section { margin-top: 46px }
+  .plates { gap: 14px 12px }
+  .plates figure > div { height: 124px }
+  .swatches { grid-template-columns: repeat(2, 1fr); gap: 16px 12px }
+  .swatches i { height: 72px }
 }

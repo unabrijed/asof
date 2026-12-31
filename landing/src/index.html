@@ -47,7 +47,7 @@
     </button>
     <nav id="menu" aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="#privacy">Privacy</a>
+      <a href="#next">What’s next</a>
       <a href="#faq">FAQ</a>
       <a href="/whitepaper">Whitepaper</a>
       <a class="github" href="{{repository}}" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
@@ -67,7 +67,7 @@
       <div class="wrap stage">
         <div class="copy">
           <h1 id="intro">Your balance, <br><em>offline.</em></h1>
-          <p>When your bank goes down, your balance goes with it. AsOf keeps the last one you saved on your phone, with the time you saved it. It opens with no signal and never asks for your bank login.</p>
+          <p>Bank app down? Open AsOf to see the last balance you saved, and when. No signal or bank login needed.</p>
           <form id="waitlist" method="post" action="/api/waitlist" aria-label="Join the AsOf waitlist">
             <div class="signup" {{waitlistHidden}}>
               <input type="email" name="email" aria-label="Email address" placeholder="Email address"
@@ -137,19 +137,37 @@
     <section class="wrap steps" id="how" aria-label="How it works">
       <article>
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="22" rx="4"/><path d="M10 3v6m12-6v6M4 13h24m-17 7 3 3 6-6"/></svg>
-        <h2>Save your balance</h2>
-        <p>Copy the figure from your bank app. It takes a few seconds. AsOf encrypts it on your phone, and it stays there.</p>
+        <h2>1. Save your balance</h2>
+        <p>Copy the figure from your bank app. It stays encrypted on your phone.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 12Q9 6 16 6t13 6M8 17q4-3 8-3t8 3m-11 5q3-2 6 0M5 4l22 24"/></svg>
+        <h2>2. Your bank goes down</h2>
+        <p>Its app won’t open, or you have no signal.</p>
       </article>
       <article>
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="2" width="18" height="28" rx="4"/><path d="M13 6h6m-6 20h6m-8-10 3 3 7-7"/></svg>
-        <h2>Read it in an outage</h2>
-        <p>Open AsOf with no signal. The amount is there, with the date you saved it. Your balance may have changed since then.</p>
+        <h2>3. Open AsOf</h2>
+        <p>The amount is there, with the time you saved it. Your balance may have changed since then.</p>
       </article>
-      <article>
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 5 7v8q0 10 11 14 11-4 11-14V7zm-5 13 4 4 6-7"/></svg>
-        <h2>Next, a seal on every entry</h2>
-        <p>We’re building a seal so anyone you show a balance to can check it wasn’t edited later. It isn’t in the app yet. <a href="/demo#seal">Try the check</a> or <a href="/whitepaper">read the whitepaper</a>.</p>
-      </article>
+    </section>
+
+    <section class="wrap next" id="next" aria-labelledby="next-title">
+      <h2 id="next-title">What’s next</h2>
+      <ol>
+        <li>
+          <span class="tag now">Now</span>
+          <div><h3>Save and read, offline</h3><p>The Android app works and is in testing. iPhone is in development. <a href="#waitlist" data-join {{waitlistHidden}}>Get the launch email</a></p></div>
+        </li>
+        <li>
+          <span class="tag">Next</span>
+          <div><h3>A seal on every balance</h3><p>Shows whether a saved balance was edited later. Not in the app yet. <a href="/demo#seal">Try it in the demo</a></p></div>
+        </li>
+        <li>
+          <span class="tag">Exploring</span>
+          <div><h3>Help while your bank is down</h3><p>Could a sealed balance let a lender cover you until your bank is back? We’re studying it. AsOf does not offer credit. <a href="/whitepaper">Read the whitepaper</a></p></div>
+        </li>
+      </ol>
     </section>
 
     <section class="wrap faq" id="faq">
@@ -164,6 +182,7 @@
     <div class="footer-links">
       <a href="#waitlist-privacy">Waitlist privacy</a>
       <a href="/whitepaper">Whitepaper</a>
+      <a href="/brand">Brand</a>
       <a class="github" href="{{repository}}" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
       <a href="/terms">Demo terms <svg aria-hidden="true"><use href="#external"/></svg></a>
     </div>

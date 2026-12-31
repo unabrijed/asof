@@ -41,9 +41,20 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   assert.ok(paper.includes('<link rel="canonical" href="' + site + '/whitepaper">'));
   assert.ok(read('sitemap.xml').includes('<loc>' + site + '/whitepaper</loc>'));
   assert.ok(html.includes('href="/whitepaper"') && read('llms.txt').includes(site + '/whitepaper'));
-  for (const claim of ['The phone app does not write sealed logs yet', 'AsOf does not offer credit', 'That the account is yours', 'href="/demo#seal"']) {
+  for (const claim of ['The AsOf app does not write sealed logs yet', 'AsOf does not offer credit', 'That the account is yours', 'href="/demo#seal"']) {
     assert.ok(paper.includes(claim), claim);
   }
+  // Brand page: every file it links to is published.
+  const kit = read('brand.html');
+  assert.doesNotMatch(kit, /localhost|127\.0\.0\.1|project\.example|\{\{/);
+  assert.ok(kit.includes('<link rel="canonical" href="' + site + '/brand">'));
+  assert.ok(html.includes('href="/brand"') && read('sitemap.xml').includes('<loc>' + site + '/brand</loc>'));
+  const linked = [...kit.matchAll(/(?:src|href)="\/(brand\/[^"]+)"/g)].map(match => match[1]);
+  assert.ok(linked.length > 8);
+  for (const file of linked) assert.ok(read(file, null).length);
+  // The roadmap says what is not built and offers no credit.
+  const roadmap = html.split('id="next"')[1].split('</section>')[0];
+  for (const claim of ['Not in the app yet', 'AsOf does not offer credit']) assert.ok(roadmap.includes(claim), claim);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
   const find = type => graph.find(node => node['@type'] === type);
   assert.equal(find('WebSite').url, site + '/');

@@ -75,7 +75,10 @@ const faq = questions.map(({ id, title, answer, link }) => {
 
 const paperTitle = 'AsOf whitepaper — A balance record you can check without the bank';
 const paperDescription = 'How AsOf seals each saved balance so anyone can check, offline, that nothing was changed later. What is built, what is not, and what it cannot prove.';
+const brandTitle = 'AsOf brand — Logos, colours and name';
+const brandDescription = 'Download the AsOf wordmark and symbol, and see the colours, type and how to write the name.';
 const tokens = {
+  brandTitle, brandDescription,
   home, title, description, social, socialAlt, faq, repository, paperTitle, paperDescription,
   waitlistHidden: waitlistOpen ? '' : 'hidden',
   waitlistNote: waitlistOpen ? 'Android &amp; iPhone launch emails.' : 'Waitlist opens soon.',
@@ -91,11 +94,13 @@ const html = await page('index.html');
 await mkdir('dist/brand', { recursive: true });
 const files = ['style.css', 'preview.js', 'mark.svg', 'site.webmanifest',
   'brand/apple-touch-icon.png', 'brand/favicon-48.png', 'brand/icon-192.png',
-  'brand/icon-512.png', 'brand/asof.svg', 'brand/social.png', ...(waitlistOpen ? [socialFile] : [])];
+  'brand/icon-512.png', 'brand/asof.svg', 'brand/asof.png', 'brand/asof-reverse.svg', 'brand/asof-reverse.png',
+  'brand/symbol.svg', 'brand/symbol-reverse.svg', 'brand/social.png', ...(waitlistOpen ? [socialFile] : [])];
 for (const file of files) await copyFile('src/' + file, 'dist/' + file);
 
 await writeFile('dist/index.html', html);
 await writeFile('dist/whitepaper.html', await page('whitepaper.html'));
+await writeFile('dist/brand.html', await page('brand.html'));
 await writeFile('dist/robots.txt', indexable
   ? `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${home}sitemap.xml\n`
   : 'User-agent: *\nDisallow: /\n');
@@ -103,13 +108,16 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${home}</loc></url>
   <url><loc>${home}whitepaper</loc></url>
+  <url><loc>${home}brand</loc></url>
 </urlset>
 `);
 const resources = [
   `- [AsOf](${home})`,
   `- [How it works](${home}#how)`,
+  `- [What’s next](${home}#next)`,
   `- [Whitepaper: sealed balance logs](${home}whitepaper)`,
   ...(waitlistOpen ? [`- [Join the waitlist](${home}#waitlist)`] : []),
+  `- [Brand and logos](${home}brand)`,
   `- [AsOf on GitHub](${repository})`
 ];
 await writeFile('dist/llms.txt', [

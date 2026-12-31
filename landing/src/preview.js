@@ -78,9 +78,6 @@ function revealAnswer() {
 }
 revealAnswer();
 window.addEventListener('hashchange', revealAnswer);
-select('[href="#privacy"]').addEventListener('click', () => {
-  select('#privacy').open = true;
-});
 document.addEventListener('click', event => {
   setMenu(toggle.contains(event.target) && !menu.classList.contains('open'));
 });
