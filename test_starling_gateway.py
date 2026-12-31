@@ -28,7 +28,7 @@ class OAuthTest(unittest.TestCase):
         challenge=challenge_for(self.verifier)
         start=self.app.start(challenge,identifiers=True)
         params=urllib.parse.parse_qs(urllib.parse.urlsplit(start["url"]).query)
-        self.assertEqual(params["scope"],["account-identifier:read account-list:read balance:read"])
+        self.assertEqual(params["scope"],["account-holder-name:read account-identifier:read account-list:read balance:read"])
         with patch.object(self.app,"tokens") as exchange:
             self.app.finish(start["state"],self.verifier,start["ticket"],"code")
             self.assertTrue(exchange.call_args.kwargs["identifiers"])
@@ -71,6 +71,10 @@ class OAuthTest(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 self.app.tokens(identifiers=True,grant_type="refresh_token",refresh_token="old")
             data["scope"]+=" account-identifier:read"
+            response.read.return_value=json.dumps(data)
+            with self.assertRaises(PermissionError):
+                self.app.tokens(identifiers=True,grant_type="refresh_token",refresh_token="old")
+            data["scope"]+=" account-holder-name:read"
             response.read.return_value=json.dumps(data)
             with self.assertRaises(PermissionError):
                 self.app.tokens(grant_type="refresh_token",refresh_token="old")

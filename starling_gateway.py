@@ -10,6 +10,8 @@ from cryptography.fernet import Fernet, InvalidToken
 
 SCOPES = {"account-list:read", "balance:read"}
 IDENTIFIER_SCOPE = "account-identifier:read"
+# Asked for together: the number and sort code, and the holder's name.
+DETAIL_SCOPES = {IDENTIFIER_SCOPE, "account-holder-name:read"}
 KEY = re.compile(r"[a-zA-Z0-9_-]{43}")
 WEB_STATE = re.compile(r"web\.[a-zA-Z0-9_-]{43}")
 APPROVAL_SECONDS = 300
@@ -41,7 +43,7 @@ class Gateway:
         if not KEY.fullmatch(challenge) or (identifiers and (web or self.scopes != SCOPES)):
             raise ValueError()
         state = ("web." if web else "") + secrets.token_urlsafe(32)
-        scopes = self.scopes | {IDENTIFIER_SCOPE} if identifiers else self.scopes
+        scopes = self.scopes | DETAIL_SCOPES if identifiers else self.scopes
         # Keep the existing ticket format for balance-only clients.
         claims = [state,challenge] + ([IDENTIFIER_SCOPE] if identifiers else [])
         ticket = self.tickets.encrypt(json.dumps(claims).encode()).decode()
@@ -93,7 +95,7 @@ class Gateway:
             granted=set(data.get("scope","").split())
             if granted and (not {"accounts","balance"} <= granted or not granted <= self.scopes):
                 raise PermissionError()
-        elif set(data["scope"].split()) != (self.scopes | {IDENTIFIER_SCOPE} if identifiers else self.scopes):
+        elif set(data["scope"].split()) != (self.scopes | DETAIL_SCOPES if identifiers else self.scopes):
             raise PermissionError()
         if data["token_type"].lower()!="bearer":
             raise PermissionError()
