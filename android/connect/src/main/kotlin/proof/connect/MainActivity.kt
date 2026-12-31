@@ -103,8 +103,8 @@ class MainActivity : ComponentActivity() {
             val saved=bytes!=null && withContext(Dispatchers.IO) {
                 runCatching { checkNotNull(contentResolver.openOutputStream(uri,"wt")).use { it.write(bytes) } }.isSuccess
             }
-            message=if(saved) "Signed balance saved. Share it only with someone you trust."
-                else "Could not save the signed balance. Unlock and export it again."
+            message=if(saved) "Export saved. Share it only with someone you trust."
+                else "Could not save the export. Unlock and export it again."
         }
     }
     override fun onCreate(savedInstanceState:Bundle?) {
