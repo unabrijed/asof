@@ -1,6 +1,6 @@
 # AsOf landing page
 
-[AsOf](https://asof-balance.vercel.app/) runs as a static website with a same-origin Node function for the Android and iPhone waitlist. The preview chart uses fictional balances and makes no calls to the bank demo.
+[AsOf](https://useasof.com/) runs as a static website with a same-origin Node function for the Android and iPhone waitlist. The preview chart uses fictional balances and makes no calls to the bank demo.
 
 ## Local development
 
@@ -31,8 +31,8 @@ Deploy from the repository root, with the Vercel project root set to the reposit
 
 | Setting | Use |
 | --- | --- |
-| SITE_ORIGIN | Public HTTPS origin without a path. Currently https://asof-balance.vercel.app. Set this when moving domains and rebuild the site to update canonical links, social metadata, crawler files and the sitemap. |
-| ASOF_HOST | Host registered for sandbox callbacks, asof-balance.vercel.app. The bank registrations and Android demo builds must use the same host. |
+| SITE_ORIGIN | Public HTTPS origin without a path. Currently https://useasof.com. Set this when moving domains and rebuild the site to update canonical links, social metadata, crawler files and the sitemap. |
+| ASOF_HOST | Host registered for sandbox callbacks, useasof.com. The bank registrations and Android demo builds must use the same host. |
 | VERCEL_ENV | Vercel sets this automatically. Local and preview builds discourage indexing. |
 
 The landing page links to /demo and /demo#history. The demo links back to /#waitlist. Bank checks open on the callback origin to keep the two browser windows on the same origin. Callback paths and Android API routes stay unchanged. To change the bank host later, coordinate [provider redirects](../README.md#sandbox-configuration) and [Android App Links](../android/README.md#app-links). Publishing the site does not enable live banking.
