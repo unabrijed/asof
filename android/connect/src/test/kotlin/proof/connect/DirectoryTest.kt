@@ -60,6 +60,19 @@ class DirectoryTest {
         assertTrue(codes("IN","zzzz").isEmpty())
     }
 
+    // The iPhone app ships the same directory. Skipped where this module sits without the iPhone sources.
+    @Test fun iPhoneDirectoryMatches() {
+        val ios=java.io.File("../../ios/AsOf")
+        org.junit.Assume.assumeTrue(ios.isDirectory)
+        val listed=parse(java.io.File(ios,"Banks.json").readBytes())
+        val regions=listed.fieldNames().asSequence().toList()
+        assertEquals(countries.filter { bankChoices(it).isNotEmpty() }.toSet(),regions.toSet())
+        for(region in regions) assertEquals(region,bankChoices(region),listed.list(region).map { it.textValue() })
+        val prefixes=Regex("\"([A-Z]{4})\": \"([^\"]+)\"").findAll(java.io.File(ios,"Journal.swift").readText())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        assertEquals(indianBanks,prefixes)
+    }
+
     @Test fun codesAndSuffix() {
         fun valid(region:String,raw:String,pick:String="") = codeIssue(region,cleanCode(raw),pick)==null
         assertTrue(valid("IN","hdfc 0abc123","HDFC Bank"))
