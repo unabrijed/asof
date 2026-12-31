@@ -36,8 +36,8 @@ struct Dashboard: View {
                         }
                         Text(Directory.flag(journal.country) + "  " + Catalog.title(journal.country) + "  ·  Offline")
                             .foregroundStyle(.secondary)
-                        // A flag tells the same bank name apart once the logs span countries.
-                        let abroad = Set(journal.accounts.map { $0.country ?? journal.country }).count > 1
+                        // A flag tells the same bank name apart once a log is from another country.
+                        let abroad = Set(journal.accounts.map { $0.country ?? journal.country } + [journal.country]).count > 1
                         if journal.accounts.isEmpty {
                             VStack(alignment: .leading, spacing: 14) {
                                 Image(systemName: "book.closed").font(.title)
