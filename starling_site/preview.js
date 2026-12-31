@@ -640,18 +640,17 @@ $('#export-seal').onclick = () => {
 };
 // The tour follows one balance: saved on a normal day, read during an outage, then checked against its seal.
 const tourCopy = {
-  1: ['Save your balance.', 'Copy it from your bank. No login.'],
-  saved: ['Saved on your phone.', 'That’s all you do.'],
-  2: ['Your bank goes down.', 'AsOf still has it, with no connection.'],
-  3: ['Was it changed?', 'Edit it later and the seal breaks. Not in the app yet.']
+  1: ['Save your ', 'balance.', 'Copy it from your bank. No login.'],
+  saved: ['Saved on ', 'your phone.', 'That’s all you do.'],
+  2: ['Your bank goes ', 'down.', 'AsOf still has it, with no connection.'],
+  3: ['Was it ', 'changed?', 'Edit it later and the seal breaks. Not in the app yet.']
 };
 let walk = 1, walkSaved = false, retries = 0;
 async function renderTour() {
   const owner = account;
   const form = walk === 1 && !walkSaved;
-  const [title, body] = tourCopy[walk === 1 && walkSaved ? 'saved' : walk];
-  $('#tour-count').textContent = 'Step ' + walk + ' of 3';
-  $('#tour-title').textContent = title;
+  const [title, accent, body] = tourCopy[walk === 1 && walkSaved ? 'saved' : walk];
+  $('#tour-title').replaceChildren(title, make('em', accent));
   $('#tour-text').textContent = body;
   for (const button of $$('[data-walk]')) {
     const step = Number(button.dataset.walk);
@@ -683,12 +682,20 @@ async function renderTour() {
   if (owner !== account || !inTour()) return;
   $('#walk-shown').textContent = masked ? '••••••' : money(entry ? entry.minor : owner.samples.at(-1));
   $('#walk-as-of').textContent = 'As of ' + (entry ? sealTime.format(entry.time) + ' UTC' : stamp(0, longDate));
+  // The phone lists today's entry once it is saved.
+  const shown = [...owner.samples.slice(0, -1), entry ? entry.minor : owner.samples.at(-1)];
+  $('#walk-recent').replaceChildren(...[0, 1, 2].map(i => {
+    const age = i + (form ? 1 : 0), row = make('div', '');
+    row.append(make('dt', stamp(age)), make('dd', masked ? '••••••' : money(shown.at(-1 - age))));
+    return row;
+  }));
+  const low = Math.min(...shown), span = Math.max(...shown) - low || 1;
+  $('#walk-line').toggleAttribute('hidden', masked);
+  $('#walk-line polyline').setAttribute('points', shown.map((v, i) => i * 290 / (shown.length - 1) + ',' + (57 - 54 * (v - low) / span)).join(' '));
   const line = $('#walk-seal');
   line.hidden = walk < 3;
   line.classList.toggle('broken', broken || !entry);
-  line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Seal broken. Changed after saving.' : 'Seal intact.';
-  $('#tour-then').textContent = walk === 1 ? 'Next: your bank goes down.' : walk === 2 ? 'Next: check it wasn’t edited.'
-    : !entry ? '' : broken ? 'That’s the tour. The edit was caught.' : 'Last step: try to cheat.';
+  line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Changed after saving.' : 'Seal intact.';
   $('.asof-app').classList.toggle('broken', broken && walk === 3);
   $('#tour-next').replaceChildren(walk === 1 ? 'Take the bank down' : walk === 2 ? 'Check the seal' : broken ? 'Undo' : 'Add ' + owner.symbol + '1,000 to it');
   if (walk === 3 && !entry) $('#tour-next').hidden = true;

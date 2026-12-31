@@ -30,6 +30,14 @@ checks_markup=Path(__file__).with_name("checks.html").read_text()
 web_return=Path(__file__).with_name("web_return.js").read_text()
 return_script=Path(__file__).with_name("return.js").read_text()
 asset_links=json.loads(Path(__file__).with_name("assetlinks.json").read_text())
+def contours():
+    # The landing page's hero lines, from landing/src/preview.js.
+    paths=[]
+    for i in range(45):
+        t=i/44
+        paths.append("M-10 %d C%d %d %d %d 745 %d S1180 %d 1450 %d"%(465+195*t,200+100*t,620+85*t,364+130*t,740-220*t,518+115*t,70+560*t,202+160*t))
+    return '<svg class="waves" viewBox="0 0 1440 700" preserveAspectRatio="none" aria-hidden="true"><path d="'+"".join(paths)+'"/></svg>'
+waves=contours()
 def script_hash(source):
     return base64.b64encode(hashlib.sha256(source.encode()).digest()).decode()
 digest=script_hash(script)
@@ -52,6 +60,7 @@ def render(key):
     brand=os.environ.get("PILOT_NAME","").strip() or "AsOf"
     show={"/demo":"home","/checks":"checks","/privacy":"privacy","/terms":"terms"}.get(key,"result")
     return template.replace("@@CHECKS@@",checks_markup if key=="/checks" else "").replace(
+        "@@WAVES@@",waves if show in ("home","result") else "").replace(
         "@@LAND@@",landscape if key=="/demo" else "").replace("@@PAGE@@",show).replace("@@TITLE@@",heading).replace("@@TAG@@",tag).replace(
         "@@COPY@@",html.escape(description)).replace("@@BRAND@@",html.escape(brand)).replace(
         "@@HIDE@@","hidden" if key in ("/demo","/checks") else "").replace(
