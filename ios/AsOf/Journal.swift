@@ -22,6 +22,13 @@ struct Entry: Codable, Equatable, Identifiable {
     let date: Date
     let minor: Int64
     var id: Int { Int(floor(date.timeIntervalSince1970 / 86_400)) }
+
+    // How old the entry is on the phone's calendar, and what to do about it. savedWhen in ManualLog.kt matches.
+    func saved(now: Date = .now, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        if days <= 0 { return "Saved today" }
+        return (days == 1 ? "Saved yesterday" : "Saved \(days) days ago") + ". Add today’s balance."
+    }
 }
 
 struct Account: Codable, Identifiable, Equatable {

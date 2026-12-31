@@ -34,6 +34,14 @@ struct JournalChecks {
         let older = try JSONDecoder().decode(Account.self, from: Data(#"{"id":"5F0B3B1C-0000-4000-8000-000000000001","name":"A","currency":"GBP","ending":"","entries":[]}"#.utf8))
         precondition(older.country == nil && older.code == nil && older.title == "A")
         try directory()
+        // Calendar days in India: 23:30 and 00:30 are an hour apart but on different days.
+        var india = Calendar(identifier: .gregorian)
+        india.timeZone = TimeZone(identifier: "Asia/Kolkata")!
+        let late = Entry(date: Date(timeIntervalSince1970: 1_798_653_600), minor: 1)
+        precondition(late.saved(now: late.date, calendar: india) == "Saved today")
+        precondition(late.saved(now: late.date + 3_600, calendar: india) == "Saved yesterday. Add today’s balance.")
+        precondition(late.saved(now: late.date + 3 * 86_400, calendar: india) == "Saved 3 days ago. Add today’s balance.")
+        precondition(late.saved(now: late.date - 86_400, calendar: india) == "Saved today")
         print("Passed amounts, precision, UTC replacement, gaps, retention, windows, encrypted storage round trip and the bank directory")
     }
 

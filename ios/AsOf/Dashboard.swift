@@ -42,7 +42,7 @@ struct Dashboard: View {
                             VStack(alignment: .leading, spacing: 14) {
                                 Image(systemName: "book.closed").font(.title)
                                 Text("Your first balance").font(.title2.bold())
-                                Text("Choose a bank and enter an amount. You’ll see the date you saved it here.")
+                                Text("Choose a bank and save your balance. If your bank goes down, open AsOf to read it.")
                                     .foregroundStyle(.secondary)
                             }.snapshot()
                         }
@@ -55,11 +55,12 @@ struct Dashboard: View {
                                 }
                                 if let last = account.entries.first {
                                     Amount(account: account, entry: last)
+                                    Text(last.saved()).font(.footnote)
                                     if !session.hidden && account.entries.count > 1 {
                                         Trend(entries: account.window(days: 30), days: 30)
                                     }
                                 } else {
-                                    Text("No entries yet").foregroundStyle(.secondary)
+                                    Text("No balance yet. Add the first one.").foregroundStyle(.secondary)
                                 }
                                 ViewThatFits(in: .horizontal) {
                                     HStack { actions(for: account) }.fixedSize(horizontal: true, vertical: false)
