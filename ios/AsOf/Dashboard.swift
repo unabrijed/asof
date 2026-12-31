@@ -15,10 +15,6 @@ enum Catalog {
               let result = try? JSONDecoder().decode([String: [String]].self, from: data) else { return [:] }
         return result
     }()
-
-    static func currency(for region: String) -> String {
-        Locale(identifier: "en_" + region).currency?.identifier ?? "USD"
-    }
 }
 
 struct Dashboard: View {
@@ -151,102 +147,157 @@ struct Profile: View {
     }
 }
 
-struct Suggestion: Identifiable {
+struct BankChoice: Hashable {
     let country: String
     let name: String
-    var id: String { country + "/" + name }
+    let code: String
+}
+
+// The bank's initials in a tile, as the Android app shows when it has no icon for a bank.
+struct BankMark: View {
+    let name: String
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.1)).frame(width: 42, height: 42)
+            .overlay { Text(Directory.initials(name)).font(.subheadline.weight(.semibold)) }
+            .accessibilityHidden(true)
+    }
 }
 
 struct AddBank: View {
-    @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var country: String
-    @State private var currency: String
-    @State private var bank = ""
-    @State private var ending = ""
+    @State private var query = ""
+    @State private var path: [BankChoice] = []
     let onAdd: (UUID) -> Void
 
     init(country: String, onAdd: @escaping (UUID) -> Void) {
         _country = State(initialValue: country)
-        _currency = State(initialValue: Catalog.currency(for: country))
         self.onAdd = onAdd
     }
 
-    private var name: String { bank.trimmingCharacters(in: .whitespacesAndNewlines) }
-    // The selected country first. Two letters or more also search every other listed country.
-    private var suggestions: [Suggestion] {
-        let local = (Catalog.banks[country] ?? []).filter { name.isEmpty || $0.localizedStandardContains(name) }
-            .map { Suggestion(country: country, name: $0) }
-        guard name.count >= 2 else { return local }
-        return local + Catalog.banks.keys.filter { $0 != country }
-            .sorted { Catalog.title($0).localizedStandardCompare(Catalog.title($1)) == .orderedAscending }
-            .flatMap { region in
-                (Catalog.banks[region] ?? []).filter { $0.localizedStandardContains(name) }
-                    .map { Suggestion(country: region, name: $0) }
-            }
+    private var hits: [Suggestion] {
+        Directory.search(Catalog.banks, region: country, query: query, title: Catalog.title)
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        NavigationStack(path: $path) {
+            List {
+                Section { CountryMenu(label: "Bank country", code: $country) }
                 Section {
-                    CountryMenu(code: $country).onChange(of: country) { _, newValue in
-                        // A bank picked from another country brings its country with it. Keep the name.
-                        if !(Catalog.banks[newValue] ?? []).contains(name) { bank = "" }
-                        ending = ""
-                        currency = Catalog.currency(for: newValue)
+                    if hits.isEmpty {
+                        Text(query.trimmingCharacters(in: .whitespaces).isEmpty
+                             ? "No listed banks yet. Enter your bank below." : "No banks found.")
+                            .foregroundStyle(.secondary)
                     }
-                    TextField("Bank name", text: $bank)
-                    Picker("Currency", selection: $currency) {
-                        ForEach(Locale.commonISOCurrencyCodes.sorted(), id: \.self) { Text($0).tag($0) }
-                    }
-                    TextField("Last 4 digits (optional)", text: $ending)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .onChange(of: ending) { _, digits in
-                            ending = String(digits.filter { $0.isASCII && $0.isNumber }.prefix(4))
-                        }
-                } footer: {
-                    if !ending.isEmpty && ending.count != 4 {
-                        Text("Enter all four digits or leave this field blank.")
-                    } else if name.count > 80 {
-                        Text("Use up to 80 characters for the bank name.")
-                    } else {
-                        Text("Check the currency before saving. No bank is contacted. You’ll enter your balance next.")
-                    }
-                }
-                if !suggestions.isEmpty {
-                    Section("Banks") {
-                        ForEach(suggestions) { suggestion in
-                            Button {
-                                country = suggestion.country
-                                bank = suggestion.name
-                            } label: {
-                                HStack {
-                                    Text(suggestion.name)
-                                    Spacer()
-                                    if suggestion.country != country {
-                                        Text(Catalog.title(suggestion.country)).foregroundStyle(.secondary)
-                                    } else if name == suggestion.name { Image(systemName: "checkmark") }
-                                }.frame(minHeight: 40)
-                            }
+                    ForEach(hits) { hit in
+                        Button { pick(hit) } label: {
+                            HStack(spacing: 13) {
+                                BankMark(name: hit.name)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(hit.name).fontWeight(.medium)
+                                    if hit.country != country {
+                                        Text(Directory.flag(hit.country) + "  " + Catalog.title(hit.country))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            }.frame(minHeight: 44)
                         }
                     }
+                    Button("Other bank  ·  \(Directory.code(for: country).label) or name") {
+                        path.append(BankChoice(country: country, name: "", code: ""))
+                    }.frame(minHeight: 44)
                 }
             }
+            .searchable(text: $query, prompt: country == "IN" ? "Bank name or IFSC" : "Search banks")
+            .onChange(of: country) { _, _ in query = "" }
             .navigationTitle("Choose a bank")
+            .navigationDestination(for: BankChoice.self) { choice in
+                BankForm(choice: choice) { id in
+                    dismiss()
+                    onAdd(id)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save bank") {
-                        let account = Account(name: name, currency: currency, ending: ending)
-                        if session.update({ $0.accounts.append(account) }) {
-                            dismiss()
-                            onAdd(account.id)
-                        }
-                    }.disabled(name.isEmpty || name.count > 80 || (!ending.isEmpty && ending.count != 4))
+            }
+        }
+    }
+
+    // A bank from another country brings its country with it. A whole IFSC typed into the search fills the code.
+    private func pick(_ hit: Suggestion) {
+        path.append(BankChoice(country: hit.country, name: hit.name, code: Directory.ifscCode(hit.country, query)))
+        country = hit.country
+    }
+}
+
+struct BankForm: View {
+    @Environment(Session.self) private var session
+    let choice: BankChoice
+    let onAdd: (UUID) -> Void
+    @State private var rawCode: String
+    @State private var entered: String?
+    @State private var ending = ""
+    @State private var currency: String
+
+    init(choice: BankChoice, onAdd: @escaping (UUID) -> Void) {
+        self.choice = choice
+        self.onAdd = onAdd
+        _rawCode = State(initialValue: choice.code)
+        _currency = State(initialValue: Directory.currencies(for: choice.country, in: Catalog.regions).first ?? "USD")
+    }
+
+    private var kind: Directory.Code { Directory.code(for: choice.country) }
+    private var code: String { Directory.clean(rawCode) }
+    private var detected: String { kind == .ifsc ? Directory.ifsc[String(code.prefix(4))] ?? "" : "" }
+    private var name: String {
+        (choice.name.isEmpty ? entered ?? detected : choice.name).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var issue: String? { Directory.issue(region: choice.country, code: code, pick: name, title: Catalog.title) }
+
+    var body: some View {
+        Form {
+            Section {
+                TextField(kind.label + " (optional)", text: $rawCode)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.characters)
+                    .keyboardType(kind.numeric ? .numberPad : .asciiCapable)
+                    #endif
+                    .onChange(of: rawCode) { _, text in rawCode = String(text.prefix(24)) }
+            } header: {
+                Text(Directory.flag(choice.country) + "  " + Catalog.title(choice.country) + "  ·  Manual log")
+            } footer: {
+                Text(issue ?? kind.hint).foregroundStyle(issue != nil && code.count >= 6 ? Color.red : Color.secondary)
+            }
+            Section {
+                if choice.name.isEmpty {
+                    TextField("Bank name", text: Binding(get: { entered ?? detected }, set: { entered = String($0.prefix(80)) }))
                 }
+                TextField("Last 4 digits (optional)", text: $ending)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .onChange(of: ending) { _, digits in
+                        ending = String(digits.filter { $0.isASCII && $0.isNumber }.prefix(4))
+                    }
+                // The country's own currency comes first, then USD, EUR and GBP, as in the Android app.
+                Picker("Currency", selection: $currency) {
+                    ForEach(Directory.currencies(for: choice.country, in: Catalog.regions), id: \.self) { Text($0).tag($0) }
+                }
+            } footer: {
+                Text(!ending.isEmpty && ending.count != 4 ? "Enter all four digits or leave this field blank."
+                     : "No bank is contacted. You’ll enter your balance next.")
+            }
+        }
+        .navigationTitle(choice.name.isEmpty ? "Other bank" : choice.name)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save bank") {
+                    let account = Account(name: name, currency: currency, ending: ending, country: choice.country, code: code)
+                    if session.update({ $0.accounts.append(account) }) { onAdd(account.id) }
+                }.disabled(name.isEmpty || name.count > 80 || issue != nil || (!ending.isEmpty && ending.count != 4))
             }
         }
     }
