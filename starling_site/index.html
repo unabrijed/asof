@@ -470,6 +470,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 .tour-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px }
 .tour-actions .pill { font-size: 15px; min-height: 50px; padding-inline: 24px; gap: 12px }
 .tour-actions svg { width: 17px }
+#tour-then { color: var(--muted); font-size: 15px; margin-top: 16px }
 #tour-end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500 }
 #tour-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
 #tour-end svg { width: 15px !important; height: 15px !important }
@@ -546,10 +547,11 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .tour .tour-view { margin: 16px 0 40px }
   .rail { margin-bottom: 18px }
   /* Phones show less: one line of bank, then AsOf, then the one action. */
-  #tour-count, #tour-log, #tour-end a[href="#overview"], .stage.check .bank { display: none }
+  #tour-count, #tour-log, #tour-end .wide, #tour-end a[href="#overview"], .stage.check .bank { display: none }
   .stage { margin-top: 18px }
   .tour-actions { order: 2 }
-  #tour-end { order: 3; margin-top: 22px }
+  #tour-then { order: 3; margin-top: 12px; text-align: center }
+  #tour-end { order: 4; margin-top: 22px }
   .rail button { gap: 7px; font-size: 13px; min-height: 46px; padding-bottom: 9px }
   .rail b { width: 22px; height: 22px }
   .tour-copy h2 { font-size: clamp(28px,8.4vw,36px); margin-top: 6px }
@@ -639,9 +641,11 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
           <button type="button" class="pill primary" id="tour-next" hidden></button>
           <a class="pill line" id="tour-log" href="#seal" hidden>See the whole log</a>
         </div>
+        <p id="tour-then"></p>
         <div id="tour-end" hidden>
           <a href="/#waitlist" rel="noreferrer">Join the waitlist <svg aria-hidden="true"><use href="#across"/></svg></a>
-          <a href="/whitepaper" rel="noreferrer">Read the whitepaper <svg aria-hidden="true"><use href="#across"/></svg></a>
+          <a href="/#next" rel="noreferrer">What’s next for AsOf <svg aria-hidden="true"><use href="#across"/></svg></a>
+          <a href="/whitepaper" class="wide" rel="noreferrer">Read the whitepaper <svg aria-hidden="true"><use href="#across"/></svg></a>
           <a href="#overview">Open the journal</a>
         </div>
       </div>

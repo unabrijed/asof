@@ -643,7 +643,7 @@ const tourCopy = {
   1: ['Save your balance.', 'Copy it from your bank. No login.'],
   saved: ['Saved on your phone.', 'That’s all you do.'],
   2: ['Your bank goes down.', 'AsOf still has it, with no connection.'],
-  3: ['Was it changed?', 'Edit it later and the seal breaks.']
+  3: ['Was it changed?', 'Edit it later and the seal breaks. Not in the app yet.']
 };
 let walk = 1, walkSaved = false, retries = 0;
 async function renderTour() {
@@ -687,6 +687,8 @@ async function renderTour() {
   line.hidden = walk < 3;
   line.classList.toggle('broken', broken || !entry);
   line.textContent = !entry ? 'This browser cannot run the check.' : broken ? 'Seal broken. Changed after saving.' : 'Seal intact.';
+  $('#tour-then').textContent = walk === 1 ? 'Next: your bank goes down.' : walk === 2 ? 'Next: check it wasn’t edited.'
+    : !entry ? '' : broken ? 'That’s the tour. The edit was caught.' : 'Last step: try to cheat.';
   $('.asof-app').classList.toggle('broken', broken && walk === 3);
   $('#tour-next').replaceChildren(walk === 1 ? 'Take the bank down' : walk === 2 ? 'Check the seal' : broken ? 'Undo' : 'Add ' + owner.symbol + '1,000 to it');
   if (walk === 3 && !entry) $('#tour-next').hidden = true;
