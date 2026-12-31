@@ -49,7 +49,7 @@ The AsOf team
 
 ## Verification before a pilot
 
-1. In AsOf Demo, choose **United Kingdom → Starling Bank**. Leave the reference blank and **Number and sort code** off. Approve a simulated GBP customer, return to the same phone, unlock and tap **Finish connecting** within five minutes.
+1. In AsOf Demo, choose **United Kingdom → Starling Bank**. Leave the reference blank and **Name, number and sort code** off. Approve a simulated GBP customer, return to the same phone, unlock and tap **Finish connecting** within five minutes.
 2. Compare cleared and effective amounts separately with the simulator. Change the test balance, refresh, verify same-day replacement and reopen offline. Test denial, consent expiry, revocation and a later scheduled read. Record outcomes without identifiers, authorization URLs, tokens or balances.
 3. Confirm the responsible provider, permissions, user disclosures and retention rules in writing. Verify the principal and relevant permissions on the [FCA register](https://register.fca.org.uk/).
 4. Design the live connection separately from the public sandbox. Follow the chosen provider’s production authorization and credential storage requirements. Review logging, disconnection, deletion, consent renewal and failure handling. Never ask customers for personal access tokens.

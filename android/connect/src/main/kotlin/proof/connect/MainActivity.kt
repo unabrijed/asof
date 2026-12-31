@@ -535,12 +535,12 @@ class MainActivity : ComponentActivity() {
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),
                 trailingIcon={ TextButton({visible=!visible}) { Text(if(visible) "Hide" else "Show") } })
             Note(when {
-                request.byNumber && !details -> "Turn on number and sort code to match this number."
+                request.byNumber && !details -> "Turn on name, number and sort code to match this number."
                 !request.valid -> "Use an 8-digit number or Starling account UUID."
                 else -> "Leave blank to see all approved accounts. Matching happens on this phone."
             })
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("Number and sort code",Modifier.weight(1f))
+                Text("Name, number and sort code",Modifier.weight(1f))
                 Switch(details,{details=it},enabled=!busy)
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -548,7 +548,7 @@ class MainActivity : ComponentActivity() {
                 Switch(daily,{daily=it},enabled=!busy)
             }
         }
-        Note("AsOf keeps the connection and 30 days of balances on this phone. Its server exchanges and renews access. Account numbers and sort codes aren’t saved.")
+        Note("AsOf keeps the connection and 30 days of balances on this phone. Its server exchanges and renews access. With the switch on, each balance is saved with the name, number and sort code.")
         if(BuildConfig.GATEWAY.isBlank()) Note("Starling sandbox is unavailable in this build.")
         else ActionButton("Request connection",ok=request.valid) { connect(request) }
         ActionButton("Log manually",false) { starlingManual() }
@@ -585,8 +585,8 @@ class MainActivity : ComponentActivity() {
             }
             if(unavailable) Note("No UK number and sort code returned for this account.")
             if(!identifiers && choice==null) {
-                Note("Approve extra read access in Starling to see the number and sort code here.")
-                ActionButton("Allow number and sort code",false) { connect(StarlingRequest(id,true,upgrade=true)) }
+                Note("Approve extra read access in Starling to save the name, number and sort code with each balance.")
+                ActionButton("Allow name, number and sort code",false) { connect(StarlingRequest(id,true,upgrade=true)) }
             }
         }
     }

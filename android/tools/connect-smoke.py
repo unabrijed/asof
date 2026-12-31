@@ -73,10 +73,10 @@ try:
         find("Sort code",partial=True)
         assert "Request connection" not in shell("cat","/sdcard/connect-view.xml")
     else:
-        find("Number and sort code")
+        find("Name, number and sort code")
         find("Request connection")
         type_into("Account number or ID","00123456")
-        find("Turn on number",partial=True)
+        find("Turn on name",partial=True)
         assert "00123456" not in shell("cat","/sdcard/connect-view.xml")
     find("Back",True)
     print("PASS",package,"scrolling, country filters, environment and Starling routing",flush=True)

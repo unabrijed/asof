@@ -17,7 +17,7 @@ The [Android app](android/README.md) has two builds for testing. AsOf Demo can c
 
 ### Next test in AsOf Demo
 
-1. Create a fictional GBP customer in the [Starling simulator](https://developer.starlingbank.com/). In Android Demo choose **United Kingdom → Starling Bank**. Leave the account reference blank and **Number and sort code** off. The first test only needs `account-list:read` and `balance:read`.
+1. Create a fictional GBP customer in the [Starling simulator](https://developer.starlingbank.com/). In Android Demo choose **United Kingdom → Starling Bank**. Leave the account reference blank and **Name, number and sort code** off. The first test only needs `account-list:read` and `balance:read`.
 2. Tap **Request connection**, approve in Starling, return to the same phone, unlock and tap **Finish connecting** within five minutes. Select the simulated GBP account.
 3. Compare the cleared balance with the simulator. Check the effective balance separately if returned. Change the simulated balance and tap **Refresh balance**. Confirm the new reading replaces the same UTC day’s entry.
 4. Reopen the app in airplane mode. Check that the last saved amount and receipt time remain visible. A failed refresh must leave both unchanged. Check denial, expiry and a later daily read before calling the integration complete.
