@@ -2,7 +2,7 @@
 
 // From the checkout with playwright-core, Chrome and the project virtualenv:
 // node tests/demo.browser.cjs
-// Optional DEMO_PREVIEWS saves screenshots. BROWSER and BROWSER_PATH select another engine.
+// Optional DEMO_PREVIEWS saves screenshots. WIDTHS=390,1280 limits the sizes. BROWSER and BROWSER_PATH select another engine.
 // The fixture preserves the service's response headers. No network listener or credentials.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -101,7 +101,8 @@ async function run() {
       } finally { await context.setOffline(false) }
     };
 
-    for (const width of [320, 360, 390, 610, 768, 861, 1024, 1280, 1440]) {
+    const widths = (process.env.WIDTHS || '320,360,390,610,768,861,1024,1280,1440').split(',').map(Number);
+    for (const width of widths) {
       await resize(width, width === 1280 ? 768 : width > 900 ? 940 : 844);
       const response = await page.goto(origin + demoPath);
       assert.equal(response.headers()['x-robots-tag'], 'noindex, nofollow');
@@ -110,6 +111,42 @@ async function run() {
       assert.ok((await page.title()).includes('AsOf'));
       assert.equal(await attr('.join-asof', 'href'), waitlist);
       assert.equal(await page.isVisible('.checks-mode'), isMain);
+      // The tour: save, outage, seal check, then an edit that breaks the seal.
+      await ensureFit('tour ' + width);
+      await capture('asof-tour-' + width);
+      await page.fill('#walk-amount', '1.001');
+      await click('#walk-form [type=submit]');
+      assert.equal(await attr('#walk-amount', 'aria-invalid'), 'true');
+      await page.fill('#walk-amount', '4862.40');
+      await click('#walk-form [type=submit]');
+      await page.waitForFunction(() => document.querySelector('#walk-shown').textContent === '£4,862.40');
+      assert.equal(await content('#walk-recent dd'), '£4,862.40');
+      await capture('asof-tour-saved-' + width);
+      await click('#tour-next');
+      await click('#bank-retry');
+      assert.match(await content('#bank-status'), /Tried 1 time/);
+      await ensureFit('tour outage ' + width);
+      await capture('asof-tour-outage-' + width);
+      await click('#tour-next');
+      await page.waitForFunction(() => document.querySelector('#walk-seal').textContent === 'Seal intact.');
+      await capture('asof-tour-check-' + width);
+      await click('#tour-next');
+      await page.waitForSelector('#walk-seal.broken');
+      assert.equal(await content('#walk-shown'), '£5,862.40');
+      await ensureFit('tour broken ' + width);
+      await capture('asof-tour-broken-' + width);
+      await click('#tour-next');
+      await page.waitForSelector('#walk-seal:not(.broken)');
+      await click('#tour-log');
+      await page.waitForFunction(() => document.querySelector('#verdict strong').textContent === 'Intact.');
+      assert.equal(await page.isVisible('.summary'), false);
+      await ensureFit('seal ' + width);
+      await capture('asof-seal-' + width);
+      await click('#erase');
+      await page.waitForSelector('#verdict.broken');
+      await click('#repair');
+      await page.waitForSelector('#verdict:not(.broken)');
+      await click('.web-nav [href="#overview"]');
       await page.waitForSelector('#rows tr');
       await amount('£4,862.40');
       assert.equal(await page.locator('#rows tr').count(), 5);
@@ -178,7 +215,7 @@ async function run() {
       await click('#all');
       await page.waitForSelector('#rows tr:nth-child(30)');
       await ensureFit('large history ' + width);
-      await click('.brand');
+      await click('.web-nav [href="#overview"]');
       await page.waitForSelector('#plot');
       await amount('−$9,999,999.99');
       await click('#reset');
@@ -187,7 +224,7 @@ async function run() {
       await amount('−$9,999,999.99');
       await click('[data-index="0"]');
       await amount('£4,862.40');
-      await click('.web-nav [href="#history"]');
+      await click('#all');
       await page.waitForSelector('#rows tr:nth-child(30)');
       assert.ok(await page.evaluate(() => document.querySelector('.entries').nextElementSibling === document.querySelector('.story')));
       await ensureFit('history ' + width);
