@@ -1,9 +1,9 @@
 Your balance, offline.
 
-When your bank’s app is down, open AsOf to see the last balance you recorded and when you saved it. Your current balance may have changed since then.
+When your bank’s app is down, open AsOf to see the last balance saved from your bank, and when. Your current balance may have changed since then.
 
-Choose a bank or enter its name, then type in your balance. Each log keeps your last 30 recorded days. Skipped days stay blank. If you enter another amount on the same UTC day, it replaces that day’s earlier entry.
+Connect a test account and AsOf saves its balance once a day. Each account keeps its last 30 recorded days. Missed days stay blank. Each balance is sealed on your phone, so a later edit shows.
 
-AsOf works offline without a bank login or internet permission. Your profile and journal are encrypted on your phone. There is no cloud backup. Uninstalling AsOf erases your entries.
+This version connects to test accounts only. AsOf uses the internet to fetch a balance and needs no connection to show it. It never asks for your banking password. Your profile and history are encrypted on your phone. There is no cloud backup. Uninstalling AsOf erases your history.
 
-AsOf requires Android 11 or later and a screen lock. Use fictional details and balances during testing.
+AsOf requires Android 11 or later and a screen lock. Use fictional details during testing.

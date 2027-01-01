@@ -1,1 +1,1 @@
-Log your balance by hand and check your last entry offline during an outage.
+See your last bank balance offline, even when your bank’s app is down.
