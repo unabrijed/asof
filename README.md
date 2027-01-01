@@ -108,7 +108,7 @@ Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can sti
 
 ## Finverse test bank
 
-`/checks` can read one balance from Finverse’s test bank, which covers Singapore and Hong Kong. The gateway asks for that bank by name, rejects any other, and deletes the link and its data after the read. It is covered by tests with mocked replies and has not run against Finverse yet, because it needs a developer account. The Android app does not offer it.
+`/checks` can read one balance from Finverse’s test bank, which covers Singapore and Hong Kong. The gateway asks for that bank by name, rejects any other, and deletes the link and its data after the read. On 1 January 2027 a full run against Finverse signed in to the test bank, read HKD 19,806.58 and deleted the link. The Android app does not offer it.
 
 **Finverse links a real bank by asking the customer for their bank login on its own page.** Its servers hold the fetched data until the link is deleted. Decide whether that fits AsOf before any live use.
 
