@@ -125,6 +125,9 @@ def endpoint(env):
         if path.startswith("/truelayer/"):
             provider=truelayer
             path=path[len("/truelayer"):]
+        elif path in ("/finverse/start","/finverse/finish"):
+            provider=finverse
+            path=path[len("/finverse"):]
         if path not in {"/start","/finish","/refresh"}:
             return 404,{}
     if provider is None:
@@ -161,7 +164,11 @@ def endpoint(env):
         if path=="/finish":
             if set(args)!={"state","verifier","ticket","code"}:
                 return 400,{}
-            return 200,provider.finish(args["state"],args["verifier"],args["ticket"],args["code"])
+            tokens=provider.finish(args["state"],args["verifier"],args["ticket"],args["code"])
+            if provider is finverse:
+                # Finverse's token stays here. The app gets the balances.
+                return 200,{"accounts":provider.accounts(tokens["access_token"],details=True)}
+            return 200,tokens
         if (args.keys()-{"refresh","identifiers"} or args.get("identifiers","no") not in ("yes","no")
                 or not 1<=len(args["refresh"])<=8192):
             raise ValueError()

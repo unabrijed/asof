@@ -80,6 +80,48 @@ class BankChecks(unittest.TestCase):
             self.assertEqual(visit("/checks/finverse", dict(payload, verifier=secrets.token_urlsafe(32)))[0], 403)
             call.assert_not_called()
 
+    def test_finverse_for_android(self):
+        provider = Finverse("synthetic", "test", "example.invalid")
+        provider.wait = 0
+        verifier = secrets.token_urlsafe(32)
+        def account(key, unit, value, kind="DEPOSIT"):
+            return {"account_id":key, "account_type":{"type":kind}, "balance":{"currency":unit,"value":Decimal(value)}}
+        status = {name:{"status":"SUCCESS"} for name in ("accounts", "account_numbers", "identity")}
+        data = {"/auth/customer/token":{"access_token":"customer"}, "/auth/token":{"access_token":"login"},
+                "/link/token":{"link_url":"https://link.prod.finverse.net/onboarding?token=t"},
+                "/login_identity":{"institution":{"institution_id":"testbank"}, "login_identity":{"product_status":status}},
+                "/accounts":{"accounts":[account("a1","HKD","19806.58"), account("c1","SGD","-5.00","CARD"), account("a2","SGD","7")]},
+                "/account_numbers/a1":{"account_number":{"number":"111123456666"}},
+                "/account_numbers/a2":{"account_number":{"number":"123456789"}},
+                "/identity":{"identity":{"names":[{"full_name":"Test Person","account_ids":["a1","a2"]},
+                                                  {"full_name":"Second Person","account_ids":["a2"]}]}}}
+        answer = lambda method, path, *args, **kwargs: data[path]
+        with patch.object(site, "finverse", provider), patch.object(provider, "call", side_effect=answer) as call:
+            start = {"flow":"android-v1", "challenge":challenge_for(verifier)}
+            self.assertEqual(visit("/finverse/start", dict(start, identifiers="yes"))[0], 400)
+            self.assertEqual(visit("/finverse/refresh", {"refresh":"r"})[0], 404)
+            code, body = visit("/finverse/start", start)
+            self.assertEqual(code, 200)
+            self.assertEqual(call.call_args.args[3]["products_requested"], ["ACCOUNTS","ACCOUNT_NUMBERS","IDENTITY"])
+            begun = json.loads(body)
+            self.assertIn(b"return-to-app", visit("/finverse/callback", query="state="+begun["state"]+"&code=synthetic")[1])
+            payload = dict(state=begun["state"], ticket=begun["ticket"], code="test", verifier=verifier)
+            code, body = visit("/finverse/finish", payload)
+            self.assertEqual(code, 200)
+            # Two names for one account leave the holder blank.
+            self.assertEqual(json.loads(body), {"accounts":[
+                {"minor":1980658, "currency":"HKD", "number":"111123456666", "holder":"Test Person"},
+                {"minor":700, "currency":"SGD", "number":"123456789", "holder":""}]})
+            call.assert_called_with("DELETE", "/login_identity", "login")
+            self.assertEqual(visit("/checks/finverse", payload)[0], 400)
+            status["identity"] = {"status":"ERROR"}
+            self.assertEqual([row["holder"] for row in json.loads(visit("/finverse/finish", payload)[1])["accounts"]], ["", ""])
+            status["account_numbers"] = {"status":"IN_PROGRESS"}
+            self.assertEqual(visit("/finverse/finish", payload)[0], 502)
+            call.assert_called_with("DELETE", "/login_identity", "login")
+        with patch.object(site, "finverse", None):
+            self.assertEqual(visit("/finverse/start", start)[0], 503)
+
     def test_plaid_one_time(self):
         provider = PlaidDemo("synthetic", "test")
         row = {"type":"depository", "account_id":"test-id",
