@@ -13,7 +13,7 @@ commit is HMAC-SHA256(salt, data), so the owner can show one balance and withhol
 data is JSON. kind "bank" is a balance the app fetched: the bank and its country, the service it came through,
 the holder's name and the account number as the bank's reply gave them (empty when it gave neither), the amount,
 the SHA-256 of the reply the app stored and whether the bank signed that reply.
-kind "manual" is a balance the owner typed, with the bank and country the owner chose.
+A balance the owner typed (kind "manual", from early versions) is rejected: it proves nothing about a bank.
 The head is the SHA-256 of the last entry's 92 bytes.
 
 A log that passes was not changed, reordered or thinned after it was written. Passing alone does not show
@@ -61,7 +61,7 @@ def describe(data):
     except Rejected: item = None
     need(isinstance(item, dict) and type(item.get("kind")) is str, "an opened entry is not AsOf data")
     money = lambda: (re.fullmatch(r"[A-Z]{3}", item["currency"]) and re.fullmatch(r"-?[0-9]{1,19}(\.[0-9]{1,4})?", item["amount"])
-                     and len(item["bank"]) <= 120 and re.fullmatch(r"[A-Z]{2}", item.get("country", "ZZ")))
+                     and len(item["bank"]) <= 120 and re.fullmatch(r"[A-Z]{2}", item["country"]))
     if item["kind"] == "bank":
         need(set(item) == {"kind", "environment", "country", "bank", "source", "holder", "number", "account", "currency", "amount",
                            "reply", "signed"}
@@ -78,13 +78,8 @@ def describe(data):
                           f'Account  {said(item["number"])}',
                           f'Source   fetched by the app through {item["source"]} ({item["environment"]}), connection ending {item["account"][-6:]}',
                           f'Reply    SHA-256 {item["reply"]}: {signed}'])
-    if item["kind"] != "manual": return "kind " + item["kind"][:32] + ", not read by this version"
-    # Logs written before the country was recorded have no country field.
-    need(set(item) - {"country"} == {"kind", "bank", "currency", "amount"} and all(type(v) is str for v in item.values())
-         and money(), "an opened entry is not a balance")
-    return "\n".join([f'{item["currency"]} {item["amount"]}',
-                      f'Bank     {item["bank"]}' + (f', {item["country"]}' if "country" in item else ""),
-                      "Source   typed in by the owner. No bank confirmed the amount, the holder or the account"])
+    need(item["kind"] != "manual", "an opened entry was typed in by the owner, not fetched from a bank")
+    return "kind " + item["kind"][:32] + ", not read by this version"
 
 
 def check(data, pin=None, now=None):

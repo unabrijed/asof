@@ -7,6 +7,11 @@ DAY = 86400000
 T0 = 1798618440000  # 2026-12-30 08:14 UTC
 
 
+def fetched(amount):
+    return json.dumps({"kind": "bank", "environment": "practice", "country": "GB", "bank": "Test bank", "source": "Practice bank", "holder": "",
+                       "number": "", "account": "sample", "currency": "GBP", "amount": amount, "reply": "0" * 64, "signed": False}).encode()
+
+
 class Log:
     """A second implementation of the format, signing with openssl."""
     def __init__(self, folder, name="k"):
@@ -16,7 +21,7 @@ class Log:
         self.entries, self.opened, self.previous = [], {}, hashlib.sha256(self.key).digest()
 
     def add(self, time, amount="1204.16", show=True, data=None):
-        salt, data = bytes([len(self.entries)]) * 32, data or json.dumps({"kind": "manual", "bank": "Test bank", "currency": "GBP", "amount": amount}).encode()
+        salt, data = bytes([len(self.entries)]) * 32, data or fetched(amount)
         commit = hmac.new(salt, data, hashlib.sha256).digest()
         message = b"asof-seal-v1" + self.previous + struct.pack(">QQ", len(self.entries), time) + commit
         sig = subprocess.run(["openssl", "dgst", "-sha256", "-sign", self.pem], input=message, check=True, capture_output=True).stdout
@@ -32,28 +37,28 @@ class Log:
 # Written by Seal.export in the Android app (SealTest.kt), so both implementations must agree.
 FROM_KOTLIN = r'''{
   "format" : "asof-seal/1",
-  "key" : "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEmUlHpO1xzCtAprlzGy/nrHhsp1VpbcigYLthcMIVddg1p8wxDBOa6nnCX8wiTT90VbwQU1mSs58sQDASV9KDQ==",
+  "key" : "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVee8KwoVxGgtrevMA0k+6QCXba24rkr3zVk/VBaKIWhYbMzQE6uYCBTcsy8CIj13BcjM13XebVWgnIfLxoFnvg==",
   "entries" : [ {
     "time" : 1798445640000,
-    "commit" : "/c0Ax3VEINxlIqkQDmzF9Jqq7qf1JLQKb0Hd4cUps8Y=",
-    "sig" : "MEUCIBeqPZPtGwWT7rncqk9tdjM1pG7g0i+6Gpc11bO4UD9wAiEAx73d6uglveDYCGYrcLxO/1wqs5w6qxojeWV8nNfd6Vg="
+    "commit" : "CtLpPLpdVELe1XbTI8tUr6iI8ud3g+yfRSmJXAPljZM=",
+    "sig" : "MEUCIFPXdfDl3sk6klxMDbsPEyJ/l3U5NmCSnlcv5vWFUpGMAiEAu4LdUdHHHGPsKlW5aJVtOqShdiyF9VW/dygK90LB6mA="
   }, {
     "time" : 1798532040000,
-    "commit" : "SvBujaqaHPJ36sQ1trSPm7liqVNKzhoDWnWKJ0O1f7I=",
-    "sig" : "MEUCIQDYIN1gmrCOt65VbegnGiHB2EI2NE8Ri9sUMvAgw6ehgQIgUjxsyhkTmU8YBemUkQY9V6yWGAwLID4FXQJpeAqoJsQ="
+    "commit" : "NHgZ/HuClH+lsIHWe4qkZeKVt4+NRUZjHVpnewCVDEg=",
+    "sig" : "MEYCIQDAn4eb/eHuRaewWd3shfnwfKq30YKVzse4XnVebrhFjQIhAMFDB7Rmvkzqpzb6hPDg62hA4z7Ua2WBOwfUTh2ODC+D"
   }, {
     "time" : 1798618440000,
-    "commit" : "2bDdrV2lBtoqOsPC4+50wt5lSU58u8OrWlcQnwkLh9o=",
-    "sig" : "MEQCIAMLybIHe6tocGTZNe5kdzcNyshYfBoLTAvHICK20NhPAiAIUDAcD0xqOqkmmaHUbOp7iLZYmLTZp6/ujkV//nyBDg=="
+    "commit" : "vDJIDQFVvJJFtOWrjL+LdcmO0c9sp0W7dF9zDsnER2Y=",
+    "sig" : "MEQCIBgnylUPDzl7e34j/sB/g+RwWFG6S6Iriqvtlzi1k+V6AiAfkqHcReYmpJlEPmvrWDVMjgLhcq3yz/9iRfOgUJLN3Q=="
   } ],
   "opened" : {
     "1" : {
       "salt" : "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
-      "data" : "eyJraW5kIjoibWFudWFsIiwiYmFuayI6IlRlc3QgYmFuayIsImN1cnJlbmN5IjoiR0JQIiwiYW1vdW50IjoiMTI1MS45MCJ9"
+      "data" : "eyJraW5kIjoiYmFuayIsImVudmlyb25tZW50Ijoic2FuZGJveCIsImNvdW50cnkiOiJHQiIsImJhbmsiOiJTdGFybGluZyBCYW5rIiwic291cmNlIjoiU3RhcmxpbmciLCJob2xkZXIiOiIiLCJudW1iZXIiOiIiLCJhY2NvdW50Ijoic2FtcGxlIiwiY3VycmVuY3kiOiJHQlAiLCJhbW91bnQiOiIxMjUxLjkwIiwicmVwbHkiOiI0NDEzNmZhMzU1YjM2NzhhMTE0NmFkMTZmN2U4NjQ5ZTk0ZmI0ZmMyMWZlNzdlODMxMGMwNjBmNjFjYWFmZjhhIiwic2lnbmVkIjpmYWxzZX0="
     },
     "2" : {
       "salt" : "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
-      "data" : "eyJraW5kIjoibWFudWFsIiwiYmFuayI6IlRlc3QgYmFuayIsImN1cnJlbmN5IjoiR0JQIiwiYW1vdW50IjoiMTIwNC4xNiJ9"
+      "data" : "eyJraW5kIjoiYmFuayIsImVudmlyb25tZW50Ijoic2FuZGJveCIsImNvdW50cnkiOiJHQiIsImJhbmsiOiJTdGFybGluZyBCYW5rIiwic291cmNlIjoiU3RhcmxpbmciLCJob2xkZXIiOiIiLCJudW1iZXIiOiIiLCJhY2NvdW50Ijoic2FtcGxlIiwiY3VycmVuY3kiOiJHQlAiLCJhbW91bnQiOiIxMjA0LjE2IiwicmVwbHkiOiI0NDEzNmZhMzU1YjM2NzhhMTE0NmFkMTZmN2U4NjQ5ZTk0ZmI0ZmMyMWZlNzdlODMxMGMwNjBmNjFjYWFmZjhhIiwic2lnbmVkIjpmYWxzZX0="
     }
   }
 }'''
@@ -98,7 +103,7 @@ class VerifySeal(unittest.TestCase):
     def test_another_key_or_another_amount_is_rejected(self):
         other = Log(self.folder.name, "second")
         self.rejects(self.log.export(key=b64(other.key)))
-        fake = b64(json.dumps({"kind": "manual", "bank": "Test bank", "currency": "GBP", "amount": "9204.16"}).encode())
+        fake = b64(fetched("9204.16"))
         self.rejects(self.changed(lambda f: f["opened"]["2"].update(data=fake)))
         self.rejects(self.changed(lambda f: f["opened"].update({"0": f["opened"]["1"]})))
 
@@ -139,20 +144,14 @@ class VerifySeal(unittest.TestCase):
             with self.assertRaises(Rejected): check(other.export(), now=T0)
 
     def test_log_written_by_the_android_app(self):
-        # Written before the country was recorded. Such logs still read.
         facts = check(FROM_KOTLIN, now=T0 + DAY)
         self.assertEqual(3, facts["entries"])
-        self.assertEqual(["GBP 1204.16", "Bank     Test bank"], facts["shown"][-1][2].split("\n")[:2])
+        self.assertEqual(["GBP 1204.16", "Bank     Starling Bank, GB"], facts["shown"][-1][2].split("\n")[:2])
 
-    def test_typed_balance_names_its_country(self):
+    def test_typed_balance_is_rejected(self):
         log = Log(self.folder.name, "typed")
         log.add(T0, data=b'{"kind":"manual","country":"GB","bank":"Test bank","currency":"GBP","amount":"1204.16"}')
-        self.assertEqual(["GBP 1204.16", "Bank     Test bank, GB",
-                          "Source   typed in by the owner. No bank confirmed the amount, the holder or the account"],
-                         check(log.export(), now=T0)["shown"][0][2].split("\n"))
-        bad = Log(self.folder.name, "typed-bad")
-        bad.add(T0, data=b'{"kind":"manual","country":"Britain","bank":"Test bank","currency":"GBP","amount":"1204.16"}')
-        with self.assertRaises(Rejected): check(bad.export(), now=T0)
+        self.rejects(log.export())
 
 
 if __name__ == "__main__":
