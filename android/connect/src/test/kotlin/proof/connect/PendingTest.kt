@@ -27,6 +27,10 @@ class PendingTest {
         val other=Pending(Bank.TRUELAYER,state,"v","t",true,123L)
         assertNull(other.receive(link,host,130))
         assertTrue(other.receive(link.replace("/callback","/truelayer/callback"),host,130)!!.ready)
+        // Finverse adds its own fields to the return address.
+        val finverse=Pending(Bank.FINVERSE,state,"v","t",false,123L)
+        assertNull(finverse.receive(link,host,130))
+        assertTrue(finverse.receive(link.replace("/callback","/finverse/callback")+"&institution_id=testbank",host,130)!!.ready)
     }
     @Test fun denyAndExpire() {
         val denial=start.receive(link.replace("code=","error="),host,130)!!

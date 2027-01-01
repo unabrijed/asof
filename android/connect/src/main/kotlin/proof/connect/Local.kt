@@ -28,7 +28,7 @@ internal fun challenges():Pair<String,String> {
     val verifier=b64.encodeToString(secret)
     return verifier to b64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
 }
-internal val Bank.prefix get()=if(this==Bank.TRUELAYER) "/truelayer" else ""
+internal val Bank.prefix get()=when(this) { Bank.TRUELAYER -> "/truelayer"; Bank.FINVERSE -> "/finverse"; else -> "" }
 internal fun authorize(data:com.fasterxml.jackson.databind.JsonNode,bank:Bank=Bank.STARLING):Connection {
     require(bank==Bank.STARLING || bank==Bank.TRUELAYER)
     val duration=data.integer("expires_in")
@@ -137,10 +137,17 @@ internal class Local(private val ctx:Context) {
         val observation=first ?: banks.fetch(link)
         synchronized(lock) {
             check(exists() && plan(link.bank)==null)
-            val plan=Plan(link,daily)
+            val plan=Plan(link,daily && link.bank.daily)
             record(plan,observation,true)
             schedule(plan)
         }
+    }
+    // A balance read at a new sign-in, for the account already saved.
+    fun renew(bank:Bank,read:List<Pair<Connection,Observation>>)=synchronized(lock) {
+        val p=checkNotNull(plan(bank))
+        val (link,obs)=read.singleOrNull { it.first.account==p.connection.account }
+            ?: throw Problem("That sign-in did not include your saved account.")
+        record(Plan(link,p.enabled,p.id),obs)
     }
     fun dashboard():Dashboard=synchronized(lock) {
         val info=load("profile")!!

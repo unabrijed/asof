@@ -79,7 +79,8 @@ class MainActivity : ComponentActivity() {
     private var message by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var confirm by mutableStateOf(false)
-    private var choices by mutableStateOf(emptyList<Connection>())
+    // The balance beside an account is one read while signing in.
+    private var choices by mutableStateOf(emptyList<Pair<Connection,Observation?>>())
     private var ready by mutableStateOf<Set<Bank>?>(null)
     private var pending by mutableStateOf<Pending?>(null)
     private var auth:CancellationSignal?=null
@@ -214,7 +215,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun present(accounts:List<Connection>) {
         if(accounts.isEmpty()) throw Problem("No supported test account was found. Check the account currency.")
-        choices=accounts
+        choices=accounts.map { it to null }
         go(Page.ACCOUNTS)
     }
     private fun connect(request:StarlingRequest?=null,bunqSecret:String="") {
@@ -239,7 +240,7 @@ class MainActivity : ComponentActivity() {
                 val banks=Banks()
                 banks.bunqAccounts(banks.registerBunq(bunqSecret.ifEmpty { banks.createBunq() }))
             },::present)
-            Bank.STARLING,Bank.TRUELAYER -> {
+            Bank.STARLING,Bank.TRUELAYER,Bank.FINVERSE -> {
                 val provider=bank
                 val expected=if(provider==Bank.TRUELAYER) "auth.truelayer-sandbox.com" else "oauth-sandbox.starlingbank.com"
                 val (secret,challenge)=challenges()
@@ -248,8 +249,10 @@ class MainActivity : ComponentActivity() {
                 io({ Https.exchange(provider.prefix+"/start",params) }) { data ->
                     val url=Uri.parse(data.text("url"))
                     val state=data.text("state")
-                    require(url.scheme=="https" && url.encodedAuthority==expected &&
-                        url.getQueryParameter("state")==state && state.matches(Regex("[A-Za-z0-9_-]{43}")) &&
+                    require(url.scheme=="https" && state.matches(Regex("[A-Za-z0-9_-]{43}")))
+                    // Finverse keeps the state and return address inside its own link token.
+                    if(provider==Bank.FINVERSE) require(url.encodedAuthority.orEmpty().matches(Regex("link[.][a-z]+[.]finverse[.]net")))
+                    else require(url.encodedAuthority==expected && url.getQueryParameter("state")==state &&
                         url.getQueryParameter("code_challenge")==challenge &&
                         url.getQueryParameter("code_challenge_method")=="S256" &&
                         url.getQueryParameter("redirect_uri")=="https://"+BuildConfig.GATEWAY+provider.prefix+"/callback")
@@ -276,6 +279,12 @@ class MainActivity : ComponentActivity() {
         pending=null
         bank=p.provider
         daily=p.daily
+        if(p.provider==Bank.FINVERSE) {
+            val read={ finverseAccounts(Https.exchange("/finverse/finish",p.exchange(SystemClock.elapsedRealtime()))) }
+            if(dashboard!!.summaries.any { it.bank==Bank.FINVERSE }) update(Page.HISTORY) { local.renew(Bank.FINVERSE,read()) }
+            else io(read) { choices=it; go(Page.ACCOUNTS) }
+            return
+        }
         fun load():List<Connection> {
             val response=Https.exchange(p.provider.prefix+"/finish",p.exchange(SystemClock.elapsedRealtime()))
             val link=authorize(response,p.provider)
@@ -351,14 +360,13 @@ class MainActivity : ComponentActivity() {
                         Page.ACCOUNTS -> {
                             ScreenTitle("Choose a test account")
                             Note("Only the selected account will be logged. Check the ending before you connect.")
-                            choices.forEach { link ->
+                            choices.forEach { (link,first) ->
                                 if(link.bank==Bank.STARLING) key(link.account) {
                                     StarlingInfo(link.account,link.identifiers,link)
                                 }
                                 ActionButton("Connect "+link.bank.title+"  ·  …"+link.account.takeLast(6)) {
                                     val auto=daily
-                                    update(Page.HOME) { local.connect(link,auto) }
-
+                                    update(Page.HOME) { local.connect(link,auto,first=first) }
                                 }
                             }
                         }
@@ -440,10 +448,10 @@ class MainActivity : ComponentActivity() {
             if(Bank.BUNQ in providers) {
                 Note("EUR test account. bunq signs every balance.")
                 ActionButton("Continue with bunq",false) { choose(Bank.BUNQ) }
-            } else if(BuildConfig.GATEWAY.isBlank()) Note("UK sandboxes are unavailable in this build.")
+            } else if(BuildConfig.GATEWAY.isBlank()) Note("These sandboxes are unavailable in this build.")
             else {
                 val enabled=ready
-                Text("UK test connections",fontWeight=FontWeight.SemiBold)
+                Text(country(bankRegion),fontWeight=FontWeight.SemiBold)
                 for(b in providers) {
                     val label=if(b==Bank.PLAID) "Plaid · "+PLAID_BANK else b.title
                     if(enabled?.contains(b)==true) ActionButton("Continue with "+label) { choose(b) }
@@ -533,15 +541,17 @@ class MainActivity : ComponentActivity() {
         ScreenTitle(when(bank) {
             Bank.PLAID -> PLAID_BANK
             Bank.TRUELAYER -> MOCK_BANK
+            Bank.FINVERSE -> FINVERSE_BANK
             else -> "Connect "+bank.title
         })
-        if(bank in listOf(Bank.PLAID,Bank.TRUELAYER) && BuildConfig.GATEWAY.isBlank()) {
+        if(bank in listOf(Bank.PLAID,Bank.TRUELAYER,Bank.FINVERSE) && BuildConfig.GATEWAY.isBlank()) {
             Note("This sandbox is unavailable in this build.")
             return
         }
         Note(when(bank) {
             Bank.TRUELAYER -> "Choose Mock Bank in the TrueLayer sandbox. Use the public test username john and password doe. Approve account lists and balances, then return here. AsOf renews access through its server."
             Bank.PLAID -> "Create a fictional Plaid sandbox account. AsOf’s server will retrieve the current sample balance. It keeps no balance history. The currency comes from Plaid."
+            Bank.FINVERSE -> "Sign in on Finverse’s page with the public test username usergood and password datagood. Never enter a real bank login. AsOf has Finverse delete its copy after each read."
             Bank.SIMPLEFIN -> "Connect to SimpleFIN’s demo server for a sample USD checking balance. Only the balance is requested. Your profile stays on this phone."
             Bank.DEMO -> "Create an example GBP account here. Every entry is simulated."
             Bank.BUNQ -> "Connect a fictional bunq customer. bunq signs each balance, so someone else can check it. Your profile stays on this phone."
@@ -561,16 +571,18 @@ class MainActivity : ComponentActivity() {
             Text("What gets saved",fontWeight=FontWeight.Bold)
             Note("AsOf encrypts the latest balance for each of 30 recorded days, plus the connection details, on this phone. Some bank responses include extra account details.")
             Note("This app makes no payments. You can pause checks or erase the log at any time.")
-            Row(verticalAlignment=Alignment.CenterVertically) {
+            if(bank.daily) Row(verticalAlignment=Alignment.CenterVertically) {
                 Text("Log daily",Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
                 Switch(daily,{daily=it},enabled=!busy)
             }
-            Note(if(daily) "Checks run in the background when Android allows. Missed days stay blank."
+            Note(if(!bank.daily) "Each balance needs a new sign-in, so there is no daily log."
+              else if(daily) "Checks run in the background when Android allows. Missed days stay blank."
               else "Only check when I tap refresh.")
         }
         ActionButton(when(bank) {
             Bank.PLAID -> "Fetch Plaid balance"
             Bank.TRUELAYER -> "Open Mock Bank"
+            Bank.FINVERSE -> "Sign in at Finverse"
             Bank.SIMPLEFIN -> "Fetch sample balance"
             Bank.DEMO -> "Start demo"
             Bank.BUNQ -> if(key.isEmpty()) "Create test account" else "Connect"
@@ -602,9 +614,9 @@ class MainActivity : ComponentActivity() {
                 Text(s.bank.bankName+"  ·  "+when(s.bank) { Bank.SIMPLEFIN -> "ONLINE DEMO"; Bank.DEMO -> "SIMULATED"; else -> "SANDBOX" },color=highlight,fontWeight=FontWeight.Bold)
                 Text(if(concealed) "••••••" else (last.reading.currency ?: s.bank.currency)+" "+last.reading.amount(),fontSize=32.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
                 Text("As of "+stamp.format(Instant.ofEpochMilli(last.time)),color=silver,fontSize=14.sp)
-                Text(when(s.bank) { Bank.SIMPLEFIN -> "Sample checking balance"; Bank.BUNQ -> "Available balance"; Bank.TRUELAYER,Bank.PLAID -> "Current balance"; else -> "Cleared balance" },color=Color.White)
+                Text(when(s.bank) { Bank.SIMPLEFIN -> "Sample checking balance"; Bank.BUNQ -> "Available balance"; Bank.TRUELAYER,Bank.PLAID,Bank.FINVERSE -> "Current balance"; else -> "Cleared balance" },color=Color.White)
                 if(!concealed && s.rows.size>1) BalanceChart(s.rows,30)
-                Text(if(s.active) "Daily logging on" else "Automatic logging paused",color=highlight)
+                Text(if(!s.bank.daily) "Sign in to refresh" else if(s.active) "Daily logging on" else "Automatic logging paused",color=highlight)
                 if(s.lastIssue) Text("Last check failed. Showing the last saved balance.",color=Color.White)
                 ActionButton("View history",false) {bank=s.bank;go(Page.HISTORY)}
             }
@@ -668,6 +680,7 @@ class MainActivity : ComponentActivity() {
         Note(when(s.bank) {
             Bank.TRUELAYER -> "Mock Bank current balance from TrueLayer. Test funds only."
             Bank.PLAID -> "Simulated current balance from Plaid via AsOf’s server."
+            Bank.FINVERSE -> "Test balance from Finverse via AsOf’s server. No bank signature."
             Bank.SIMPLEFIN -> "Sample checking balance from SimpleFIN over HTTPS. Values may repeat. No real funds or bank signature."
             Bank.DEMO -> "Simulated readings. No bank was contacted."
             Bank.STARLING -> "Sandbox readings received over HTTPS. No offline signature."
@@ -676,17 +689,18 @@ class MainActivity : ComponentActivity() {
         if(s.fingerprint.isNotEmpty()) Note("Setup key SHA-256  "+s.fingerprint)
         val target=s.bank
         Panel {
-            Row(verticalAlignment=Alignment.CenterVertically) {
+            if(target.daily) Row(verticalAlignment=Alignment.CenterVertically) {
                 Text("Log daily",Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
                 Switch(s.active,{on->update(Page.HISTORY) { local.daily(target,on) }},enabled=!busy)
             }
             Note("A refresh replaces today’s result. Days use UTC. Times below are local.")
-            ActionButton("Refresh balance") { update(Page.HISTORY) { local.sync(target) } }
+            if(target.daily) ActionButton("Refresh balance") { update(Page.HISTORY) { local.sync(target) } }
+            else ActionButton("Sign in to refresh") { bank=target; connect() }
         }
         Text("Saved days  ·  "+s.rows.size,fontWeight=FontWeight.Bold)
         for(row in s.rows) Panel {
             Text(stamp.format(Instant.ofEpochMilli(row.time)),color=muted)
-            Text(if(concealed) "••••••" else (when(target) { Bank.SIMPLEFIN -> "Sample  "; Bank.BUNQ -> "Available  "; Bank.TRUELAYER,Bank.PLAID -> "Current  "; else -> "Cleared  " })+(row.reading.currency ?: target.currency)+" "+row.reading.amount(),
+            Text(if(concealed) "••••••" else (when(target) { Bank.SIMPLEFIN -> "Sample  "; Bank.BUNQ -> "Available  "; Bank.TRUELAYER,Bank.PLAID,Bank.FINVERSE -> "Current  "; else -> "Cleared  " })+(row.reading.currency ?: target.currency)+" "+row.reading.amount(),
                 fontSize=20.sp,fontWeight=FontWeight.SemiBold)
             if(!concealed) row.reading.effective?.let { Note("Effective  GBP "+java.math.BigDecimal.valueOf(it,2).toPlainString()) }
             val number=row.reading.number

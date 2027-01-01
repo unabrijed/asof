@@ -145,12 +145,15 @@ internal fun bankChoices(region:String,query:String=""):List<String> {
 
 internal const val PLAID_BANK = "Flexible Platypus Open Banking"
 internal const val MOCK_BANK = "Mock Bank"
+internal const val FINVERSE_BANK = "Finverse Test Bank"
 internal const val STARLING_BANK = "Starling Bank"
 
+private val finverseRegions = setOf("SG","HK")
 internal fun directoryBanks(region:String,query:String):List<String> {
     val names=bankChoices(region,query)
-    if(region!="GB") return names
     val term=query.foldName()
+    if(region in finverseRegions) return if(FINVERSE_BANK.foldName().contains(term)) listOf(FINVERSE_BANK)+names else names
+    if(region!="GB") return names
     val samples=buildList {
         if("$PLAID_BANK Plaid".foldName().contains(term)) add(PLAID_BANK)
         if("$MOCK_BANK TrueLayer".foldName().contains(term)) add(MOCK_BANK)
@@ -174,13 +177,15 @@ internal val Bank.bankName get() = when(this) {
     Bank.STARLING -> STARLING_BANK
     Bank.PLAID -> PLAID_BANK
     Bank.TRUELAYER -> MOCK_BANK
+    Bank.FINVERSE -> FINVERSE_BANK
     else -> title
 }
-// Where the account is held. Each connection reaches one country's test bank.
-internal val Bank.region get() = when(this) { Bank.BUNQ -> "NL"; Bank.SIMPLEFIN -> "US"; else -> "GB" }
+// Where the account is held. Each connection reaches one country's test bank. Finverse names its own "TestBank HK".
+internal val Bank.region get() = when(this) { Bank.BUNQ -> "NL"; Bank.SIMPLEFIN -> "US"; Bank.FINVERSE -> "HK"; else -> "GB" }
 
 internal fun localProviders(region:String) = when(region) {
     "GB" -> listOf(Bank.STARLING,Bank.TRUELAYER,Bank.PLAID)
+    in finverseRegions -> listOf(Bank.FINVERSE)
     "AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV",
     "LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE" -> listOf(Bank.BUNQ)
     else -> emptyList()
@@ -189,6 +194,7 @@ internal fun localProviders(region:String) = when(region) {
 // The test connection behind a listed bank, or null when AsOf cannot read it yet.
 internal fun sandboxFor(region:String,name:String):Bank? = when {
     name=="bunq" -> Bank.BUNQ
+    region in finverseRegions && name==FINVERSE_BANK -> Bank.FINVERSE
     region!="GB" -> null
     name==STARLING_BANK -> Bank.STARLING
     name==PLAID_BANK -> Bank.PLAID

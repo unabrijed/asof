@@ -41,9 +41,12 @@ private fun checkSignature(key:String, data:ByteArray, signature:String) {
 }
 
 enum class Bank(val title:String, val currency:String) {
-    TRUELAYER("TrueLayer","GBP"), PLAID("Plaid",""),
+    TRUELAYER("TrueLayer","GBP"), PLAID("Plaid",""), FINVERSE("Finverse",""),
     SIMPLEFIN("SimpleFIN","USD"), STARLING("Starling","GBP"), BUNQ("bunq","EUR"), DEMO("Practice bank","GBP")
 }
+
+// Finverse reads in the background only by keeping the customer's bank login. AsOf asks for a new sign-in instead.
+internal val Bank.daily get()=this!=Bank.FINVERSE
 
 // Only the synthetic account credentials live in this object. Never log it.
 class Connection(val bank:Bank, val token:String="", val installation:String="",
@@ -67,6 +70,7 @@ internal object Https : Transport {
             Bank.PLAID -> BuildConfig.GATEWAY.also {
                 require(it.isNotBlank() && path in setOf("/plaid/start","/plaid/balance"))
             }
+            Bank.FINVERSE -> error("read only at sign-in")
             Bank.SIMPLEFIN -> SimpleFinDemo.host
             Bank.STARLING -> "api-sandbox.starlingbank.com"
             Bank.BUNQ -> "public-api.sandbox.bunq.com"
@@ -79,7 +83,7 @@ internal object Https : Transport {
         val data=parse(send(BuildConfig.GATEWAY,"/health",emptyMap(),null).bytes)
         require(data.path("ok").asBoolean(false))
         return mapOf(Bank.PLAID to "plaidConfigured", Bank.TRUELAYER to "trueLayerConfigured",
-            Bank.STARLING to "starlingConfigured").filterValues { data.path(it).asBoolean(false) }.keys
+            Bank.STARLING to "starlingConfigured", Bank.FINVERSE to "finverseConfigured").filterValues { data.path(it).asBoolean(false) }.keys
     }
     fun exchange(path:String,params:Map<String,String>):JsonNode {
         require(BuildConfig.GATEWAY.isNotBlank())
@@ -93,7 +97,8 @@ internal object Https : Transport {
         try {
             c.instanceFollowRedirects=false
             c.connectTimeout=12000
-            c.readTimeout=18000
+            // The gateway waits up to 30 seconds while Finverse reads the accounts.
+            c.readTimeout=if(path=="/finverse/finish") 50000 else 18000
             c.useCaches=false
             c.setRequestProperty("Accept","application/json")
             c.setRequestProperty("Accept-Encoding","identity")
@@ -109,6 +114,7 @@ internal object Https : Transport {
             val status=c.responseCode
             if (status==503 && path.endsWith("/start")) throw Problem("This sandbox is awaiting setup. Try SimpleFIN or the offline demo.")
             if (status==502 && path.startsWith("/plaid/")) throw Problem("Plaid could not return a sample balance. Try again later.",true)
+            if (status==502 && path=="/finverse/finish") throw Problem("Finverse could not return a balance. Sign in again.")
             if (status==426) throw Problem("Update AsOf Demo to start a new approval.")
             if (status !in 200..201) {
                 val hint=when {
@@ -147,11 +153,16 @@ class Reading(val account:String,val minor:Long,val effective:Long?=null,val cur
 class Observation(val time:Long,val reply:Reply)
 internal fun inspect(link:Connection, evidence:Reply):Reading {
     require(link.account.isNotBlank())
-    if(link.bank==Bank.PLAID || link.bank==Bank.TRUELAYER) {
+    if(link.bank==Bank.PLAID || link.bank==Bank.TRUELAYER || link.bank==Bank.FINVERSE) {
         require(evidence.signature.isEmpty())
         val data=parse(evidence.bytes)
         val currency=data.text("currency")
         require(data.text("source")==link.bank.name && data.text("account")==link.account)
+        if(link.bank==Bank.FINVERSE) {
+            val number=data.text("number")
+            require(currency in finverseCurrencies && number.matches(Regex("[A-Za-z0-9]{4,40}")) && link.account==currency+"-"+number)
+            return Reading(link.account,data.integer("minor"),currency=currency,holder=data.text("holder").trim().take(120),number=number)
+        }
         if(link.bank==Bank.PLAID) require(currency in listOf("GBP","USD","EUR") && link.account.startsWith(currency+"-"))
         else require(currency=="GBP")
         return Reading(link.account,data.integer("minor"),currency=currency)
@@ -188,6 +199,19 @@ internal fun inspect(link:Connection, evidence:Reply):Reading {
         holder=if(practice) info.path("holder").asText("").take(120) else evidence.holder,
         number=if(practice) info.path("number").asText("").take(40) else evidence.number)
 }
+
+// Two-decimal currencies only, as in finverse_demo.py.
+private val finverseCurrencies=setOf("HKD","SGD","MYR","PHP","USD","GBP","EUR")
+// Every account one Finverse sign-in returned. The account number identifies it, because Finverse's own id changes each time.
+internal fun finverseAccounts(data:JsonNode,now:Long=System.currentTimeMillis()):List<Pair<Connection,Observation>> =
+    data.list("accounts").map { row ->
+        val link=Connection(Bank.FINVERSE,account=row.text("currency")+"-"+row.text("number"))
+        val reply=Reply(json.writeValueAsBytes(linkedMapOf("source" to Bank.FINVERSE.name,"account" to link.account,
+            "holder" to row.text("holder"),"number" to row.text("number"),
+            "currency" to row.text("currency"),"minor" to row.integer("minor"))))
+        inspect(link,reply)
+        link to Observation(now,reply)
+    }.also { found -> require(found.map { it.first.account }.distinct().size==found.size) }
 
 // bunq issues a separate signing key per installation, so a signature alone proves nothing to a third party.
 // The installation token lets verify_bunq.py fetch that key from bunq itself. It cannot read accounts.
@@ -325,6 +349,7 @@ internal class Banks(private val http:Transport=Https) {
                 require(amount.isNumber)
                 current(link.bank,link.account,value.text("currency"),amount.decimalValue().movePointRight(2).longValueExact())
             }
+            Bank.FINVERSE -> throw Problem("Sign in again to refresh this balance.")
             Bank.SIMPLEFIN -> SimpleFinDemo.fetch(http,link)
             Bank.STARLING -> {
                 require(UUID.fromString(link.account).toString()==link.account)

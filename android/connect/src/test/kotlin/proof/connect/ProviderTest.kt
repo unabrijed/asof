@@ -28,6 +28,26 @@ class ProviderTest {
         }
     }
 
+    @Test fun finverse() {
+        fun accounts(vararg rows:String)=finverseAccounts(parse("""{"accounts":[${rows.joinToString()}]}""".toByteArray()),9L)
+        val savings="""{"minor":1980658,"currency":"HKD","number":"111123456666","holder":"Test Person"}"""
+        val (link,obs)=accounts(savings,"""{"minor":-7,"currency":"SGD","number":"123456789","holder":""}""").first()
+        assertEquals("HKD-111123456666",link.account)
+        assertEquals("",link.token)
+        val read=inspect(link,obs.reply)
+        assertEquals(listOf("19806.58","HKD","Test Person","111123456666"),listOf(read.amount(),read.currency,read.holder,read.number))
+        val sealed=parse(Seal.fetched(Bank.FINVERSE,read,obs.reply))
+        assertEquals(listOf("sandbox","HK",FINVERSE_BANK,"Finverse"),listOf("environment","country","bank","source").map(sealed::text))
+        assertTrue(runCatching { inspect(link.select("SGD-111123456666"),obs.reply) }.isFailure)
+        for(bad in listOf(savings.replace("HKD","JPY"),savings.replace("1980658","1.5"),savings.replace("111123456666","1/2"))) {
+            assertTrue(runCatching { accounts(bad) }.isFailure)
+        }
+        assertTrue(runCatching { accounts(savings,savings) }.isFailure)
+        // Nothing can read it in the background.
+        assertFalse(Bank.FINVERSE.daily)
+        assertThrows(Problem::class.java) { Banks(Transport { _,_,_,_ -> error("Nothing may be sent") }).fetch(link) }
+    }
+
     @Test fun plaid() {
         var unit="USD"
         val api=Banks(Transport { bank,path,_,body ->

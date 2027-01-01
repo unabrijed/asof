@@ -71,6 +71,8 @@ class DirectoryTest {
     @Test fun onlyConnectedBanksOpen() {
         assertEquals(Bank.STARLING,sandboxFor("GB",STARLING_BANK))
         assertEquals(Bank.BUNQ,sandboxFor("NL","bunq"))
+        assertEquals(Bank.FINVERSE,sandboxFor("SG",FINVERSE_BANK))
+        assertNull(sandboxFor("GB",FINVERSE_BANK))
         assertNull(sandboxFor("GB","Barclays"))
         assertNull(sandboxFor("US","Chase"))
         // Each test connection a listed bank opens is one that country offers.

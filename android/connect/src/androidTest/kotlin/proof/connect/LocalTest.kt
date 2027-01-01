@@ -81,6 +81,18 @@ class LocalTest {
             assertEquals(listOf("98.76","98.76"),summaries.getValue(Bank.TRUELAYER).rows.map { it.reading.amount() })
             val storage=ctx.getSharedPreferences("connect",0).all.values.joinToString()
             assertFalse(storage.contains("mock-bearer") || storage.contains("sample-secret"))
+            // Finverse saves the chosen account, keeps no token and adds a day only after a new sign-in.
+            fun read(minor:Long,time:Long)=finverseAccounts(parse("""{"accounts":[{"minor":$minor,"currency":"HKD","number":"111123456666","holder":""},
+                {"minor":5,"currency":"HKD","number":"123456789","holder":""}]}""".toByteArray()),time)
+            val (account,today)=read(1980658,tomorrow-86400000).first()
+            local.connect(account,true,first=today)
+            local.renew(Bank.FINVERSE,read(1980700,tomorrow))
+            val finverse=local.dashboard().summaries.single { it.bank==Bank.FINVERSE }
+            assertFalse(finverse.active)
+            assertEquals(listOf("19807.00","19806.58"),finverse.rows.map { it.reading.amount() })
+            assertTrue(finverse.rows.all { it.sealed })
+            assertTrue(runCatching { local.renew(Bank.FINVERSE,read(1,tomorrow).drop(1)) }.exceptionOrNull() is Problem)
+            local.disconnect(Bank.FINVERSE)
             local.disconnect(Bank.PLAID)
             assertEquals(Bank.TRUELAYER,local.dashboard().summaries.single().bank)
         } finally { local.erase() }

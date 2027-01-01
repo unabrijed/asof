@@ -11,6 +11,10 @@ class BankTest {
         assertTrue(localProviders("IN").isEmpty())
         assertEquals(listOf(Bank.STARLING,Bank.TRUELAYER,Bank.PLAID),localProviders("GB"))
         assertEquals(listOf(Bank.BUNQ),localProviders("NL"))
+        for(region in listOf("SG","HK")) {
+            assertEquals(listOf(Bank.FINVERSE),localProviders(region))
+            assertEquals(listOf(FINVERSE_BANK),directoryBanks(region,"finverse"))
+        }
         assertEquals(listOf(PLAID_BANK),directoryBanks("GB","plaid"))
         assertEquals(listOf(MOCK_BANK),directoryBanks("GB","truelayer"))
         for(region in countries) assertTrue(directoryBanks(region,"").containsAll(bankChoices(region)))

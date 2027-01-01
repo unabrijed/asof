@@ -86,6 +86,7 @@ internal fun BankList(
             val caption=when {
                 hit.region!=region -> flag(hit.region)+"  "+country(hit.region)
                 name==PLAID_BANK -> "Plaid · Sandbox"
+                name==FINVERSE_BANK -> "Finverse · Sandbox"
                 name==MOCK_BANK -> "TrueLayer · Sandbox"
                 sandboxFor(region,name)!=null -> "Sandbox"
                 else -> null

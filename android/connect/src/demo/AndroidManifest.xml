@@ -10,6 +10,7 @@
                 <data android:host="${callbackHost}"/>
                 <data android:path="/callback"/>
                 <data android:path="/truelayer/callback"/>
+                <data android:path="/finverse/callback"/>
             </intent-filter>
         </activity>
     </application>
