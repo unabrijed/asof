@@ -10,8 +10,8 @@ Run from the repository root with Python 3.11 or later. The [service guide](../.
 ## Trace the change
 
 - `api/index.py` exposes the WSGI app in `starling_site/site_app.py`. The latter renders `index.html` and computes script hashes for the content security policy. Check `preview.js` for dashboard interactions and `return.js` for callback handoff. Preserve the no-store and noindex response headers.
-- `starling_gateway.py` handles Starling and TrueLayer. `plaid_demo.py` handles Plaid Sandbox. Use mocked provider responses and synthetic fixtures for local checks. Keep the dashboard usable when provider settings are absent.
-- For callback changes, trace the contract through Android's `Pending.kt`, the demo manifest and `starling_site/assetlinks.json`. Match the Android sandbox host with the service host and registered redirects. Starling uses `/callback` and TrueLayer uses `/truelayer/callback`.
+- `starling_gateway.py` handles Starling and TrueLayer. `plaid_demo.py` handles Plaid Sandbox. `finverse_demo.py` handles Finverse's test bank. It reads once per sign-in and deletes the link. Use mocked provider responses and synthetic fixtures for local checks. Keep the dashboard usable when provider settings are absent.
+- For callback changes, trace the contract through Android's `Pending.kt`, the demo manifest and `starling_site/assetlinks.json`. Match the Android sandbox host with the service host and registered redirects. Starling uses `/callback`, TrueLayer uses `/truelayer/callback` and Finverse uses `/finverse/callback`.
 - Preserve the five-minute pending request, state and PKCE checks, explicit completion after unlock, and cancellation on denial. Keep tickets and verifiers out of browser URLs. Avoid logging callback URLs or including their values in returned HTML.
 
 ## Verify locally

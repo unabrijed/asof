@@ -108,9 +108,11 @@ Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can sti
 
 ## Finverse test bank
 
-`/checks` can read one balance from Finverse’s test bank, which covers Singapore and Hong Kong. The gateway asks for that bank by name, rejects any other, and deletes the link and its data after the read. On 1 January 2027 a full run against Finverse signed in to the test bank, read a balance in Hong Kong dollars and deleted the link. The Android app does not offer it.
+`/checks` can read one balance from Finverse’s test bank, which covers Singapore and Hong Kong. The gateway asks for that bank by name, rejects any other, and deletes the link and its data after the read. On 1 January 2027 a full run against Finverse signed in to the test bank, read a balance in Hong Kong dollars and deleted the link.
 
-**Finverse links a real bank by asking the customer for their bank login on its own page.** Its servers hold the fetched data until the link is deleted. Decide whether that fits AsOf before any live use.
+The Android app lists it as **Finverse Test Bank** under Singapore and Hong Kong. It saves the account the customer picks, with its number. It saves the holder’s name only when Finverse gives one name for that account. The test bank gives several, so the name stays blank.
+
+**Finverse links a real bank by asking the customer for their bank login on its own page.** Its servers hold the fetched data until the link is deleted. Finverse can refresh a balance in the background only if it stores that login. AsOf does not ask it to, so every refresh is a new sign-in and there is no daily log.
 
 ## Sandbox configuration
 
