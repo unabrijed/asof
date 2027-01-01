@@ -22,7 +22,7 @@ const types = {
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (path === '/api/waitlist') return waitlist(req, res);
-  if (/^\/(demo|checks|privacy|terms|health|callback|start|finish|refresh|plaid|truelayer|\.well-known)(\/|$)/.test(path)) {
+  if (/^\/(demo|checks|privacy|terms|health|callback|start|finish|refresh|plaid|truelayer|finverse|\.well-known)(\/|$)/.test(path)) {
     const upstream = request({
       host: '127.0.0.1', port: Number(port), method: req.method, path: req.url, headers: req.headers
     }, response => {

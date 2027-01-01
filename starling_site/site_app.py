@@ -12,6 +12,7 @@ from pathlib import Path
 from starling_gateway import Gateway, TrueLayer, KEY, WEB_STATE
 from starling_site import checks
 from plaid_demo import PlaidDemo
+from finverse_demo import Finverse
 
 def configured(prefix="STARLING",kind=Gateway):
     client=os.getenv(prefix+"_CLIENT_ID","").strip()
@@ -21,6 +22,7 @@ def configured(prefix="STARLING",kind=Gateway):
 
 gateway=configured()
 truelayer=configured("TRUELAYER",TrueLayer)
+finverse=configured("FINVERSE",Finverse)
 plaid=PlaidDemo.configured(None if os.getenv("VERCEL") else Path(__file__).resolve().parents[1]/".env")
 template=Path(__file__).with_name("index.html").read_text()
 script=Path(__file__).with_name("preview.js").read_text()
@@ -45,6 +47,7 @@ checks_digest=script_hash(checks_script)
 web_digest=script_hash(web_return)
 return_digest=script_hash(return_script)
 calls=deque()
+CALLBACKS=("/callback","/truelayer/callback","/finverse/callback")
 pages={
     "/demo": ("AsOf balance demo", "Try a fictional bank outage. See how a balance saved in AsOf stays readable on your phone when your bank app is down.", "Balance preview"),
     "/checks": ("Bank checks", "Request a sample balance from a provider sandbox and download the results.", "Bank checks"),
@@ -66,6 +69,7 @@ def render(key):
         "@@HIDE@@","hidden" if key in ("/demo","/checks") else "").replace(
         "@@PLAID@@","Configured" if plaid else "Setup pending").replace(
         "@@TRUE@@","Configured" if truelayer else "Access pending").replace(
+        "@@FIN@@","Configured" if finverse else "Setup pending").replace(
         "@@STAR@@","Configured" if gateway else "Setup pending").replace(
         "@@SCRIPT@@","<script>"+script+"</script>" if key=="/demo" else
         '<script>'+checks_script+'</script>' if key=="/checks" else
@@ -94,9 +98,10 @@ def endpoint(env):
             return 200,asset_links
         if path=="/health":
             return 200,{"ok":True,"revision":(os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("ASOF_RELEASE","local"))[:12],"starlingConfigured":gateway is not None,
-                "trueLayerConfigured":truelayer is not None,"plaidConfigured":plaid is not None}
-        if path in ("/callback","/truelayer/callback") and method=="GET":
-            provider=truelayer if path.startswith("/truelayer/") else gateway
+                "trueLayerConfigured":truelayer is not None,"plaidConfigured":plaid is not None,
+                "finverseConfigured":finverse is not None}
+        if path in CALLBACKS and method=="GET":
+            provider={"/truelayer/callback":truelayer,"/finverse/callback":finverse}.get(path,gateway)
             if provider is None:
                 return 503,render("waiting")
             try:
@@ -112,7 +117,7 @@ def endpoint(env):
         return 404,{}
     check=checks.ROUTES.get(path)
     if check:
-        provider={"plaid":plaid,"simplefin":checks.simplefin,"starling":gateway,"truelayer":truelayer}[check]
+        provider={"plaid":plaid,"simplefin":checks.simplefin,"starling":gateway,"truelayer":truelayer,"finverse":finverse}[check]
     elif path in ("/plaid/start","/plaid/balance"):
         provider=plaid
     else:
@@ -175,7 +180,7 @@ def application(env, start_response):
     # BroadcastChannel requires the original checks tab and the bank callback
     # to share an origin. Never redirect callback URLs or API requests.
     if env["PATH_INFO"] == "/checks" and env["REQUEST_METHOD"] in ("GET", "HEAD"):
-        provider = gateway or truelayer
+        provider = gateway or truelayer or finverse
         host = env.get("HTTP_HOST")
         if provider and host and host != urllib.parse.urlsplit(provider.redirect).netloc:
             start_response("307 Temporary Redirect", [
@@ -190,7 +195,7 @@ def application(env, start_response):
 
     page=isinstance(data,str)
     body=(data if page else json.dumps(data)).encode()
-    allowed_script=return_digest if env["PATH_INFO"] in ("/callback","/truelayer/callback") else digest
+    allowed_script=return_digest if env["PATH_INFO"] in CALLBACKS else digest
     connect=""
     if env["PATH_INFO"]=="/checks":
         allowed_script=checks_digest

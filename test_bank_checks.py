@@ -5,6 +5,7 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
+from finverse_demo import Finverse
 from plaid_demo import PlaidDemo
 from starling_gateway import Gateway, TrueLayer, challenge_for
 from test_starling_site import site, visit
@@ -36,6 +37,48 @@ class BankChecks(unittest.TestCase):
             self.assertEqual(site.application(env, headers), [b""])
             env["HTTP_HOST"] = "bank.example"
             self.assertIn(b"Bank checks", site.application(env, lambda *args: None)[0])
+
+    def test_finverse_test_bank(self):
+        provider = Finverse("synthetic", "test", "example.invalid")
+        provider.wait = 0
+        verifier = secrets.token_urlsafe(32)
+        row = {"account_type":{"type":"CARD"}, "balance":{"currency":"HKD","value":Decimal("-5.00")}}
+        cash = {"account_type":{"type":"DEPOSIT"}, "balance":{"currency":"SGD","value":Decimal("70013.12")}}
+        def replies(link="https://link.prod.finverse.net/onboarding?token=t", bank="testbank", status="SUCCESS"):
+            return {"/auth/customer/token":{"access_token":"customer"}, "/link/token":{"link_url":link},
+                    "/auth/token":{"access_token":"login"}, "/accounts":{"accounts":[row, cash]},
+                    "/login_identity":{"institution":{"institution_id":bank},
+                                       "login_identity":{"product_status":{"accounts":{"status":status}}}}}
+        with patch.object(site, "finverse", provider), patch.object(provider, "call") as call:
+            def answer(data):
+                call.reset_mock()
+                call.side_effect = lambda method, path, *args, **kwargs: data[path]
+            answer(replies(link="https://evil.example/"))
+            self.assertEqual(visit("/checks/finverse/start", {"challenge":challenge_for(verifier)})[0], 400)
+            answer(replies())
+            code, data = visit("/checks/finverse/start", {"challenge":challenge_for(verifier)})
+            self.assertEqual(code, 200)
+            start = json.loads(data)
+            sent = call.call_args.args[3]
+            self.assertEqual((sent["institution_id"], sent["link_mode"]), ("testbank", "test"))
+            self.assertEqual(sent["state"], start["state"])
+            code, page = visit("/finverse/callback", query="state="+start["state"]+"&code=synthetic")
+            self.assertEqual(code, 200)
+            self.assertIn(b"BroadcastChannel", page)
+            payload = dict(state=start["state"], ticket=start["ticket"], code="test", verifier=verifier)
+            for changes, expected in (({}, 200), ({"bank":"dbs-sg"}, 403), ({"status":"ERROR"}, 502),
+                                      ({"status":"IN_PROGRESS"}, 502)):
+                answer(replies(**changes))
+                with patch("finverse_demo.time.sleep"):
+                    code, data = visit("/checks/finverse", payload)
+                self.assertEqual(code, expected)
+                if expected == 200:
+                    self.assertEqual(json.loads(data), {"currency":"SGD","minor":7001312})
+                # The link is deleted however the read ends.
+                call.assert_called_with("DELETE", "/login_identity", "login")
+            answer(replies())
+            self.assertEqual(visit("/checks/finverse", dict(payload, verifier=secrets.token_urlsafe(32)))[0], 403)
+            call.assert_not_called()
 
     def test_plaid_one_time(self):
         provider = PlaidDemo("synthetic", "test")

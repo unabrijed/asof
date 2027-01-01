@@ -106,6 +106,12 @@ Demo 0.9 offers optional Starling account matching. With it on, each fetched bal
 
 Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. After the demo host change, restart pending approvals and reconnect existing Plaid sandbox accounts.
 
+## Finverse test bank
+
+`/checks` can read one balance from Finverse’s test bank, which covers Singapore and Hong Kong. The gateway asks for that bank by name, rejects any other, and deletes the link and its data after the read. It is covered by tests with mocked replies and has not run against Finverse yet, because it needs a developer account. The Android app does not offer it.
+
+**Finverse links a real bank by asking the customer for their bank login on its own page.** Its servers hold the fetched data until the link is deleted. Decide whether that fits AsOf before any live use.
+
 ## Sandbox configuration
 
 The dashboard works without credentials. Use Vercel's environment settings for sandbox credentials and redeploy after changing them. Keep provider settings out of preview deployments and the Git history.
@@ -115,6 +121,7 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 | Plaid | `PLAID_API_ID`, `PLAID_API_SECRET` or `PLAID_CLIENT_ID`, `PLAID_SANDBOX_SECRET` | Simulator, no browser redirect |
 | TrueLayer Data v1 | `TRUELAYER_CLIENT_ID`, `TRUELAYER_CLIENT_SECRET` | `/truelayer/callback` |
 | Starling | `STARLING_CLIENT_ID`, `STARLING_CLIENT_SECRET` | `/callback` |
+| Finverse | `FINVERSE_CLIENT_ID`, `FINVERSE_CLIENT_SECRET` | `/finverse/callback` |
 
 ### Developer accounts
 
@@ -123,6 +130,9 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 | Starling | [developer.starlingbank.com](https://developer.starlingbank.com/signup) | UK sandbox |
 | TrueLayer | [console.truelayer.com](https://console.truelayer.com/) | UK sandbox, needs the callback below |
 | Plaid | [dashboard.plaid.com](https://dashboard.plaid.com/signup) | Sandbox keys |
+| Finverse | [dashboard.finverse.com](https://dashboard.finverse.com/) | Singapore, Hong Kong and Southeast Asia. Test bank only, needs the callback below |
+| Setu | [bridge.setu.co](https://bridge.setu.co/v2/signup) | India. Not integrated |
+| Lean | [docs.leantech.me](https://docs.leantech.me/) | UAE. Not integrated, Lean opens the account |
 | bunq | [bunq.com/developers](https://www.bunq.com/developers), [docs](https://doc.bunq.com/) | New sandbox users are [paused](https://doc.bunq.com/sandbox-users) |
 | SimpleFIN | [beta-bridge.simplefin.org](https://beta-bridge.simplefin.org/) | Public demo, no account needed |
 | Yapily | [console.yapily.com](https://console.yapily.com/) | Not integrated |
@@ -133,7 +143,7 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 
 For local Plaid tests, put one complete pair of sandbox credentials in `.env` at the repository root and restart the server. Exported Plaid settings take precedence over the file. The original `PLAID_CLIENT_ID` pair wins if both pairs are complete. Vercel uses its own environment settings.
 
-For the hosted demo, register `https://useasof.com/callback` with Starling and `https://useasof.com/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
+For the hosted demo, register `https://useasof.com/callback` with Starling, `https://useasof.com/truelayer/callback` with TrueLayer and `https://useasof.com/finverse/callback` with Finverse. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
 
 ### Stateless approval
 

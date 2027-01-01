@@ -28,8 +28,14 @@ function reset(row) {
   button.onclick = () => run(row);
 }
 
+const approvals = {
+  starling: {host: /^oauth-sandbox\.starlingbank\.com$/, callback: '/callback'},
+  truelayer: {host: /^auth\.truelayer-sandbox\.com$/, callback: '/truelayer/callback'},
+  finverse: {host: /^link\.[a-z]+\.finverse\.net$/, callback: '/finverse/callback'}
+};
+
 function needsApproval(id) {
-  return id === 'starling' || id === 'truelayer';
+  return Object.hasOwn(approvals, id);
 }
 
 const errors = {
@@ -71,15 +77,17 @@ async function approve(id, status, button, signal) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     const {url, state, ticket} = await post(id + '/start', {challenge: base64url(new Uint8Array(digest))}, signal);
     const starling = id === 'starling';
-    const origin = starling ? 'https://oauth-sandbox.starlingbank.com' : 'https://auth.truelayer-sandbox.com';
-    const callback = starling ? '/callback' : '/truelayer/callback';
+    const {host, callback} = approvals[id];
     const target = new URL(url);
-    if (target.origin !== origin || target.searchParams.get('redirect_uri') !== location.origin + callback) throw 'setup';
+    const redirect = target.searchParams.get('redirect_uri');
+    // Finverse keeps the redirect address inside its own link token.
+    if (target.protocol !== 'https:' || !host.test(target.host) ||
+        (id !== 'finverse' && redirect !== location.origin + callback)) throw 'setup';
     channel = new BroadcastChannel('asof-' + state);
     status.textContent = starling
       ? 'Waiting for your approval. Skip the phone form.'
       : 'Waiting for sandbox approval…';
-    if (starling) status.nextElementSibling.open = true;
+    if (status.nextElementSibling) status.nextElementSibling.open = true;
     const code = await new Promise((resolve, reject) => {
       channel.onmessage = ({data}) => {
         if (data?.path !== callback) return;
@@ -122,13 +130,13 @@ async function run(row) {
   try {
     const args = needsApproval(id) ? await approve(id, status, button, controller.signal) : {};
     clearTimeout(timer);
-    timer = setTimeout(() => controller.abort('timeout'), 40000);
+    timer = setTimeout(() => controller.abort('timeout'), id === 'finverse' ? 60000 : 40000);
     status.textContent = 'Reading balance…';
     button.textContent = 'Cancel';
     button.onclick = () => controller.abort('cancelled');
     started = performance.now();
     const {minor, currency} = await post(id, args, controller.signal);
-    if (!Number.isSafeInteger(minor) || !['GBP','USD','EUR'].includes(currency)) throw 'balance';
+    if (!Number.isSafeInteger(minor) || !['HKD','SGD','MYR','PHP','GBP','USD','EUR'].includes(currency)) throw 'balance';
     const digits = String(Math.abs(minor)).padStart(3, '0');
     const amount = (minor < 0 ? '-' : '') + digits.slice(0,-2) + '.' + digits.slice(-2);
     Object.assign(result, {status:'passed', amount, currency});

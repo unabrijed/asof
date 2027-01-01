@@ -6,12 +6,14 @@ import re
 from decimal import Decimal
 from urllib.parse import urlsplit
 
+from finverse_demo import CURRENCIES
 from starling_gateway import KEY, WEB_STATE
 
 ROUTES = {
     "/checks/plaid": "plaid", "/checks/simplefin": "simplefin",
     "/checks/starling/start": "starling", "/checks/starling": "starling",
     "/checks/truelayer/start": "truelayer", "/checks/truelayer": "truelayer",
+    "/checks/finverse/start": "finverse", "/checks/finverse": "finverse",
 }
 BRIDGE = "beta-bridge.simplefin.org"
 
@@ -95,7 +97,7 @@ def run(name, provider, start, args):
         if set(args) != {"challenge"} or not KEY.fullmatch(args["challenge"]):
             return 400, {}
         return 200, provider.start(args["challenge"], web=True)
-    oauth = name in ("starling", "truelayer")
+    oauth = name in ("starling", "truelayer", "finverse")
     if oauth:
         if (set(args) != {"state", "ticket", "verifier", "code"} or
                 not WEB_STATE.fullmatch(args["state"]) or not KEY.fullmatch(args["verifier"])):
@@ -107,13 +109,14 @@ def run(name, provider, start, args):
         if oauth:
             tokens = provider.finish(**args, web=True)
             stage = "balance"
-            result = uk_balance(name, tokens["access_token"])
+            token = tokens["access_token"]
+            result = provider.balance(token) if name == "finverse" else uk_balance(name, token)
         elif name == "plaid":
             result = provider.start(one_time=True)
         else:
             result = provider()
         minor = result["minor"]
-        if type(minor) != int or abs(minor) >= 2**53 or result["currency"] not in ("GBP", "USD", "EUR"):
+        if type(minor) != int or abs(minor) >= 2**53 or result["currency"] not in CURRENCIES:
             raise ValueError()
         return 200, {"minor": minor, "currency": result["currency"]}
     except OverflowError:

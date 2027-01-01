@@ -17,6 +17,7 @@
     { "source": "/finish", "destination": "/api/index" },
     { "source": "/refresh", "destination": "/api/index" },
     { "source": "/plaid/:path*", "destination": "/api/index" },
-    { "source": "/truelayer/:path*", "destination": "/api/index" }
+    { "source": "/truelayer/:path*", "destination": "/api/index" },
+    { "source": "/finverse/:path*", "destination": "/api/index" }
   ]
 }
