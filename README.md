@@ -7,13 +7,13 @@
 
 **Starling Bank is the first integration we’re working to complete.** The immediate goal is to read a simulated GBP balance with permission, save it on Android and reopen it offline. We’re deferring paid services, production onboarding and expansion to other banks. No live customer accounts are connected.
 
-The [Android app](android/README.md) has two builds for testing. AsOf Demo can contact sandbox providers. The offline `prod` build keeps a separate local journal and has no network access. The browser preview uses fictional balances.
+Balances always come from a bank connection. **A balance can never be typed in**, and `verify_seal.py` rejects a log that holds one. The [Android app](android/README.md) is one test build, AsOf Demo, which contacts sandbox providers. The browser preview uses fictional balances.
 
 [Join the waitlist](https://useasof.com/#waitlist) · [Open the interactive preview](https://useasof.com/demo) · [Check the deployed revision](https://useasof.com/health)
 
 ## Starling first
 
-**Verified on 22 December 2026.** Both Android authorization requests reached Starling’s sandbox form with the correct [callback](#sandbox-configuration), including the optional account details request. Customer approval, token exchange and the first balance read still need an end-to-end test. The gateway’s configuration flag alone cannot confirm any of these steps.
+**The hosted read works.** Approval, token exchange and **Read balance** complete on [the live checks page](https://useasof.com/checks) with a simulated customer. The same flow in the Android app still needs an end-to-end test.
 
 ### Next test in AsOf Demo
 
@@ -56,14 +56,14 @@ python3 verify_seal.py asof-sealed-everyday.json --pin HEAD
 
 - **Three implementations agree.** `verify_seal.py`, `Seal.kt` and the demo’s **Seal** view each read logs the others wrote. `test_verify_seal.py`, `SealTest.kt` and `landing/journal.browser.cjs` hold the cross-checks.
 - **AsOf Demo seals every balance it fetches.** The entry names the bank and its country, the service it came through, the amount and the SHA-256 of the stored reply, and says whether the bank signed that reply. It also holds the account holder’s name and the account number when the bank’s reply gave them. Today that is bunq, whose signed reply lists the name and IBAN, Starling, once you allow the name, number and sort code, and the practice bank, which uses a fictional pair. The other connections report neither yet. The signing key is made in the Android Keystore and cannot be exported. **Export sealed balance** writes the whole chain and shows only the chosen reading. It asks first, because the file shows any holder name and account number in full. On an emulator a practice-bank balance was sealed, exported through the system file screen and read by `verify_seal.py`. This has not been run on a physical phone.
-- **Typed entries are not sealed in the app yet.** The browser demo seals them with a key that lives in the tab.
+- **Typed balances are rejected.** An entry with kind `manual` fails the check. The browser demo seals its fictional balances with a key that lives in the tab.
 - **A seal is not the bank’s signature.** It shows the phone recorded this reading and did not change it afterwards. Only bunq signs its replies. Every connection is a sandbox.
 - **A seal does not show whose account it is.** The holder and account number are what the bank’s reply said, as the phone recorded it. Unless the bank signed that reply, the phone is the only witness. Nothing shows that the person presenting a log is the holder, so a reviewer still matches the name to an ID. A sealed export shows the name and number in full.
 - **An intact log is not a dated log.** The owner can write a new one. Only a head saved earlier, checked with `--pin`, shows that a log was not rewritten or cut short.
 
 ## iPhone app
 
-The [iPhone pilot](ios/README.md) is a native SwiftUI implementation in development for iOS 17 and later. Its offline journal includes manual entries, a local directory and encrypted history. It has no sandbox connections.
+The [iPhone pilot](ios/README.md) is a native SwiftUI implementation in development for iOS 17 and later. It has the bank directory and encrypted history, and cannot connect to a bank yet, so it cannot save a balance.
 
 ## Public website
 
@@ -94,7 +94,7 @@ Open http://127.0.0.1:4173/ for the homepage or http://127.0.0.1:4173/demo for t
 
 ## What leaves the phone
 
-The profile, manual bank details and balance history stay on the phone. The Android app can run a manual log or the offline demo without a backend.
+The profile and balance history stay on the phone. The practice bank runs without a backend.
 
 * **Starling and TrueLayer** return to the phone via HTTPS App Links. The phone holds the pending request in memory for five minutes. AsOf’s gateway validates the request, exchanges the code and refreshes tokens. It saves no pending approvals or tokens. The phone fetches balances directly from the provider.
 * **Plaid Sandbox** sends simulated balances through the gateway. The phone stores an encrypted connection handle.
@@ -104,7 +104,7 @@ If an HTTPS callback opens in the browser, the fallback page offers **Open AsOf*
 
 Demo 0.9 offers optional Starling account matching. With it on, each fetched balance is saved and sealed with the holder’s name, account number and sort code. Enable `account-identifier:read` and `account-holder-name:read` on the Starling sandbox app for this feature. The phone sends only a consent flag to request these extra scopes, then queries Starling directly for them. See [Android setup](android/README.md#app-links).
 
-Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. After the demo host change, restart pending approvals and reconnect existing Plaid sandbox accounts. Keep the previous offline Android app installed to access its journals.
+Use AsOf Demo 0.8 or newer to start a browser approval. Earlier releases can still refresh existing connections. After the demo host change, restart pending approvals and reconnect existing Plaid sandbox accounts.
 
 ## Sandbox configuration
 
