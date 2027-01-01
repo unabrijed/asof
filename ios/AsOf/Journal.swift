@@ -23,11 +23,11 @@ struct Entry: Codable, Equatable, Identifiable {
     let minor: Int64
     var id: Int { Int(floor(date.timeIntervalSince1970 / 86_400)) }
 
-    // How old the entry is on the phone's calendar, and what to do about it. savedWhen in ManualLog.kt matches.
+    // How old the entry is on the phone's calendar.
     func saved(now: Date = .now, calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
         if days <= 0 { return "Saved today" }
-        return (days == 1 ? "Saved yesterday" : "Saved \(days) days ago") + ". Add today’s balance."
+        return days == 1 ? "Saved yesterday" : "Saved \(days) days ago"
     }
 }
 
@@ -62,21 +62,6 @@ struct Account: Codable, Identifiable, Equatable {
         format.numberStyle = .currency
         format.currencyCode = currency
         return format.maximumFractionDigits
-    }
-
-    func parse(_ raw: String) -> Int64? {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let negative = text.hasPrefix("-")
-        let parts = text.dropFirst(negative ? 1 : 0).split(
-            omittingEmptySubsequences: false, whereSeparator: { $0 == "." || $0 == "," })
-        let digits = Self.scale(for: currency)
-        guard (1...2).contains(parts.count), parts.allSatisfy({
-            !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber }
-        }) else { return nil }
-        let fraction = parts.count == 2 ? String(parts[1]) : ""
-        guard fraction.count <= digits else { return nil }
-        let zeros = String(repeating: "0", count: digits - fraction.count)
-        return Int64((negative ? "-" : "") + String(parts[0]) + fraction + zeros)
     }
 
     func amount(_ minor: Int64) -> String {
@@ -136,69 +121,12 @@ enum Directory {
         return found.filter { $0 == exact } + found.filter { $0 != exact }
     }
 
-    enum Code {
-        case ifsc, routing, sort, bsb, transit, bic
-
-        var label: String {
-            switch self {
-            case .ifsc: "IFSC code"
-            case .routing: "ABA routing number"
-            case .sort: "Sort code"
-            case .bsb: "BSB"
-            case .transit: "Transit and institution"
-            case .bic: "SWIFT / BIC"
-            }
-        }
-        var hint: String {
-            switch self {
-            case .ifsc: "4 letters, 0, then 6 letters or digits"
-            case .routing: "9 digits"
-            case .sort, .bsb: "6 digits"
-            case .transit: "5 branch digits, then 3 institution digits"
-            case .bic: "8 or 11 letters or digits"
-            }
-        }
-        var pattern: String {
-            switch self {
-            case .ifsc: "[A-Z]{4}0[A-Z0-9]{6}"
-            case .routing: "[0-9]{9}"
-            case .sort, .bsb: "[0-9]{6}"
-            case .transit: "[0-9]{8}"
-            case .bic: "[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?"
-            }
-        }
-        var numeric: Bool { self != .ifsc && self != .bic }
-        func matches(_ code: String) -> Bool { code.range(of: "^(" + pattern + ")$", options: .regularExpression) != nil }
-    }
-
-    static func code(for region: String) -> Code {
-        switch region {
-        case "IN": .ifsc
-        case "US": .routing
-        case "GB": .sort
-        case "AU": .bsb
-        case "CA": .transit
-        default: .bic
-        }
-    }
-
     static func clean(_ raw: String) -> String { raw.filter { !$0.isWhitespace && $0 != "-" }.uppercased() }
 
-    // A whole IFSC typed into the search. Empty for anything else.
+    // A whole IFSC in the search. Empty for anything else.
     static func ifscCode(_ region: String, _ query: String) -> String {
         let code = clean(query)
-        return region == "IN" && Code.ifsc.matches(code) ? code : ""
-    }
-
-    static func issue(region: String, code: String, pick: String, title: (String) -> String) -> String? {
-        if code.isEmpty { return nil }
-        let kind = Directory.code(for: region)
-        if !kind.matches(code) { return kind.hint }
-        if kind == .bic && String(Array(code)[4..<6]) != region { return "Use a BIC for \(title(region))." }
-        if kind == .ifsc, !pick.isEmpty, let prefix = ifsc.first(where: { $0.value == pick })?.key, !code.hasPrefix(prefix) {
-            return "An IFSC for \(pick) starts with \(prefix)0."
-        }
-        return nil
+        return region == "IN" && code.range(of: "^[A-Z]{4}0[A-Z0-9]{6}$", options: .regularExpression) != nil ? code : ""
     }
 
     static func choices(_ banks: [String: [String]], region: String, query: String) -> [String] {
@@ -229,14 +157,5 @@ enum Directory {
     // The asset name of a bank's icon, in ASCII. bank-icons.py writes each asset under the same name.
     static func icon(country: String, name: String) -> String {
         "bank_" + country.lowercased() + "_" + fold(name).filter(\.isASCII)
-    }
-
-    static func currency(for region: String) -> String? { Locale(identifier: "en_" + region).currency?.identifier }
-
-    // The country's own currency, then the three most common in foreign-currency accounts, then every currency a country uses.
-    static func currencies(for region: String, in regions: [String]) -> [String] {
-        var seen = Set<String>()
-        return ([currency(for: region), "USD", "EUR", "GBP"].compactMap { $0 } + regions.compactMap(currency).sorted())
-            .filter { seen.insert($0).inserted }
     }
 }

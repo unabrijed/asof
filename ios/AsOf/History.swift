@@ -77,14 +77,10 @@ struct Trend: View {
 
 struct History: View {
     let account: Account
-    let startEditing: Bool
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var days = 30
-    @State private var input = ""
     @State private var deleting = false
-    @FocusState private var typing: Bool
-    @State private var saved = false
 
     var body: some View {
         ScrollView {
@@ -105,7 +101,6 @@ struct History: View {
                         }
                     }.snapshot()
                 }
-                editor
                 if !account.entries.isEmpty {
                     let shown = account.window(days: days)
                     rows("Recent entries · UTC", entries: shown)
@@ -117,65 +112,12 @@ struct History: View {
             }.padding(20)
         }
         .background(Color.canvas)
-        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(account.title)
-        .task { if startEditing { typing = true } }
         .confirmationDialog("Erase this bank and all its entries?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Erase from phone", role: .destructive) {
                 if session.update({ $0.accounts.removeAll { $0.id == account.id } }) { dismiss() }
             }
         }
-    }
-
-    private var editor: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text(account.entries.isEmpty ? "Add balance" : "New entry").font(.headline)
-                Spacer()
-                if account.entries.isEmpty { VisibilityControl() }
-            }
-            HStack {
-                Text(account.currency).fontWeight(.medium)
-                Group {
-                    if session.hidden {
-                        SecureField("Balance", text: $input)
-                    } else {
-                        TextField("Balance", text: $input)
-                    }
-                }
-                .focused($typing).font(.title2.monospacedDigit()).multilineTextAlignment(.trailing)
-                #if os(iOS)
-                .keyboardType(.decimalPad)
-                #endif
-                Button("±") {
-                    if input.hasPrefix("-") { input.removeFirst() } else { input = "-" + input }
-                }.font(.title2).frame(width: 44, height: 44).accessibilityLabel("Change sign")
-            }
-            Divider()
-            let minor = account.parse(input)
-            if minor == nil && !input.isEmpty && input != "-" {
-                Text("Enter an amount without grouping and up to \(Account.scale(for: account.currency)) decimal places.").font(.footnote)
-            }
-            Text("One entry per UTC day. Saving again replaces that day’s balance.")
-                .font(.footnote).foregroundStyle(.secondary)
-            Button("Save balance") {
-                guard let minor else { return }
-                if session.update({ journal in
-                    if let index = journal.accounts.firstIndex(where: { $0.id == account.id }) {
-                        journal.accounts[index].record(minor)
-                    }
-                }) {
-                    input = ""
-                    typing = false
-                    saved = true
-                }
-            }.buttonStyle(Pill()).disabled(minor == nil)
-            if saved {
-                Label("Balance saved on this device.", systemImage: "checkmark.circle")
-                    .font(.footnote)
-            }
-        }.panel()
-        .onChange(of: input) { _, value in if !value.isEmpty { saved = false } }
     }
 
     private func rows(_ title: String, entries: [Entry]) -> some View {

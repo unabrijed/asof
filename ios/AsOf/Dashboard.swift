@@ -22,7 +22,6 @@ struct Dashboard: View {
     @State private var adding = false
     @State private var editing = false
     @State private var path: [UUID] = []
-    @State private var focusEntry = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -42,7 +41,7 @@ struct Dashboard: View {
                             VStack(alignment: .leading, spacing: 14) {
                                 Image(systemName: "book.closed").font(.title)
                                 Text("Your first balance").font(.title2.bold())
-                                Text("Choose a bank and save your balance. If your bank goes down, open AsOf to read it.")
+                                Text("Connect a bank to save your balance. If the bank goes down, open AsOf to read it.")
                                     .foregroundStyle(.secondary)
                             }.snapshot()
                         }
@@ -60,12 +59,9 @@ struct Dashboard: View {
                                         Trend(entries: account.window(days: 30), days: 30)
                                     }
                                 } else {
-                                    Text("No balance yet. Add the first one.").foregroundStyle(.secondary)
+                                    Text("No balance yet.").foregroundStyle(.secondary)
                                 }
-                                ViewThatFits(in: .horizontal) {
-                                    HStack { actions(for: account) }.fixedSize(horizontal: true, vertical: false)
-                                    VStack { actions(for: account) }
-                                }.frame(maxWidth: .infinity)
+                                Button("View history") { path.append(account.id) }.buttonStyle(Pill(primary: false))
                             }.snapshot()
                         }
                         Button("Choose a bank") { adding = true }
@@ -83,31 +79,14 @@ struct Dashboard: View {
                 }
                 .sheet(isPresented: $editing) { Profile(journal: journal).privacyScreen() }
                 .sheet(isPresented: $adding) {
-                    AddBank(country: journal.country) { id in
-                        focusEntry = false
-                        path.append(id)
-                    }.privacyScreen()
+                    BankPicker(country: journal.country).privacyScreen()
                 }
                 .navigationDestination(for: UUID.self) { id in
                     if let account = session.journal?.accounts.first(where: { $0.id == id }) {
-                        History(account: account, startEditing: focusEntry)
+                        History(account: account)
                     }
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func actions(for account: Account) -> some View {
-        Button("Add balance") {
-            focusEntry = true
-            path.append(account.id)
-        }.buttonStyle(Pill())
-        if !account.entries.isEmpty {
-            Button("View history") {
-                focusEntry = false
-                path.append(account.id)
-            }.buttonStyle(Pill(primary: false))
         }
     }
 }
@@ -131,7 +110,7 @@ struct Profile: View {
                     CountryMenu(code: $country)
                     TextField("Nickname (optional)", text: $nickname)
                 } footer: {
-                    Text("The country sets the default for new banks. Existing currencies stay the same.")
+                    Text("The country sets which banks are listed first.")
                 }
                 Button("Lock journal") { session.lock() }
                 Button("Delete profile and all records", role: .destructive) { deleting = true }
@@ -153,12 +132,6 @@ struct Profile: View {
             }
         }
     }
-}
-
-struct BankChoice: Hashable {
-    let country: String
-    let name: String
-    let code: String
 }
 
 // The bank's icon in a tile, or its initials when the app has no icon for it. The Android app shows the same tile.
@@ -184,34 +157,31 @@ private func bundled(_ asset: String) -> Bool { UIImage(named: asset) != nil }
 private func bundled(_ asset: String) -> Bool { NSImage(named: asset) != nil }
 #endif
 
-struct AddBank: View {
+// No bank connects on iPhone yet, so choosing one only says so. Balances are never typed in.
+struct BankPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var country: String
     @State private var query = ""
-    @State private var path: [BankChoice] = []
-    let onAdd: (UUID) -> Void
+    @State private var picked: Suggestion?
 
-    init(country: String, onAdd: @escaping (UUID) -> Void) {
-        _country = State(initialValue: country)
-        self.onAdd = onAdd
-    }
+    init(country: String) { _country = State(initialValue: country) }
 
     private var hits: [Suggestion] {
         Directory.search(Catalog.banks, region: country, query: query, title: Catalog.title)
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             List {
                 Section { CountryMenu(label: "Bank country", code: $country) }
                 Section {
                     if hits.isEmpty {
                         Text(query.trimmingCharacters(in: .whitespaces).isEmpty
-                             ? "No listed banks yet. Enter your bank below." : "No banks found.")
+                             ? "No listed banks yet." : "No banks found.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(hits) { hit in
-                        Button { pick(hit) } label: {
+                        Button { picked = hit } label: {
                             HStack(spacing: 13) {
                                 BankMark(country: hit.country, name: hit.name)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -222,103 +192,19 @@ struct AddBank: View {
                                     }
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                             }.frame(minHeight: 44)
                         }
                     }
-                    Button("Other bank  ·  \(Directory.code(for: country).label) or name") {
-                        path.append(BankChoice(country: country, name: "", code: ""))
-                    }.frame(minHeight: 44)
                 }
             }
             .searchable(text: $query, prompt: country == "IN" ? "Bank name or IFSC" : "Search banks")
             .onChange(of: country) { _, _ in query = "" }
             .navigationTitle("Choose a bank")
-            .navigationDestination(for: BankChoice.self) { choice in
-                BankForm(choice: choice) { id in
-                    dismiss()
-                    onAdd(id)
-                }
-            }
+            .alert("\(picked?.name ?? "") isn’t connected yet.", isPresented: Binding(
+                get: { picked != nil }, set: { if !$0 { picked = nil } }
+            )) { Button("OK") { } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            }
-        }
-    }
-
-    // A bank from another country brings its country with it. A whole IFSC typed into the search fills the code.
-    private func pick(_ hit: Suggestion) {
-        path.append(BankChoice(country: hit.country, name: hit.name, code: Directory.ifscCode(hit.country, query)))
-        country = hit.country
-    }
-}
-
-struct BankForm: View {
-    @Environment(Session.self) private var session
-    let choice: BankChoice
-    let onAdd: (UUID) -> Void
-    @State private var rawCode: String
-    @State private var entered: String?
-    @State private var ending = ""
-    @State private var currency: String
-
-    init(choice: BankChoice, onAdd: @escaping (UUID) -> Void) {
-        self.choice = choice
-        self.onAdd = onAdd
-        _rawCode = State(initialValue: choice.code)
-        _currency = State(initialValue: Directory.currencies(for: choice.country, in: Catalog.regions).first ?? "USD")
-    }
-
-    private var kind: Directory.Code { Directory.code(for: choice.country) }
-    private var code: String { Directory.clean(rawCode) }
-    private var detected: String { kind == .ifsc ? Directory.ifsc[String(code.prefix(4))] ?? "" : "" }
-    private var name: String {
-        (choice.name.isEmpty ? entered ?? detected : choice.name).trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-    private var issue: String? { Directory.issue(region: choice.country, code: code, pick: name, title: Catalog.title) }
-
-    var body: some View {
-        Form {
-            Section {
-                TextField(kind.label + " (optional)", text: $rawCode)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    .keyboardType(kind.numeric ? .numberPad : .asciiCapable)
-                    #endif
-                    .onChange(of: rawCode) { _, text in rawCode = String(text.prefix(24)) }
-            } header: {
-                Text(Directory.flag(choice.country) + "  " + Catalog.title(choice.country) + "  ·  Manual log")
-            } footer: {
-                Text(issue ?? kind.hint).foregroundStyle(issue != nil && code.count >= 6 ? Color.red : Color.secondary)
-            }
-            Section {
-                if choice.name.isEmpty {
-                    TextField("Bank name", text: Binding(get: { entered ?? detected }, set: { entered = String($0.prefix(80)) }))
-                }
-                TextField("Last 4 digits (optional)", text: $ending)
-                    #if os(iOS)
-                    .keyboardType(.numberPad)
-                    #endif
-                    .onChange(of: ending) { _, digits in
-                        ending = String(digits.filter { $0.isASCII && $0.isNumber }.prefix(4))
-                    }
-                // The country's own currency comes first, then USD, EUR and GBP, as in the Android app.
-                Picker("Currency", selection: $currency) {
-                    ForEach(Directory.currencies(for: choice.country, in: Catalog.regions), id: \.self) { Text($0).tag($0) }
-                }
-            } footer: {
-                Text(!ending.isEmpty && ending.count != 4 ? "Enter all four digits or leave this field blank."
-                     : "No bank is contacted. You’ll enter your balance next.")
-            }
-        }
-        .navigationTitle(choice.name.isEmpty ? "Other bank" : choice.name)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save bank") {
-                    let account = Account(name: name, currency: currency, ending: ending, country: choice.country, code: code)
-                    if session.update({ $0.accounts.append(account) }) { onAdd(account.id) }
-                }.disabled(name.isEmpty || name.count > 80 || issue != nil || (!ending.isEmpty && ending.count != 4))
             }
         }
     }

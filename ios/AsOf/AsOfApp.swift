@@ -189,7 +189,7 @@ struct Start: View {
                             Text("Your balance,").font(.largeTitle.weight(.medium)).tracking(-1)
                             Text("offline.").font(.system(.largeTitle, design: .serif).italic())
                         }.padding(.top, 20)
-                        Text("Save your balance by hand. Read your last entry even when your bank’s app is down.")
+                        Text("See your last bank balance, even when your bank’s app is down.")
                             .foregroundStyle(.secondary)
                         VStack(spacing: 16) {
                             CountryMenu(code: $country)
