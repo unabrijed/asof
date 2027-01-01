@@ -73,7 +73,7 @@ internal fun BankList(
             }
         }
         if(hits.isEmpty()) item {
-            Text(if(query.isBlank()) "No listed banks yet. Enter your bank below." else "No banks found.",
+            Text(if(query.isBlank()) "No listed banks yet." else "No banks found.",
                 Modifier.padding(12.dp),color=colors.onSurfaceVariant)
         }
         itemsIndexed(hits,key={_,hit->hit.region+"/"+hit.name}) { index,hit ->
@@ -85,10 +85,9 @@ internal fun BankList(
             val outline=RoundedCornerShape(top,top,bottom,bottom)
             val caption=when {
                 hit.region!=region -> flag(hit.region)+"  "+country(hit.region)
-                !BuildConfig.DEMO -> null
                 name==PLAID_BANK -> "Plaid · Sandbox"
                 name==MOCK_BANK -> "TrueLayer · Sandbox"
-                name==STARLING_BANK && region=="GB" -> "Sandbox or manual log"
+                sandboxFor(region,name)!=null -> "Sandbox"
                 else -> null
             }
             Column(Modifier.fillMaxWidth().clip(outline).background(Color.White)
@@ -106,11 +105,6 @@ internal fun BankList(
                     Text("›",color=Color(0xff6A6A6A),fontSize=22.sp)
                 }
                 if(!last) HorizontalDivider(Modifier.padding(start=69.dp,end=14.dp),color=Color(0xffEEEEEE))
-            }
-        }
-        item("other") {
-            TextButton({select("")},Modifier.fillMaxWidth().heightIn(min=52.dp)) {
-                Text("Other bank  ·  "+bankCode(region).label+" or name")
             }
         }
     }

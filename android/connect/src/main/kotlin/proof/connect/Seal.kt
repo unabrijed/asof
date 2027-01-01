@@ -6,7 +6,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
-import java.util.Currency
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -51,9 +50,6 @@ internal object Seal {
         val commit=commit(opening)
         return Sealed(time,commit,sign(message(verify(key,chain),chain.size,time,commit)))
     }
-
-    fun manual(country:String,bank:String,currency:Currency,minor:Long):ByteArray=json.writeValueAsBytes(linkedMapOf(
-        "kind" to "manual","country" to country,"bank" to bank,"currency" to currency.currencyCode,"amount" to currency.amount(minor)))
 
     // A balance the app fetched itself: the bank, its country and the service it came through. holder and number are
     // the account holder's name and the account number as the bank's reply gave them, or empty. account is the

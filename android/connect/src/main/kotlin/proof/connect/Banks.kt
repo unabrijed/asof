@@ -87,7 +87,6 @@ internal object Https : Transport {
         return parse(reply.bytes)
     }
     private fun send(host:String, path:String,headers:Map<String,String>,body:ByteArray?):Reply {
-        check(BuildConfig.DEMO) { "No connected providers in the offline build" }
         val url=URL("https://"+host+path)
         require(url.host==host && url.userInfo==null && url.port == -1 && path.startsWith("/"))
         val c=url.openConnection() as HttpsURLConnection

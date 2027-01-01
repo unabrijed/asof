@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Currency
 import java.util.Locale
 
 // A white row that opens a searchable list. The country and currency rows share it.
@@ -77,17 +76,5 @@ internal fun CountryPicker(label:String,selected:String,enabled:Boolean,onPick:(
         ::matchingCountries,{ open=false },onPick) { code ->
         Text(flag(code),fontSize=22.sp)
         Text(country(code),Modifier.weight(1f),color=MaterialTheme.colorScheme.primary,fontSize=16.sp)
-    }
-}
-
-// Every currency a country uses. The country's own comes first, then USD, EUR and GBP.
-@Composable
-internal fun CurrencyPicker(region:String,selected:Currency,enabled:Boolean,onPick:(Currency)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    PickRow("Currency",selected.currencyCode+"  ·  "+selected.getDisplayName(Locale.ENGLISH),"",enabled,false) { open=true }
-    if(open) PickDialog("All currencies","Search currency or code","No currencies found.",selected,{ it.currencyCode },
-        { matchingCurrencies(region,it) },{ open=false },onPick) { currency ->
-        Text(currency.currencyCode,fontSize=16.sp,fontWeight=FontWeight.Medium)
-        Text(currency.getDisplayName(Locale.ENGLISH),Modifier.weight(1f),color=MaterialTheme.colorScheme.primary,fontSize=16.sp)
     }
 }

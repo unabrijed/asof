@@ -19,15 +19,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import java.time.LocalDate
@@ -62,7 +58,7 @@ private val shape=RoundedCornerShape(22.dp)
 private val silver=Color(0xffD0D0D0)
 private val axisDate=DateTimeFormatter.ofPattern("d MMM",Locale.ENGLISH)
 private val stamp=DateTimeFormatter.ofPattern("dd MMM yyyy  ·  HH:mm",Locale.ENGLISH).withZone(ZoneId.systemDefault())
-private enum class Page { WELCOME, LOCKED, HOME, CHOOSE, DETAILS, DEMOS, MANUAL, APPROVE, ACCOUNTS, HISTORY, SETTINGS }
+private enum class Page { WELCOME, LOCKED, HOME, CHOOSE, DEMOS, APPROVE, ACCOUNTS, HISTORY, SETTINGS }
 
 class MainActivity : ComponentActivity() {
     private val local by lazy { Local(applicationContext) }
@@ -74,9 +70,6 @@ class MainActivity : ComponentActivity() {
     private var name by mutableStateOf("")
     private var bankRegion by mutableStateOf("")
     private var pickedName by mutableStateOf("")
-    private var pickedCode by mutableStateOf("")
-    private var focusEntry=false
-    private var manualId by mutableStateOf("")
     private fun deviceRegion():String {
         val locales=resources.configuration.locales
         return defaultRegion(List(locales.size()) { locales[it] })
@@ -143,9 +136,6 @@ class MainActivity : ComponentActivity() {
             region=""
             bankRegion=""
             pickedName=""
-            pickedCode=""
-            focusEntry=false
-            manualId=""
             busy=false
             confirm=false
             exporting=null
@@ -165,7 +155,7 @@ class MainActivity : ComponentActivity() {
         choices=emptyList()
         go(when(page) {
             Page.APPROVE,Page.ACCOUNTS -> if(pickedName.isEmpty()) Page.DEMOS else Page.CHOOSE
-            Page.DETAILS,Page.DEMOS -> Page.CHOOSE
+            Page.DEMOS -> Page.CHOOSE
             else -> Page.HOME
         })
     }
@@ -210,7 +200,7 @@ class MainActivity : ComponentActivity() {
                     }) { d ->
                         dashboard=d
                         bankRegion=d.profile.region
-                        go(if(d.summaries.isEmpty() && d.manual.isEmpty() && pending==null) Page.CHOOSE else Page.HOME)
+                        go(if(d.summaries.isEmpty() && pending==null) Page.CHOOSE else Page.HOME)
                     }
                 }
                 override fun onAuthenticationError(code:Int,error:CharSequence) {
@@ -228,7 +218,7 @@ class MainActivity : ComponentActivity() {
         go(Page.ACCOUNTS)
     }
     private fun connect(request:StarlingRequest?=null,bunqSecret:String="") {
-        require(BuildConfig.DEMO && (request==null || bank==Bank.STARLING))
+        require(request==null || bank==Bank.STARLING)
         when(bank) {
             Bank.PLAID -> {
                 val auto=daily
@@ -329,7 +319,7 @@ class MainActivity : ComponentActivity() {
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically) {
                             Image(androidx.compose.ui.res.painterResource(R.drawable.asof_wordmark),"AsOf",Modifier.width(72.dp).height(23.dp))
-                            if(BuildConfig.DEMO) Text("DEMO",Modifier.padding(start=8.dp)
+                            Text("DEMO",Modifier.padding(start=8.dp)
                                 .background(highlight,RoundedCornerShape(6.dp)).padding(horizontal=6.dp,vertical=3.dp),
                                 fontSize=11.sp,lineHeight=14.sp,fontWeight=FontWeight.Bold)
                         }
@@ -356,9 +346,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Page.HOME -> Home(dashboard!!)
                         Page.CHOOSE -> Choose(query,directory) { query=it }
-                        Page.DETAILS -> BankForm()
                         Page.DEMOS -> Demos(dashboard!!)
-                        Page.MANUAL -> ManualHistory(dashboard!!.manual.single { it.id==manualId })
                         Page.APPROVE -> Approve()
                         Page.ACCOUNTS -> {
                             ScreenTitle("Choose a test account")
@@ -390,7 +378,7 @@ class MainActivity : ComponentActivity() {
                 Text("offline.",fontSize=48.sp,lineHeight=53.sp,letterSpacing=(-1.7).sp,
                     fontFamily=FontFamily.Serif,fontStyle=FontStyle.Italic)
             }
-            Note("Save your balance by hand. Read your last entry even when your bank’s app is down.")
+            Note("See your last bank balance, even when your bank’s app is down.")
         } else ScreenTitle("Your profile")
         CountryPicker("Country of residence",region,!busy) { region=it }
         if(creating && region.isNotEmpty() && region==deviceRegion())
@@ -404,8 +392,7 @@ class MainActivity : ComponentActivity() {
                 update(Page.HOME) { local.profile(who,where) }
             }
         }
-        if(creating) Note((if(BuildConfig.DEMO) "Test accounts only. " else "Offline journal. ")+
-            "Your screen lock protects this log. Deleting the app erases it.")
+        if(creating) Note("Test accounts only. Your screen lock protects this log. Deleting the app erases it.")
         else TextButton({confirm=true},enabled=!busy) { Text("Delete profile and all records",color=ink,fontWeight=FontWeight.SemiBold) }
         if(confirm) Confirm("Delete this profile and all bank history?") {
             io({local.erase()}) { dashboard=null; pending=null; name=""; region=deviceRegion(); go(Page.WELCOME) }
@@ -425,18 +412,15 @@ class MainActivity : ComponentActivity() {
         ScreenTitle("Choose a bank")
         BankList(Modifier.fillMaxWidth().weight(1f),bankRegion,query,state,{bankRegion=it},search) { pick ->
             pickedName=pick
-            pickedCode=searchIfsc(bankRegion,query)
-            if(BuildConfig.DEMO && bankRegion=="GB" && pick in listOf(STARLING_BANK,PLAID_BANK,MOCK_BANK)) {
-                bank=when(pick) {
-                    STARLING_BANK -> Bank.STARLING
-                    MOCK_BANK -> Bank.TRUELAYER
-                    else -> Bank.PLAID
-                }
+            val link=sandboxFor(bankRegion,pick)
+            if(link==null) message="$pick isn’t connected yet. Try a test connection."
+            else {
+                bank=link
                 daily=true
-                go(if(dashboard!!.summaries.any { it.bank==bank }) Page.HISTORY else Page.APPROVE)
-            } else go(Page.DETAILS)
+                go(if(dashboard!!.summaries.any { it.bank==link }) Page.HISTORY else Page.APPROVE)
+            }
         }
-        if(BuildConfig.DEMO) ActionButton("Test connections",false) { pickedName=""; go(Page.DEMOS) }
+        ActionButton("Test connections",false) { pickedName=""; go(Page.DEMOS) }
     }
 
     @Composable private fun BankTitle(region:String,name:String,label:String=name) {
@@ -446,48 +430,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable private fun BankForm() {
-        val kind=bankCode(bankRegion)
-        var rawCode by remember { mutableStateOf(pickedCode) }
-        var enteredName by remember { mutableStateOf<String?>(null) }
-        var ending by remember { mutableStateOf("") }
-        val code=cleanCode(rawCode)
-        val detected=if(kind==BankCode.IFSC) indianBanks[code.take(4)] else null
-        val bankName=pickedName.ifEmpty { enteredName ?: detected.orEmpty() }
-        val issue=codeIssue(bankRegion,code,bankName.trim())
-        if(pickedName.isEmpty()) ScreenTitle("Other bank") else BankTitle(bankRegion,pickedName)
-        var currency by remember { mutableStateOf(currencyChoices(bankRegion).first()) }
-        Note(flag(bankRegion)+"  "+country(bankRegion)+"  ·  Manual log")
-        CurrencyPicker(bankRegion,currency,!busy) { currency=it }
-        Panel {
-            OutlinedTextField(rawCode,{ if(it.length<=24) rawCode=it },Modifier.fillMaxWidth(),
-                enabled=!busy,singleLine=true,label={Text(kind.label+" (optional)")},
-                isError=issue!=null && code.length>=6,
-                supportingText={Text(issue ?: kind.hint)},
-                keyboardOptions=KeyboardOptions(capitalization=KeyboardCapitalization.Characters,
-                    keyboardType=if(kind.numeric) KeyboardType.Number else KeyboardType.Ascii))
-            if(pickedName.isEmpty()) {
-                OutlinedTextField(bankName,{ if(it.length<=80) enteredName=it },Modifier.fillMaxWidth(),
-                    enabled=!busy,singleLine=true,label={Text("Bank name")})
-            }
-            OutlinedTextField(ending,{ if(it.length<=4 && it.all { c->c in '0'..'9' }) ending=it },
-                Modifier.fillMaxWidth(),enabled=!busy,singleLine=true,label={Text("Last 4 digits (optional)")},
-                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
-        }
-        if(ending.isNotEmpty() && ending.length<4) Note("Enter all four digits or leave this field blank.")
-        Note((if(BuildConfig.DEMO) "Use test details only. " else "")+"No bank is contacted. You’ll enter your balance next.")
-        ActionButton("Save bank",ok=bankName.isNotBlank() && issue==null && (ending.isEmpty() || ending.length==4)) {
-            val details=BankDetails(bankRegion,bankName.trim(),code,ending)
-            io({ local.addBank(details,currency) to local.dashboard() }) { (id,updated) ->
-                dashboard=updated
-                manualId=id
-                go(Page.MANUAL)
-            }
-        }
-    }
-
     @Composable private fun Demos(d:Dashboard) {
-        if(!BuildConfig.DEMO) return
         ScreenTitle("Test connections")
         CountryPicker("Bank country",bankRegion,!busy) { bankRegion=it }
         val connected=d.summaries.map { it.bank }.toSet()
@@ -553,14 +496,6 @@ class MainActivity : ComponentActivity() {
         Note("AsOf keeps the connection and 30 days of balances on this phone. Its server exchanges and renews access. With the switch on, each balance is saved with the name, number and sort code.")
         if(BuildConfig.GATEWAY.isBlank()) Note("Starling sandbox is unavailable in this build.")
         else ActionButton("Request connection",ok=request.valid) { connect(request) }
-        ActionButton("Log manually",false) { starlingManual() }
-    }
-
-    private fun starlingManual() {
-        bankRegion="GB"
-        pickedName=STARLING_BANK
-        pickedCode=""
-        go(Page.DETAILS)
     }
 
     @Composable private fun StarlingInfo(id:String,identifiers:Boolean,choice:Connection?=null) {
@@ -594,7 +529,6 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable private fun Approve() {
-        if(!BuildConfig.DEMO) return
         if(bank==Bank.STARLING) return StarlingForm()
         ScreenTitle(when(bank) {
             Bank.PLAID -> PLAID_BANK
@@ -648,10 +582,9 @@ class MainActivity : ComponentActivity() {
     @Composable private fun Home(d:Dashboard) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ScreenTitle("Your journal") }
-            if(d.manual.isNotEmpty() || d.summaries.isNotEmpty()) VisibilityButton()
+            if(d.summaries.isNotEmpty()) VisibilityButton()
         }
-        Note(flag(d.profile.region)+"  "+country(d.profile.region)+
-            if(BuildConfig.DEMO) "  ·  Test accounts only" else "  ·  Offline")
+        Note(flag(d.profile.region)+"  "+country(d.profile.region)+"  ·  Test accounts only")
         pending?.let { p ->
             Panel {
                 Text(p.provider.title+" approval",fontWeight=FontWeight.Bold)
@@ -663,37 +596,6 @@ class MainActivity : ComponentActivity() {
                 TextButton({pending=null;message=""},enabled=!busy){Text(if(p.denied) "Close" else "Cancel connection")}
             }
         }
-        // A flag tells the same bank name apart once a log is from another country.
-        val abroad=(d.manual.map { it.details.region }+d.profile.region).distinct().size>1
-        for(log in d.manual) BalancePanel {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                BankLogo(log.details.region,log.details.name)
-                Text((if(abroad) flag(log.details.region)+"  " else "")+log.details.title,Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.SemiBold)
-            }
-            val last=log.entries.firstOrNull()
-            if(last!=null) {
-                BalanceAmount(log,last)
-                Text(savedWhen(last.time),color=highlight,fontSize=14.sp)
-                if(!concealed && log.entries.size>1) BalanceChart(log.entries,30)
-            } else Text("No balance yet. Add the first one.",color=silver)
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Button({
-                    manualId=log.id
-                    focusEntry=true
-                    go(Page.MANUAL)
-                },Modifier.weight(1f).heightIn(min=48.dp),enabled=!busy,
-                    colors=ButtonDefaults.buttonColors(Color.White,ink),contentPadding=PaddingValues(8.dp)) {
-                    Text("Add balance",fontWeight=FontWeight.SemiBold)
-                }
-                if(last!=null) TextButton({
-                    manualId=log.id
-                    go(Page.MANUAL)
-                },Modifier.weight(1f),enabled=!busy,colors=ButtonDefaults.textButtonColors(contentColor=Color.White)) {
-                    Text("View history")
-                }
-            }
-        }
         for(s in d.summaries) {
             val last=s.rows.first()
             BalancePanel {
@@ -701,48 +603,20 @@ class MainActivity : ComponentActivity() {
                 Text(if(concealed) "••••••" else (last.reading.currency ?: s.bank.currency)+" "+last.reading.amount(),fontSize=32.sp,color=Color.White,fontWeight=FontWeight.SemiBold)
                 Text("As of "+stamp.format(Instant.ofEpochMilli(last.time)),color=silver,fontSize=14.sp)
                 Text(when(s.bank) { Bank.SIMPLEFIN -> "Sample checking balance"; Bank.BUNQ -> "Available balance"; Bank.TRUELAYER,Bank.PLAID -> "Current balance"; else -> "Cleared balance" },color=Color.White)
-                if(!concealed && s.rows.size>1) Trend(s.rows)
+                if(!concealed && s.rows.size>1) BalanceChart(s.rows,30)
                 Text(if(s.active) "Daily logging on" else "Automatic logging paused",color=highlight)
                 if(s.lastIssue) Text("Last check failed. Showing the last saved balance.",color=Color.White)
                 ActionButton("View history",false) {bank=s.bank;go(Page.HISTORY)}
             }
         }
-        val empty=d.summaries.isEmpty() && d.manual.isEmpty()
+        val empty=d.summaries.isEmpty()
         if(empty) BalancePanel {
             Text("Your first balance",fontSize=24.sp,fontWeight=FontWeight.SemiBold)
-            Text("Choose a bank and save your balance. If your bank goes down, open AsOf to read it.",color=silver)
+            Text("Connect a bank to save your balance. If the bank goes down, open AsOf to read it.",color=silver)
         }
         if(pending==null) ActionButton("Choose a bank",empty) { bankRegion=d.profile.region; go(Page.CHOOSE) }
         Note("Encrypted on this device. Times are local.")
     }
-    @Composable private fun Trend(rows:List<Row>) {
-        val points=rows.asReversed()
-        val first=points.first().time/86400000
-        val days=(points.last().time/86400000-first).coerceAtLeast(1)
-        val low=points.minOf { it.reading.minor }.toDouble()
-        val range=points.maxOf { it.reading.minor }.toDouble()-low
-        Canvas(Modifier.fillMaxWidth().height(78.dp).padding(5.dp)) {
-            var previous:Offset?=null
-            var lastDay=-1L
-            for(i in 0..2) {
-                val y=size.height*i/2f
-                drawLine(Color.White.copy(alpha=.15f),Offset(0f,y),Offset(size.width,y),1.dp.toPx())
-            }
-            for(row in points) {
-                val index=row.time/86400000-first
-                val height=if(range==0.0) .5f else ((row.reading.minor-low)/range).toFloat()
-                val point=Offset(size.width*index.toFloat()/days.toFloat(),size.height*(1f-height))
-                previous?.let {
-                    if(lastDay+1==index) drawLine(highlight,it,point,2.5.dp.toPx(),StrokeCap.Round)
-                }
-                drawCircle(highlight,if(index==days) 4.dp.toPx() else 2.5.dp.toPx(),point)
-                previous=point
-                lastDay=index
-            }
-        }
-        Text(points.size.toString()+" readings across "+(days+1)+" days",color=Color(0xffE4E4E4),fontSize=13.sp)
-    }
-
     @Composable private fun VisibilityButton() {
         TextButton({
             concealed=!concealed
@@ -753,16 +627,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable private fun BalanceAmount(log:ManualLog,entry:ManualEntry) {
-        Text(if(concealed) "••••••" else log.currency.currencyCode+" "+log.currency.displayAmount(entry.minor),
-            fontSize=34.sp,lineHeight=40.sp,letterSpacing=(-1.2).sp,fontWeight=FontWeight.SemiBold)
-        Text("As of "+stamp.format(Instant.ofEpochMilli(entry.time)),color=silver,fontSize=14.sp)
-    }
-
-    @Composable private fun BalanceChart(entries:List<ManualEntry>,days:Int) {
+    @Composable private fun BalanceChart(entries:List<Row>,days:Int) {
         val points=entries.inWindow(days)
-        val low=points.minOf { it.minor }.toBigDecimal()
-        val spread=(points.maxOf { it.minor }.toBigDecimal()-low).toDouble()
+        val low=points.minOf { it.reading.minor }.toBigDecimal()
+        val spread=(points.maxOf { it.reading.minor }.toBigDecimal()-low).toDouble()
         val end=points.first().utcDay
         Canvas(Modifier.fillMaxWidth().height(94.dp).padding(horizontal=8.dp,vertical=10.dp).semantics {
             contentDescription="Balance trend. "+points.size+" recorded days out of "+days
@@ -775,7 +643,7 @@ class MainActivity : ComponentActivity() {
             var previous:Offset?=null
             var previousDay:Long?=null
             for(entry in points.asReversed()) {
-                val fraction=if(spread==0.0) .5f else ((entry.minor.toBigDecimal()-low).toDouble()/spread).toFloat()
+                val fraction=if(spread==0.0) .5f else ((entry.reading.minor.toBigDecimal()-low).toDouble()/spread).toFloat()
                 val position=Offset(size.width*(1f-(end-entry.utcDay).toFloat()/(days-1)),size.height*(1f-fraction))
                 if(previousDay==entry.utcDay-1) previous?.let { drawLine(Color.White,it,position,2.dp.toPx(),StrokeCap.Round) }
                 if(entry.utcDay==end) drawCircle(Color.White.copy(alpha=.22f),9.dp.toPx(),position)
@@ -791,103 +659,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Composable private fun ManualHistory(log:ManualLog) {
-        val details=log.details
-        val currency=log.currency
-        BankTitle(details.region,details.name,details.title)
-        Note(flag(details.region)+"  "+country(details.region)+"  ·  Manual log")
-        if(details.code.isNotEmpty()) Note(bankCode(details.region).label+"  "+details.code)
-        var days by remember(log.id) { mutableIntStateOf(30) }
-        val latest=log.entries.firstOrNull()
-        if(latest!=null) BalancePanel {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("Last saved",Modifier.weight(1f),color=silver)
-                VisibilityButton()
-            }
-            BalanceAmount(log,latest)
-            if(log.entries.size>1) {
-                if(!concealed) BalanceChart(log.entries,days)
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    for(period in listOf(7,14,30)) {
-                        val active=days==period
-                        TextButton({ days=period },Modifier.weight(1f).semantics { selected=active },
-                            colors=ButtonDefaults.textButtonColors(containerColor=if(active) Color.White else Color(0xff353535),
-                                contentColor=if(active) ink else Color.White)) { Text("${period}D") }
-                    }
-                }
-            }
-        }
-        val request=remember { FocusRequester() }
-        LaunchedEffect(log.id) {
-            if(focusEntry) {
-                focusEntry=false
-                request.requestFocus()
-            }
-        }
-        val focus=LocalFocusManager.current
-        var value by remember(log) { mutableStateOf("") }
-        val minor=currency.parseAmount(value)
-        Panel {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(if(latest==null) "Add balance" else "New entry",Modifier.weight(1f),fontWeight=FontWeight.SemiBold,fontSize=18.sp)
-                if(latest==null) VisibilityButton()
-            }
-            OutlinedTextField(value,{if(it.length<=24) { value=it; message="" }},Modifier.fillMaxWidth().focusRequester(request),
-                trailingIcon={
-                    TextButton({
-                        value=if(value.startsWith("-")) value.drop(1) else "-"+value
-                    },enabled=!busy,modifier=Modifier.semantics { contentDescription="Change sign" }) {
-                        Text("±",fontSize=22.sp)
-                    }
-                },
-                singleLine=true,enabled=!busy,label={Text((if(BuildConfig.DEMO) "Test balance (" else "Balance (")+currency.currencyCode+")")},
-                isError=value.isNotBlank() && value!="-" && minor==null,
-                visualTransformation=if(concealed) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-            if(value.isNotBlank() && value!="-" && minor==null)
-                Note("Enter a number without grouping and up to ${currency.defaultFractionDigits} decimal places.")
-            Note("One entry per UTC day. Saving again replaces that day’s balance.")
-            ActionButton("Save balance",ok=minor!=null) {
-                focus.clearFocus()
-                io({ local.addBalance(log.id,requireNotNull(minor)); local.dashboard() }) { updated ->
-                    dashboard=updated
-                    message="Balance saved on this device."
-                }
-            }
-        }
-        if(latest!=null) {
-            val visible=log.entries.inWindow(days)
-            val older=log.entries.drop(visible.size)
-            Panel {
-                Text("Recent entries · UTC",fontWeight=FontWeight.SemiBold,fontSize=18.sp)
-                for(entry in visible) HistoryRow(log,entry)
-                if(older.isNotEmpty()) {
-                    Text("Earlier entries",fontWeight=FontWeight.SemiBold,fontSize=18.sp)
-                    for(entry in older) HistoryRow(log,entry)
-                }
-            }
-        }
-        TextButton({confirm=true},enabled=!busy) { Text("Remove bank and history",color=ink,fontWeight=FontWeight.SemiBold) }
-        if(confirm) Confirm("Remove ${details.title} and erase its log?") {
-            update(Page.HOME) { local.removeBank(log.id) }
-        }
-    }
-
-    @Composable private fun HistoryRow(log:ManualLog,entry:ManualEntry) {
-        HorizontalDivider(color=Color(0xffEEEEEE))
-        Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-            Text(day(entry.time),Modifier.weight(1f),fontSize=14.sp,color=muted)
-            Text(if(concealed) "••••••" else log.currency.currencyCode+" "+log.currency.displayAmount(entry.minor),
-                Modifier.weight(1.2f,fill=false),fontSize=16.sp,fontWeight=FontWeight.SemiBold)
-        }
-    }
-
     @Composable private fun History(s:Summary) {
         VisibilityButton()
         if(s.bank==Bank.STARLING) {
             BankTitle("GB",STARLING_BANK)
             StarlingInfo(s.rows.first().reading.account,s.identifiers)
-            TextButton(::starlingManual,enabled=!busy) { Text("Log manually") }
         } else ScreenTitle(s.bank.bankName)
         Note(when(s.bank) {
             Bank.TRUELAYER -> "Mock Bank current balance from TrueLayer. Test funds only."
@@ -947,8 +723,7 @@ class MainActivity : ComponentActivity() {
     }
     @Composable private fun Confirm(label:String,yes:()->Unit) {
         AlertDialog(onDismissRequest={confirm=false},title={Text(label)},text={
-            Text(if(BuildConfig.DEMO) "This cannot be undone. Revoke any bank authorizations separately with the provider."
-                else "This permanently erases the selected data from this phone.")
+            Text("This cannot be undone. Revoke any bank authorizations separately with the provider.")
         },dismissButton={TextButton({confirm=false}) {Text("Cancel")}},
         confirmButton={TextButton({confirm=false;yes()}) {Text("Erase from phone")}})
     }

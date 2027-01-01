@@ -8,13 +8,12 @@ import org.junit.Test
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
-import java.util.Currency
 
 class SealTest {
     private val pair=KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private val key=pair.public.encoded
     private fun sign(bytes:ByteArray)=Signature.getInstance("SHA256withECDSA").run { initSign(pair.private); update(bytes); sign() }
-    private fun opening(i:Int,amount:Long)=Opening(ByteArray(32) { i.toByte() },Seal.manual("GB","Test bank",Currency.getInstance("GBP"),amount))
+    private fun opening(i:Int,amount:Long)=Opening(ByteArray(32) { i.toByte() },Seal.fetched(Bank.STARLING,Reading("sample",amount),Reply("{}".toByteArray())))
     private val day=86_400_000L
     private val t0=1798618440000
     private val openings=listOf(opening(0,126040),opening(1,125190),opening(2,120416))
@@ -43,12 +42,11 @@ class SealTest {
         assertArrayEquals(chain[2].commit,Seal.commit(openings[2]))
         assertFalse(chain[2].commit.contentEquals(Seal.commit(Opening(ByteArray(32),openings[2].data))))
         assertThrows(Exception::class.java) { Seal.export(key,chain,mapOf(2 to openings[1])) }
-        assertEquals("""{"kind":"manual","country":"GB","bank":"Test bank","currency":"GBP","amount":"1204.16"}""",String(openings[2].data))
     }
 
     // Written by test_verify_seal.py with openssl, so both implementations must agree.
     @Test fun verifiesALogWrittenByThePythonImplementation() {
-        val file=parse("""{"format": "asof-seal/1", "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqVySAREp0eKuNPjXpS7utHuYCuv5aaxa//aUpC3O2Ejtoj9aIszSZMkMCFNlwiPCpNz4Kk514dxjT+GlTwgsug==", "entries": [{"time": 1798532040000, "commit": "SWGhvNLF/v4t7+cQglwq7Otr0FnYm2h2RkxuEZaRu6w=", "sig": "MEUCIDCKx86hHe88d0EBWr3TEbZquWqV/YTvNCIIwzkgNl33AiEA7RYdji9CuDTW131mj/4YxRbJQG4yMb2G/ibkMV19xFY="}, {"time": 1798618440000, "commit": "k/A0aydxuO43XOcF14I+pEiyfg3bw4Sn3IG0pmPLzzE=", "sig": "MEUCIAgF8/WoelifgC8X9//dkgdiYme7eZMqhfN5lGvYCyVJAiEA6v8U2Az3zcGv0yd8J4i+mR9zTL0TUlpMuGRpTFlUOvg="}], "opened": {"1": {"salt": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "data": "eyJraW5kIjogIm1hbnVhbCIsICJiYW5rIjogIlRlc3QgYmFuayIsICJjdXJyZW5jeSI6ICJHQlAiLCAiYW1vdW50IjogIjEyMDQuMTYifQ=="}}}""".toByteArray())
+        val file=parse("""{"format": "asof-seal/1", "key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEj2Fbj/9VU7El46/jHaqTCcMzlbkGo+0Kq1duODAKFNuZ4NrW8OMTR+rbVEAqPrXwee+EYnvDxPNDk2pbQusk3w==", "entries": [{"time": 1798532040000, "commit": "naFz9bLwoknLvgp4H2WtViZi/H6a2hqbfGTvWq4qmp0=", "sig": "MEUCIQCGnIDf+T4r8/rO17+8yo6Capv09jjzIXWuIwmchpiNWAIgG0DXGYJZRaIl4A8fIE9UEJmpoEDMSVBN8HhN3dWcgIA="}, {"time": 1798618440000, "commit": "tYNMxewjPQB9aLW7OZysOglHR8hacl5BztO/FK3kgSQ=", "sig": "MEQCID/MlrUO+4wRsVsYQyrti1I29xXV5um2z0sgOe4VRKiUAiBqYa7tPEJtfx5u4zdo6a94HE71qG/jYQ99Pi09yhNGng=="}], "opened": {"1": {"salt": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=", "data": "eyJraW5kIjogImJhbmsiLCAiZW52aXJvbm1lbnQiOiAicHJhY3RpY2UiLCAiY291bnRyeSI6ICJHQiIsICJiYW5rIjogIlRlc3QgYmFuayIsICJzb3VyY2UiOiAiUHJhY3RpY2UgYmFuayIsICJob2xkZXIiOiAiIiwgIm51bWJlciI6ICIiLCAiYWNjb3VudCI6ICJzYW1wbGUiLCAiY3VycmVuY3kiOiAiR0JQIiwgImFtb3VudCI6ICIxMjA0LjE2IiwgInJlcGx5IjogIjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCAic2lnbmVkIjogZmFsc2V9"}}}""".toByteArray())
         val log=file.list("entries").map { Sealed(it.integer("time"),it.text("commit").bytes64(),it.text("sig").bytes64()) }
         val shown=file.required("opened").required("1")
         assertEquals(2,log.size)

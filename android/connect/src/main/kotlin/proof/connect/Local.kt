@@ -41,9 +41,16 @@ internal fun authorize(data:com.fasterxml.jackson.databind.JsonNode,bank:Bank=Ba
 internal class Profile(val name:String,val region:String)
 internal class Plan(val connection:Connection,val enabled:Boolean,val id:String=UUID.randomUUID().toString())
 internal class Row(val time:Long,val reading:Reading,val sealed:Boolean=false)
+internal val Row.utcDay:Long get() = Math.floorDiv(time,86_400_000L)
+
+// Rows are newest first. Anchor the chart to the last saved day, even during an outage.
+internal fun List<Row>.inWindow(days:Int):List<Row> {
+    val latest=firstOrNull()?.utcDay ?: return emptyList()
+    return takeWhile { latest-it.utcDay < days }
+}
 internal class Summary(val bank:Bank,val active:Boolean,val lastIssue:Boolean,val rows:List<Row>,val fingerprint:String,
                        val identifiers:Boolean)
-internal class Dashboard(val profile:Profile,val summaries:List<Summary>,val manual:List<ManualLog>)
+internal class Dashboard(val profile:Profile,val summaries:List<Summary>)
 
 internal class Local(private val ctx:Context) {
     private val prefs=ctx.getSharedPreferences("connect",Context.MODE_PRIVATE)
@@ -127,7 +134,6 @@ internal class Local(private val ctx:Context) {
         check(edit.commit())
     }
     fun connect(link:Connection,daily:Boolean,banks:Banks=Banks(),first:Observation?=null) {
-        check(BuildConfig.DEMO)
         val observation=first ?: banks.fetch(link)
         synchronized(lock) {
             check(exists() && plan(link.bank)==null)
@@ -139,7 +145,7 @@ internal class Local(private val ctx:Context) {
     fun dashboard():Dashboard=synchronized(lock) {
         val info=load("profile")!!
         val log=runCatching { sealLog()?.also { Seal.verify(it.key,it.chain) } }.getOrNull()
-        val list=if(!BuildConfig.DEMO) emptyList() else Bank.entries.mapNotNull { bank ->
+        val list=Bank.entries.mapNotNull { bank ->
             val plan=plan(bank) ?: return@mapNotNull null
             val rows=recordKeys(plan.id).map { key ->
                 val o=load(key)!!
@@ -153,10 +159,7 @@ internal class Local(private val ctx:Context) {
                 .digest(plan.connection.publicKey.bytes64()).base64() else ""
             Summary(bank,plan.enabled,prefs.contains(plan.id),rows,fp,plan.connection.identifiers)
         }
-        val manual=prefs.all.keys.filter { it.startsWith("manual/") }.sorted().map { id ->
-            ManualLog.decode(id,load(id)!!)
-        }
-        Dashboard(Profile(info.text("name"),info.text("country")),list,manual)
+        Dashboard(Profile(info.text("name"),info.text("country")),list)
     }
 
     fun exportBunq(time:Long):ByteArray=synchronized(lock) {
@@ -170,26 +173,6 @@ internal class Local(private val ctx:Context) {
     // The whole sealed chain, showing only the reading the user chose.
     fun exportSeal(bank:Bank,time:Long):ByteArray=synchronized(lock) {
         checkNotNull(sealLog()).export(checkNotNull(plan(bank)).id,time)
-    }
-
-    // Manual logs have no provider token, network transport or scheduled work.
-    private fun saveManual(log:ManualLog) {
-        check(exists() && log.id.startsWith("manual/"))
-        check(prefs.edit().putString(log.id,encrypted(log.id,log.encode())).commit())
-    }
-    fun addBank(details:BankDetails,currency:java.util.Currency=currencyChoices(details.region).first())=synchronized(lock) {
-        val id="manual/"+UUID.randomUUID()
-        saveManual(ManualLog(id,details,currency,emptyList()))
-        id
-    }
-    fun addBalance(id:String,minor:Long)=synchronized(lock) {
-        require(id.startsWith("manual/"))
-        val log=ManualLog.decode(id,load(id)!!)
-        saveManual(log.record(ManualEntry(System.currentTimeMillis(),minor)))
-    }
-    fun removeBank(id:String)=synchronized(lock) {
-        require(id.startsWith("manual/"))
-        check(prefs.edit().remove(id).commit())
     }
 
     private fun schedule(p:Plan) {
@@ -241,7 +224,6 @@ internal class Local(private val ctx:Context) {
     }
 
     fun starlingDetails(account:String,banks:Banks=Banks()):StarlingDetails? = synchronized(gates.getValue(Bank.STARLING)) {
-        check(BuildConfig.DEMO)
         val p=synchronized(lock) { checkNotNull(plan(Bank.STARLING)) }
         require(p.connection.identifiers && p.connection.account==account)
         val active=checkNotNull(fresh(p,System.currentTimeMillis()))
@@ -249,7 +231,7 @@ internal class Local(private val ctx:Context) {
     }
 
     fun upgradeStarling(link:Connection)=synchronized(gates.getValue(Bank.STARLING)) {
-        require(BuildConfig.DEMO && link.bank==Bank.STARLING && link.identifiers)
+        require(link.bank==Bank.STARLING && link.identifiers)
         synchronized(lock) {
             val p=checkNotNull(plan(Bank.STARLING))
             require(p.connection.account==link.account)
@@ -258,7 +240,6 @@ internal class Local(private val ctx:Context) {
     }
 
     fun sync(bank:Bank,jobId:String?=null,banks:Banks=Banks(),now:()->Long=System::currentTimeMillis) {
-        if(!BuildConfig.DEMO) return
         synchronized(gates.getValue(bank)) {
             var p=synchronized(lock) {
                 val current=plan(bank) ?: return

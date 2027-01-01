@@ -1,7 +1,6 @@
 package proof.connect
 
 import java.text.Normalizer
-import java.util.Currency
 import java.util.Locale
 
 private fun localeFor(code:String) = Locale.Builder().setRegion(code).build()
@@ -28,7 +27,7 @@ internal fun matchingCountries(query:String):List<String> {
         (key.isNotEmpty() && country(it).foldName().contains(key)) }.sortedBy { it != exact }
 }
 
-// Shortcuts, not a branch registry. A name can always be supplied manually.
+// Shortcuts, not a branch registry.
 internal val indianBanks = mapOf(
     "SBIN" to "State Bank of India", "HDFC" to "HDFC Bank", "ICIC" to "ICICI Bank",
     "UTIB" to "Axis Bank", "KKBK" to "Kotak Mahindra Bank", "PUNB" to "Punjab National Bank",
@@ -148,9 +147,9 @@ internal const val PLAID_BANK = "Flexible Platypus Open Banking"
 internal const val MOCK_BANK = "Mock Bank"
 internal const val STARLING_BANK = "Starling Bank"
 
-internal fun directoryBanks(region:String,query:String,demo:Boolean=BuildConfig.DEMO):List<String> {
+internal fun directoryBanks(region:String,query:String):List<String> {
     val names=bankChoices(region,query)
-    if(!demo || region!="GB") return names
+    if(region!="GB") return names
     val term=query.foldName()
     val samples=buildList {
         if("$PLAID_BANK Plaid".foldName().contains(term)) add(PLAID_BANK)
@@ -162,8 +161,8 @@ internal class BankHit(val region:String,val name:String)
 
 // The selected country first. Two letters or more also search every other listed country,
 // so a bank abroad is found without changing country first.
-internal fun searchBanks(region:String,query:String,demo:Boolean=BuildConfig.DEMO):List<BankHit> {
-    val local=directoryBanks(region,query,demo).map { BankHit(region,it) }
+internal fun searchBanks(region:String,query:String):List<BankHit> {
+    val local=directoryBanks(region,query).map { BankHit(region,it) }
     val term=query.foldName()
     if(term.length<2) return local
     return local+suggestions.keys.filter { it!=region }
@@ -180,58 +179,23 @@ internal val Bank.bankName get() = when(this) {
 // Where the account is held. Each connection reaches one country's test bank.
 internal val Bank.region get() = when(this) { Bank.BUNQ -> "NL"; Bank.SIMPLEFIN -> "US"; else -> "GB" }
 
-// The country's own currency, then the three most common in foreign-currency accounts, then every currency a country uses.
-internal fun currencyChoices(region:String):List<Currency> =
-    (listOfNotNull(currencyFor(region))+listOf("USD","EUR","GBP").map(Currency::getInstance)+
-        countries.mapNotNull(::currencyFor).sortedBy { it.currencyCode }).distinct()
-
-internal fun matchingCurrencies(region:String,query:String):List<Currency> {
-    val key=query.foldName()
-    return currencyChoices(region).filter {
-        key.isEmpty() || it.currencyCode.foldName().contains(key) || it.getDisplayName(Locale.ENGLISH).foldName().contains(key) }
-}
-
-internal fun localProviders(region:String, demo:Boolean=BuildConfig.DEMO) = if(!demo) emptyList() else when(region) {
+internal fun localProviders(region:String) = when(region) {
     "GB" -> listOf(Bank.STARLING,Bank.TRUELAYER,Bank.PLAID)
     "AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV",
     "LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE" -> listOf(Bank.BUNQ)
     else -> emptyList()
 }
 
-internal enum class BankCode(val label:String,val hint:String,val format:Regex,val numeric:Boolean=false) {
-    IFSC("IFSC code","4 letters, 0, then 6 letters or digits",Regex("[A-Z]{4}0[A-Z0-9]{6}")),
-    ROUTING("ABA routing number","9 digits",Regex("[0-9]{9}"),true),
-    SORT("Sort code","6 digits",Regex("[0-9]{6}"),true),
-    BSB("BSB","6 digits",Regex("[0-9]{6}"),true),
-    TRANSIT("Transit and institution","5 branch digits, then 3 institution digits",Regex("[0-9]{8}"),true),
-    BIC("SWIFT / BIC","8 or 11 letters or digits",Regex("[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?"))
+// The test connection behind a listed bank, or null when AsOf cannot read it yet.
+internal fun sandboxFor(region:String,name:String):Bank? = when {
+    name=="bunq" -> Bank.BUNQ
+    region!="GB" -> null
+    name==STARLING_BANK -> Bank.STARLING
+    name==PLAID_BANK -> Bank.PLAID
+    name==MOCK_BANK -> Bank.TRUELAYER
+    else -> null
 }
-
-internal fun bankCode(region:String) = when(region) {
-    "IN" -> BankCode.IFSC
-    "US" -> BankCode.ROUTING
-    "GB" -> BankCode.SORT
-    "AU" -> BankCode.BSB
-    "CA" -> BankCode.TRANSIT
-    else -> BankCode.BIC
-}
-
-internal fun cleanCode(raw:String) = raw.filterNot { it.isWhitespace() || it == '-' }.uppercase(Locale.ROOT)
 
 internal fun searchIfsc(region:String,query:String) =
-    if(region=="IN") cleanCode(query).takeIf { BankCode.IFSC.format.matches(it) }.orEmpty() else ""
-
-internal fun codeIssue(region:String,code:String,pick:String):String? {
-    if(code.isEmpty()) return null
-    val kind = bankCode(region)
-    if(!kind.format.matches(code)) return kind.hint
-    if(kind == BankCode.BIC && code.substring(4,6) != region) return "Use a BIC for ${country(region)}."
-    if(kind == BankCode.IFSC && pick.isNotEmpty()) {
-        val prefix = indianBanks.entries.firstOrNull { it.value == pick }?.key
-        if(prefix != null && !code.startsWith(prefix)) return "An IFSC for $pick starts with ${prefix}0."
-    }
-    return null
-}
-
-internal fun currencyFor(region:String):Currency? =
-    runCatching { Currency.getInstance(localeFor(region)) }.getOrNull()?.takeIf { it.defaultFractionDigits>=0 }
+    if(region=="IN") query.filterNot { it.isWhitespace() || it=='-' }.uppercase(Locale.ROOT)
+        .takeIf { it.matches(Regex("[A-Z]{4}0[A-Z0-9]{6}")) }.orEmpty() else ""
