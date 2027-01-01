@@ -34,7 +34,7 @@
 
     <aside class="standing" aria-label="Status">
       <strong>Where this stands</strong>
-      <p>The format, a checker and a working browser demo exist and are tested against each other. The AsOf app does not write sealed logs yet. Its Android test version, AsOf Demo, seals the balances it fetches. Bank connections run against test systems only. Nothing here is a product you can rely on today.</p>
+      <p>The format, a checker and a working browser demo exist and are tested against each other. The Android test app seals the balances it fetches. Bank connections run against test systems only. Nothing here is a product you can rely on today.</p>
     </aside>
 
     <div class="contents" role="navigation" aria-label="Contents">
@@ -110,7 +110,7 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
 
     <section id="bank">
       <h2>7. Balances signed by a bank</h2>
-      <p>A typed balance is what the owner typed. A stronger entry is one where the bank itself signed the amount.</p>
+      <p>AsOf records only balances it fetched. Nobody can type one in, and the checker rejects an entry that was typed. The strongest entry is one where the bank itself signed the amount.</p>
       <p>bunq signs its replies. AsOf Demo stores each signed reply exactly as received and can export one for somebody else to check. Our tests against bunq’s test system on 30 December 2026 found that bunq issues a different signing key to every installation. A signature alone is therefore no evidence, because anyone can make a key. The checker asks bunq which key it issued and compares.</p>
       <p>Most banks do not sign their replies. For those, a reading fetched over a secure connection is still only the phone’s word for what the bank said.</p>
       <p>A fetched entry records the bank, its country and, when the bank’s reply gives them, the account holder’s name and the account number. bunq’s signed reply gives both. Starling gives both in separate unsigned replies, once the owner allows it. The checker lists each one, or says the bank did not report it.</p>
@@ -119,11 +119,11 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
     <section id="limits">
       <h2>8. What it cannot prove</h2>
       <ul>
-        <li><b>That the amount was true.</b> A typed entry proves what was typed and that it was not changed afterwards.</li>
+        <li><b>That the amount was true.</b> A sealed entry proves what the phone recorded and that it was not changed afterwards. Unless the bank signed the reply, a modified app could have recorded something else.</li>
         <li><b>When it was written, on its own.</b> Times come from the phone’s clock. The checker flags a clock that went backwards or an entry dated in the future.</li>
         <li><b>That the history is the only one.</b> The owner can erase the app, set the clock back and write a new log. Only a head saved earlier by someone else exposes that.</li>
         <li><b>Your balance now.</b> A saved balance can be out of date the moment after it is saved.</li>
-        <li><b>That the account is yours.</b> A typed entry names no holder and no account number. A fetched entry repeats what the bank’s reply said, and unless the bank signed that reply the phone is the only witness. Nothing shows that the person presenting a log is the holder. A reviewer still matches the name to an ID.</li>
+        <li><b>That the account is yours.</b> An entry repeats what the bank’s reply said, and unless the bank signed that reply the phone is the only witness. Nothing shows that the person presenting a log is the holder. A reviewer still matches the name to an ID.</li>
       </ul>
       <p>Fully tamper-proof storage that depends on nobody else is not possible against the person who owns the phone. What is possible is to make every change visible to anyone who looked before.</p>
     </section>
@@ -134,11 +134,11 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
         <thead><tr><th scope="col">Part</th><th scope="col">State</th></tr></thead>
         <tbody>
           <tr><td>Log format and checker (<a href="{{repository}}/blob/main/verify_seal.py" rel="noopener noreferrer">verify_seal.py</a>)</td><td>Built and tested</td></tr>
-          <tr><td>Android implementation of the format (<a href="{{repository}}/blob/main/android/connect/src/main/kotlin/proof/connect/Seal.kt" rel="noopener noreferrer">Seal.kt</a>)</td><td>Built and tested. Not yet used by the app.</td></tr>
+          <tr><td>Android implementation of the format (<a href="{{repository}}/blob/main/android/connect/src/main/kotlin/proof/connect/Seal.kt" rel="noopener noreferrer">Seal.kt</a>)</td><td>Built and tested. Used by the Android test app.</td></tr>
           <tr><td>Browser implementation in the <a href="/demo#seal">demo</a></td><td>Built. Its logs pass the Python checker.</td></tr>
           <tr><td>Export and check of a bunq-signed balance</td><td>Built. Test system only. A full run with a bunq test account is still to do.</td></tr>
-          <tr><td>Phone app writing a sealed log</td><td>Not built</td></tr>
-          <tr><td>Signing key held in the phone’s secure hardware</td><td>Not built</td></tr>
+          <tr><td>Phone app writing a sealed log</td><td>Built in the Android test app. Checked on an emulator, not yet on a physical phone.</td></tr>
+          <tr><td>Signing key held in the phone’s secure hardware</td><td>The key is made in the Android Keystore and cannot be exported. Proof that it sits in secure hardware is not built.</td></tr>
           <tr><td>iPhone</td><td>Not built</td></tr>
           <tr><td>Connections to real customer accounts</td><td>None</td></tr>
         </tbody>
@@ -148,7 +148,7 @@ python3 verify_seal.py asof-log.json --pin HEAD</pre>
     <section id="next">
       <h2>10. Where we are heading</h2>
       <ul>
-        <li><b>Hardware keys.</b> Hold the signing key in the phone’s secure hardware, with a certificate from the phone maker showing that the genuine app on an unmodified phone made the signatures.</li>
+        <li><b>Hardware keys.</b> Add a certificate from the phone maker showing that the signing key sits in secure hardware and that the genuine app on an unmodified phone made the signatures.</li>
         <li><b>Witnesses.</b> Make it one tap to send a head to a person or a service you choose, so a pin exists before you need it.</li>
         <li><b>More bank-signed balances.</b> Add banks that sign what they send, and study ways to prove what a bank sent when it does not.</li>
         <li><b>A bridge during an outage.</b> If a lender could trust a sealed, bank-signed record, it could cover a customer while their bank is down and be repaid first when the bank returns. This is an idea we are studying. AsOf does not offer credit, holds no licence or approval to do so, and makes no promise that it will.</li>

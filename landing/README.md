@@ -41,7 +41,7 @@ Verify the homepage, waitlist validation, demo, history, privacy, terms, /health
 
 ## Content and identity
 
-Edit `questions.mjs` to change the visible FAQ, JSON-LD answers and the plain text guides together. The build publishes a linked index at `/llms.txt` and the full answers at `/llms-full.txt`. The X large image and Open Graph card use the same 1200 × 630 artwork. Keep the distinction between a manual entry and a live balance explicit. The Android app is in testing. There is no public store offer or rating to publish.
+Edit `questions.mjs` to change the visible FAQ, JSON-LD answers and the plain text guides together. The build publishes a linked index at `/llms.txt` and the full answers at `/llms-full.txt`. The X large image and Open Graph card use the same 1200 × 630 artwork. Keep the distinction between a saved balance and a live one explicit. Never describe typing a balance in. The Android app is in testing. There is no public store offer or rating to publish.
 
 The app tile is `src/mark.svg`. Use the dotted A in `src/brand/symbol.svg` without a background, or `src/brand/asof.svg` for the full wordmark. Both have white versions with the `-reverse` suffix. The [identity sheet](src/brand/identity.png) shows its use on light and dark backgrounds. The [social image](src/brand/social.png) is 1200 × 630. The wordmark uses outlined Inter Bold lettering. The Android adaptive icon uses the same dotted A with extra room for launcher masks. Only web assets on the build list are published.
 

@@ -41,7 +41,7 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   assert.ok(paper.includes('<link rel="canonical" href="' + site + '/whitepaper">'));
   assert.ok(read('sitemap.xml').includes('<loc>' + site + '/whitepaper</loc>'));
   assert.ok(html.includes('href="/whitepaper"') && read('llms.txt').includes(site + '/whitepaper'));
-  for (const claim of ['The AsOf app does not write sealed logs yet', 'AsOf does not offer credit', 'AsOf does not offer or arrange insurance', 'That the account is yours', 'href="/demo#seal"']) {
+  for (const claim of ['Bank connections run against test systems only', 'AsOf does not offer credit', 'AsOf does not offer or arrange insurance', 'That the account is yours', 'href="/demo#seal"']) {
     assert.ok(paper.includes(claim), claim);
   }
   // Brand page: every file it links to is published.
@@ -54,7 +54,7 @@ test('public build keeps canonical URLs, social cards, answers and app identity 
   for (const file of linked) assert.ok(read(file, null).length);
   // The roadmap says what is not built and offers no credit.
   const roadmap = html.split('id="next"')[1].split('</section>')[0];
-  for (const claim of ['Not in the app yet', 'AsOf does not offer credit or insurance']) assert.ok(roadmap.includes(claim), claim);
+  for (const claim of ['Working with test accounts', 'AsOf does not offer credit or insurance']) assert.ok(roadmap.includes(claim), claim);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
   const find = type => graph.find(node => node['@type'] === type);
   assert.equal(find('WebSite').url, site + '/');

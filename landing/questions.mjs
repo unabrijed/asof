@@ -12,18 +12,18 @@ export const questions = [
   {
     id: 'seal',
     title: 'Can I prove my balance to someone else?',
-    answer: 'Not yet. Today a saved balance is your own note. We are building a seal that signs each entry on your phone and chains it to the one before, so anyone you show it to can check it wasn’t edited later. The seal shows what you typed, not what your bank holds. It runs in the browser demo today and is not in the app yet. The whitepaper lists what it cannot prove.',
+    answer: 'Not for a real account yet. The Android test app seals each balance it fetches, so anyone you show it to can check it wasn’t edited later. It works with test accounts only. The seal is made by your phone, so it is not your bank’s signature. The whitepaper lists what it cannot prove.',
     link: { path: '/whitepaper', label: 'Read the whitepaper' }
   },
   {
     id: 'bank-access',
     title: 'Does AsOf need my bank login?',
-    answer: 'No. You type the balance yourself. The offline Android app has no internet permission and never asks for your banking password. Test bank connections live only in the separate AsOf Demo app.'
+    answer: 'AsOf never asks for your banking password. You approve read-only access with your bank or a connection provider, and the balance is saved on your phone. You can’t type a balance in, because then nobody could trust it. Today only test accounts connect.'
   },
   {
     id: 'history',
-    title: 'What happens if I skip a day or enter a balance twice?',
-    answer: 'Skipped days stay blank. A second entry for the same bank log on the same UTC day replaces the first. Each log keeps the latest 30 days you actually recorded.'
+    title: 'What happens if a day is missed or fetched twice?',
+    answer: 'Missed days stay blank. A second reading on the same UTC day replaces the first in your history, and the sealed log keeps both. Each account keeps its latest 30 recorded days.'
   },
   {
     id: 'privacy',

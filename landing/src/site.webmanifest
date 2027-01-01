@@ -1,7 +1,7 @@
 {
   "name": "AsOf — See your last saved bank balance offline",
   "short_name": "AsOf",
-  "description": "If your bank app is down, see the last balance you entered by hand and when you saved it, even offline.",
+  "description": "If your bank app is down, see the last balance saved from your bank, and when, even offline.",
   "lang": "en-GB",
   "start_url": "./",
   "display": "browser",

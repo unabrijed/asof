@@ -24,7 +24,7 @@ const waitlistOpen = !VERCEL_ENV || Boolean(process.env.SUPABASE_DB_PASSWORD &&
 const name = 'AsOf';
 const repository = 'https://github.com/unabrijed/asof';
 const title = `${name} — See your last saved bank balance offline`;
-const description = 'Bank app down? AsOf shows the last balance you entered by hand and when you saved it, even offline. ' +
+const description = 'Bank app down? AsOf shows the last balance saved from your bank, and when, even offline. ' +
   (waitlistOpen ? 'Join the waitlist for Android and iPhone launch updates.' : 'Keep an encrypted record on your phone.');
 const home = site + '/';
 const socialFile = waitlistOpen ? 'brand/social-waitlist.png' : 'brand/social.png';
@@ -51,7 +51,7 @@ const schema = {
       operatingSystem: 'Android 11 or later', softwareRequirements: 'Device screen lock',
       image: home + 'brand/icon-512.png', headline: 'Your balance, offline.',
       softwareHelp: { '@id': home + '#faq' }, sameAs: repository,
-      featureList: ['Manual balance entry', 'Offline history for 30 recorded days', 'On-device encryption']
+      featureList: ['Balances read from the bank', 'Offline history for 30 recorded days', 'On-device encryption']
     },
     {
       '@type': 'FAQPage', '@id': home + '#faq', url: home + '#faq', name: name + ' questions',
