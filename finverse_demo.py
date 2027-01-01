@@ -49,6 +49,8 @@ class Finverse(Gateway):
             "client_id":self.client,"user_id":"asof-"+secrets.token_hex(8),"redirect_uri":self.redirect,
             "state":ticket["state"],"grant_type":"client_credentials","response_mode":"form_post",
             "response_type":"code","institution_id":BANK,"link_mode":"test",
+            # The default calls the redirect address in the background and never returns the browser.
+            "ui_mode":"auto_redirect",
             "products_requested":["ACCOUNTS"]})["link_url"]
         target=url.urlsplit(link)
         if target.scheme!="https" or not re.fullmatch(r"link\.[a-z]+\.finverse\.net",target.netloc):

@@ -60,7 +60,7 @@ class BankChecks(unittest.TestCase):
             self.assertEqual(code, 200)
             start = json.loads(data)
             sent = call.call_args.args[3]
-            self.assertEqual((sent["institution_id"], sent["link_mode"]), ("testbank", "test"))
+            self.assertEqual((sent["institution_id"], sent["link_mode"], sent["ui_mode"]), ("testbank", "test", "auto_redirect"))
             self.assertEqual(sent["state"], start["state"])
             code, page = visit("/finverse/callback", query="state="+start["state"]+"&code=synthetic")
             self.assertEqual(code, 200)
