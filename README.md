@@ -116,6 +116,21 @@ The dashboard works without credentials. Use Vercel's environment settings for s
 | TrueLayer Data v1 | `TRUELAYER_CLIENT_ID`, `TRUELAYER_CLIENT_SECRET` | `/truelayer/callback` |
 | Starling | `STARLING_CLIENT_ID`, `STARLING_CLIENT_SECRET` | `/callback` |
 
+### Developer accounts
+
+| Platform | Sign up or sign in | Used for |
+| --- | --- | --- |
+| Starling | [developer.starlingbank.com](https://developer.starlingbank.com/signup) | UK sandbox |
+| TrueLayer | [console.truelayer.com](https://console.truelayer.com/) | UK sandbox, needs the callback below |
+| Plaid | [dashboard.plaid.com](https://dashboard.plaid.com/signup) | Sandbox keys |
+| bunq | [bunq.com/developers](https://www.bunq.com/developers), [docs](https://doc.bunq.com/) | New sandbox users are [paused](https://doc.bunq.com/sandbox-users) |
+| SimpleFIN | [beta-bridge.simplefin.org](https://beta-bridge.simplefin.org/) | Public demo, no account needed |
+| Yapily | [console.yapily.com](https://console.yapily.com/) | Not integrated |
+| Tink | [console.tink.com](https://console.tink.com/) | Not integrated |
+| Enable Banking | [enablebanking.com](https://enablebanking.com/sign-in/) | Not integrated |
+| Google Play | [play.google.com/console](https://play.google.com/console/signup) | Android release |
+| Apple | [developer.apple.com](https://developer.apple.com/programs/enroll/) | iPhone release |
+
 For local Plaid tests, put one complete pair of sandbox credentials in `.env` at the repository root and restart the server. Exported Plaid settings take precedence over the file. The original `PLAID_CLIENT_ID` pair wins if both pairs are complete. Vercel uses its own environment settings.
 
 For the hosted demo, register `https://useasof.com/callback` with Starling and `https://useasof.com/truelayer/callback` with TrueLayer. Compile the same hostname into Android. The gateway uses `ASOF_HOST` or `VERCEL_PROJECT_PRODUCTION_URL`. Configure [Android App Links](android/README.md#app-links) for that host. The health flags describe configuration only.
