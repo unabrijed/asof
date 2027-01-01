@@ -646,6 +646,58 @@ body:not(:has(.tour)) .waves { display: none }
   .web-nav { width: 100%; height: auto; margin-top: 10px; gap: 0; justify-content: space-between }
   .web-nav a { flex: 1 1 auto; justify-content: center; padding: 0 8px; white-space: nowrap }
 }
+
+/* Countries on the checks page. */
+.countries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px }
+.countries button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 17px; border-radius: 99px; background: var(--soft); font-size: 14px; font-weight: 550 }
+.countries [aria-pressed=true] { background: var(--ink); color: #fff }
+.checks-main #check-summary { margin-top: 26px }
+.provider { position: relative; overflow: hidden }
+.provider[hidden] { display: none }
+
+/* Loaders. They show only while something is being waited for. */
+@keyframes spin { to { rotate: 1turn } }
+@keyframes slide { from { translate: -100% } to { translate: 350% } }
+@keyframes shimmer { to { background-position: -100% 0 } }
+.provider[data-status=running]::after { content: ""; position: absolute; left: 0; bottom: 0; width: 30%; height: 3px; border-radius: 3px; background: var(--ink); animation: slide 1.3s ease-in-out infinite }
+.provider[data-stage=reading] .answer:empty { display: block; width: 62%; height: 38px; border-radius: 12px; background: linear-gradient(90deg,#ececeb 30%,#f8f8f7 50%,#ececeb 70%) 100% 0/300% 100%; animation: shimmer 1.4s linear infinite }
+.busy { gap: 9px }
+.busy::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite }
+
+/* Before the first check ends there is no result, so no tick. */
+#verdict:not(:has(p)) strong::before { content: ""; background: none; border: 3px solid #fff; border-right-color: transparent; animation: spin .7s linear infinite }
+
+/* Motion. Views cross-fade, and the parts they share travel to their new place. */
+@media (prefers-reduced-motion:reduce) {
+  .provider[data-status=running]::after { animation: none; width: 100% }
+  .provider[data-stage=reading] .answer:empty, .busy::before, #verdict:not(:has(p)) strong::before { animation: none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation: auto }
+  ::view-transition { pointer-events: none }
+  ::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: var(--ease) }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms }
+  .mast { view-transition-name: mast }
+  .tour-copy { view-transition-name: copy }
+  .stage .device { view-transition-name: phone }
+  .stage .bank { view-transition-name: bank }
+  .provider[data-id=starling] { view-transition-name: starling }
+  .provider[data-id=plaid] { view-transition-name: plaid }
+  .provider[data-id=simplefin] { view-transition-name: simplefin }
+  .provider[data-id=finverse] { view-transition-name: finverse }
+  .provider[data-id=truelayer] { view-transition-name: truelayer }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) } }
+  @keyframes reveal { from { clip-path: inset(-10px 100% -10px -10px) } to { clip-path: inset(-10px) } }
+  @keyframes shake { 20%, 60% { transform: translateX(-5px) } 40%, 80% { transform: translateX(5px) } }
+  ::view-transition-new(copy) { animation-name: rise; animation-duration: 380ms; animation-timing-function: var(--ease) }
+  ::view-transition-old(copy) { animation-duration: 120ms }
+  #walk-line, #plot svg { animation: reveal 700ms var(--ease) }
+  .asof-app.broken .snapshot, #verdict.broken { animation: shake 380ms ease-in-out }
+  .provider .answer:not(:empty) { animation: rise 420ms var(--ease) }
+  :root { interpolate-size: allow-keywords }
+  .fold::details-content, .steps::details-content { height: 0; overflow: clip; transition: height 260ms var(--ease), content-visibility 260ms allow-discrete }
+  .fold[open]::details-content, .steps[open]::details-content { height: auto }
+}
 </style>
 <noscript><style>
   .home .workspace, .home .tour-view, .home .endnote, .home .web-nav, .home [data-guide] { display: none }

@@ -124,7 +124,8 @@ async function run() {
       await capture('asof-tour-saved-' + width);
       await click('#tour-next');
       await click('#bank-retry');
-      assert.match(await content('#bank-status'), /Tried 1 time/);
+      assert.equal(await content('#bank-status'), 'Trying…');
+      await page.waitForFunction(() => /Tried 1 time/.test(document.querySelector('#bank-status').textContent));
       await ensureFit('tour outage ' + width);
       await capture('asof-tour-outage-' + width);
       await click('#tour-next');
@@ -257,12 +258,19 @@ async function run() {
         assert.equal(await page.isVisible('.return-link'), true);
         assert.equal(await page.isVisible('.journal'), false);
         if (url === '/checks') {
+          await click('[data-country=SG]');
+          assert.deepEqual(await page.$$eval('.provider:not([hidden])', rows => rows.map(row => row.dataset.id)), ['finverse']);
+          assert.equal(await page.evaluate(() => location.hash), '#SG');
+          await click('[data-country=US]');
+          assert.deepEqual(await page.$$eval('.provider:not([hidden])', rows => rows.map(row => row.dataset.id)), ['simplefin']);
           await click('[data-id=simplefin] button');
           await page.waitForSelector('[data-id=simplefin][data-status=passed]');
           assert.match(await content('#check-summary'), /1 of 1 checks passed/);
           if (width === 390) await capture('asof-checks');
           await click('#clear');
           assert.equal(await page.isDisabled('#download'), true);
+          await click('[data-country=""]');
+          assert.equal(await page.locator('.provider:not([hidden])').count(), 5);
         }
       }
       console.log(engine, width, 'flows checked');

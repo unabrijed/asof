@@ -65,6 +65,14 @@ function make(tag, text) {
   return node;
 }
 
+// Animates a change of view. Without support, or with reduced motion, the change just happens.
+function move(update) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return update();
+  const view = document.startViewTransition(update);
+  view.ready.catch(() => {}); // A newer change can skip this animation.
+  return view.updateCallbackDone;
+}
+
 // Include the full extent of the selected series, using evenly spaced, rounded labels.
 function scaleFor(values) {
   const low = Math.min(...values), high = Math.max(...values);
@@ -321,9 +329,9 @@ function render() {
   $('#reset').hidden = !accounts.some(a => a.initial !== a.samples.at(-1));
   renderEntries(history);
   draw();
-  if (inSeal()) renderSeal();
-  else if (inTour()) renderTour();
-  else syncSeals().catch(() => {});
+  if (inSeal()) return renderSeal();
+  if (inTour()) return renderTour();
+  syncSeals().catch(() => {});
 }
 
 function notify(message, undo) {
@@ -347,14 +355,14 @@ function notify(message, undo) {
   feedback.append(dismiss);
 }
 for (const button of $$('[data-index]')) {
-  button.onclick = () => {
+  button.onclick = () => move(() => {
     account = accounts[Number(button.dataset.index)];
     feedback.replaceChildren();
-    render();
-  };
+    return render();
+  });
 }
 for (const button of $$('[data-days]')) {
-  button.onclick = () => { days = Number(button.dataset.days); render() };
+  button.onclick = () => move(() => { days = Number(button.dataset.days); render() });
 }
 $('#visibility').onclick = () => {
   masked = !masked;
@@ -460,14 +468,15 @@ outage.onclose = () => {
   $('#saved-example').hidden = true;
   $('#try-outage').focus({preventScroll:true});
 };
-window.onhashchange = () => {
+window.onhashchange = () => move(() => {
   selectedAge = 0;
   month = monthStart(lastDay);
   syncLayout();
-  render();
+  const shown = render();
   $('#heading').focus({preventScroll:true});
   window.scrollTo(0,0);
-};
+  return shown;
+});
 // Sealed log. The same format as verify_seal.py and Seal.kt, built with WebCrypto.
 const text = new TextEncoder();
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
@@ -701,13 +710,17 @@ async function renderTour() {
   if (walk === 3 && !entry) $('#tour-next').hidden = true;
 }
 function setWalk(step) {
-  restore(account.seal);
-  walk = step;
-  retries = 0;
-  $('#bank-status').textContent = '';
-  render();
-  $('#tour-title').focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  return move(() => {
+    restore(account.seal);
+    walk = step;
+    retries = 0;
+    endRetry();
+    $('#bank-status').textContent = '';
+    const shown = render();
+    $('#tour-title').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    return shown;
+  });
 }
 for (const button of $$('[data-walk]')) button.onclick = () => {
   if (button.dataset.walk === '1') walkSaved = false;
@@ -733,8 +746,20 @@ $('#walk-amount').oninput = () => {
   $('#walk-amount').removeAttribute('aria-invalid');
   $('#walk-issue').textContent = '';
 };
+let retry;
+function endRetry() {
+  clearTimeout(retry);
+  $('#bank-retry').disabled = false;
+  $('#bank-retry').classList.remove('busy');
+}
 $('#bank-retry').onclick = () => {
-  $('#bank-status').textContent = 'Still down. Tried ' + (++retries) + (retries === 1 ? ' time.' : ' times.');
+  $('#bank-retry').disabled = true;
+  $('#bank-retry').classList.add('busy');
+  $('#bank-status').textContent = 'Trying…';
+  retry = setTimeout(() => {
+    endRetry();
+    $('#bank-status').textContent = 'Still down. Tried ' + (++retries) + (retries === 1 ? ' time.' : ' times.');
+  }, 900);
 };
 $('#tour-next').onclick = async () => {
   if (walk < 3) return setWalk(walk + 1);

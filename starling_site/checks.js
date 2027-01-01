@@ -5,13 +5,36 @@ const clear = document.querySelector('#clear');
 const results = new Map();
 const running = new Map();
 
+// Animates a change of view. Without support, or with reduced motion, the change just happens.
+function move(update) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return update();
+  const view = document.startViewTransition(update);
+  view.ready.catch(() => {}); // A newer change can skip this animation.
+  return view.updateCallbackDone;
+}
+
+// The country lives in the address, so a link can open one country's checks.
+const countries = [...document.querySelectorAll('[data-country]')];
+function showCountry() {
+  const chosen = countries.find(button => button.dataset.country && '#' + button.dataset.country === location.hash) || countries[0];
+  for (const button of countries) button.setAttribute('aria-pressed', button === chosen);
+  for (const row of providers) row.hidden = Boolean(chosen.dataset.country) && !row.dataset.countries.split(' ').includes(chosen.dataset.country);
+  updateActions();
+}
+for (const button of countries) button.onclick = () => {
+  history.replaceState(null, '', '#' + button.dataset.country);
+  move(showCountry);
+};
+window.addEventListener('hashchange', () => move(showCountry));
+
 function updateActions() {
   const passed = [...results.values()].filter(result => result.status === 'passed').length;
-  const available = providers.filter(row => row.dataset.setup === 'Configured').length;
+  const shown = providers.filter(row => !row.hidden);
+  const available = shown.filter(row => row.dataset.setup === 'Configured').length;
   document.querySelector('#check-summary').textContent = running.size
     ? running.size + ' in progress · ' + passed + ' passed'
     : results.size ? passed + ' of ' + results.size + ' checks passed'
-    : available + ' of ' + providers.length + ' providers available';
+    : available + ' of ' + shown.length + (shown.length === 1 ? ' provider' : ' providers') + ' available';
   download.disabled = !results.size || running.size > 0;
   clear.disabled = !results.size && !running.size;
 }
@@ -20,6 +43,7 @@ function reset(row) {
   const id = row.dataset.id;
   const ready = row.dataset.setup === 'Configured';
   const button = row.querySelector('button');
+  delete row.dataset.stage;
   row.dataset.status = ready ? 'untested' : 'unconfigured';
   row.querySelector('small').textContent = ready ? '' : 'Not set up on this site yet.';
   row.querySelector('.answer').textContent = '';
@@ -132,6 +156,7 @@ async function run(row) {
     clearTimeout(timer);
     timer = setTimeout(() => controller.abort('timeout'), id === 'finverse' ? 60000 : 40000);
     status.textContent = 'Reading balance…';
+    row.dataset.stage = 'reading';
     button.textContent = 'Cancel';
     button.onclick = () => controller.abort('cancelled');
     started = performance.now();
@@ -152,16 +177,20 @@ async function run(row) {
   result.checkedAt = new Date().toISOString();
   result.durationMs = Math.round(performance.now() - started);
   results.set(id, result);
-  reset(row);
-  row.dataset.status = result.status;
-  status.textContent = result.error ? errors[result.error] :
-    'Passed in ' + (result.durationMs / 1000).toFixed(1) + ' s';
-  if (result.status === 'passed') {
-    row.querySelector('.answer').textContent = new Intl.NumberFormat('en-GB',
-      {style: 'currency', currency: result.currency, currencyDisplay: 'narrowSymbol'}).format(result.amount);
-    button.textContent = 'Run again';
-  }
-  updateActions();
+  move(() => {
+    if (results.get(id) !== result) return; // Cleared or run again meanwhile.
+    reset(row);
+    row.dataset.status = result.status;
+    status.textContent = result.error ? errors[result.error] :
+      'Passed in ' + (result.durationMs / 1000).toFixed(1) + ' s';
+    if (result.status === 'passed') {
+      // Hong Kong and Singapore dollars need their code: both would print as $.
+      row.querySelector('.answer').textContent = new Intl.NumberFormat('en-GB',
+        {style: 'currency', currency: result.currency, currencyDisplay: ['GBP', 'USD', 'EUR'].includes(result.currency) ? 'narrowSymbol' : 'code'}).format(result.amount);
+      button.textContent = 'Run again';
+    }
+    updateActions();
+  });
 }
 
 function clearResults() {
@@ -171,7 +200,7 @@ function clearResults() {
   providers.forEach(reset);
   updateActions();
 }
-clear.onclick = clearResults;
+clear.onclick = () => move(clearResults);
 window.addEventListener('pagehide', clearResults);
 download.onclick = () => {
   const checks = providers.map(row => results.get(row.dataset.id) ||
@@ -184,3 +213,4 @@ download.onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 clearResults();
+showCountry();

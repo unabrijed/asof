@@ -9,12 +9,19 @@
       <button class="action primary" id="download" disabled>Download results</button>
     </div>
   </div>
-  <p id="check-summary" role="status" aria-atomic="true"></p>
   <noscript>Enable JavaScript to run bank checks.</noscript>
+  <div class="countries" role="group" aria-label="Country">
+    <button type="button" data-country="" aria-pressed="true">All</button>
+    <button type="button" data-country="SG" aria-pressed="false"><span aria-hidden="true">🇸🇬</span>Singapore</button>
+    <button type="button" data-country="HK" aria-pressed="false"><span aria-hidden="true">🇭🇰</span>Hong Kong</button>
+    <button type="button" data-country="GB" aria-pressed="false"><span aria-hidden="true">🇬🇧</span>United Kingdom</button>
+    <button type="button" data-country="US" aria-pressed="false"><span aria-hidden="true">🇺🇸</span>United States</button>
+  </div>
+  <p id="check-summary" role="status" aria-atomic="true"></p>
   <section class="providers" aria-label="Sandbox providers">
-    <div class="provider" data-id="starling" data-setup="@@STAR@@">
+    <div class="provider" data-id="starling" data-countries="GB" data-setup="@@STAR@@">
       <div>
-        <h2>Starling</h2><p>UK test customer, in pounds.</p>
+        <h2>Starling</h2><p><span aria-hidden="true">🇬🇧</span> UK test customer, in pounds.</p>
         <strong class="answer"></strong><small role="status"></small>
         <details class="steps">
           <summary>How to approve</summary>
@@ -29,17 +36,17 @@
       </div>
       <button class="action" disabled>Connect</button>
     </div>
-    <div class="provider" data-id="plaid" data-setup="@@PLAID@@">
-      <div><h2>Plaid</h2><p>Temporary UK test account.</p><strong class="answer"></strong><small role="status"></small></div>
+    <div class="provider" data-id="plaid" data-countries="GB" data-setup="@@PLAID@@">
+      <div><h2>Plaid</h2><p><span aria-hidden="true">🇬🇧</span> Temporary UK test account.</p><strong class="answer"></strong><small role="status"></small></div>
       <button class="action" disabled>Run check</button>
     </div>
-    <div class="provider" data-id="simplefin" data-setup="Configured">
-      <div><h2>SimpleFIN</h2><p>Demo checking account, in dollars.</p><strong class="answer"></strong><small role="status"></small></div>
+    <div class="provider" data-id="simplefin" data-countries="US" data-setup="Configured">
+      <div><h2>SimpleFIN</h2><p><span aria-hidden="true">🇺🇸</span> US demo account, in dollars.</p><strong class="answer"></strong><small role="status"></small></div>
       <button class="action" disabled>Run check</button>
     </div>
-    <div class="provider" data-id="finverse" data-setup="@@FIN@@">
+    <div class="provider" data-id="finverse" data-countries="SG HK" data-setup="@@FIN@@">
       <div>
-        <h2>Finverse</h2><p>Test bank for Singapore and Hong Kong.</p>
+        <h2>Finverse</h2><p><span aria-hidden="true">🇸🇬 🇭🇰</span> Singapore and Hong Kong test bank.</p>
         <strong class="answer"></strong><small role="status"></small>
         <details class="steps">
           <summary>How to approve</summary>
@@ -52,8 +59,8 @@
       </div>
       <button class="action" disabled>Connect</button>
     </div>
-    <div class="provider" data-id="truelayer" data-setup="@@TRUE@@">
-      <div><h2>TrueLayer</h2><p>Mock Bank, in pounds.</p><strong class="answer"></strong><small role="status"></small></div>
+    <div class="provider" data-id="truelayer" data-countries="GB" data-setup="@@TRUE@@">
+      <div><h2>TrueLayer</h2><p><span aria-hidden="true">🇬🇧</span> UK Mock Bank, in pounds.</p><strong class="answer"></strong><small role="status"></small></div>
       <button class="action" disabled>Connect</button>
     </div>
   </section>
