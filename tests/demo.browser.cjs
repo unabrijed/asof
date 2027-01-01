@@ -7,7 +7,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const playwright = require('playwright-core');
 const root = path.resolve(process.env.PROJECT_ROOT || path.join(__dirname, '..'));
 const target = path.resolve(process.env.DEMO_COPY || root);
@@ -73,12 +73,10 @@ async function run() {
     const attr = (selector, key) => page.locator(selector).first().getAttribute(key);
     const focused = id => page.waitForFunction(id => document.activeElement.id === id, id);
     const amount = async expected => assert.equal(await content('#amount'), expected);
-    const save = async value => {
-      await click('#edit');
-      await focused('sample');
-      await page.fill('#sample', value);
-      await page.keyboard.press('Enter');
-      await page.waitForSelector('#entry', {state:'hidden'});
+    const refresh = async expected => {
+      await click('#refresh');
+      await page.waitForFunction(text => document.querySelector('#amount').textContent === text, expected);
+      await focused('refresh');
     };
     const waitlist = isMain ? '/#waitlist' : 'https://useasof.com/#waitlist';
     const outage = async (expected, hidden, screenshot) => {
@@ -114,11 +112,10 @@ async function run() {
       // The tour: save, outage, seal check, then an edit that breaks the seal.
       await ensureFit('tour ' + width);
       await capture('asof-tour-' + width);
-      await page.fill('#walk-amount', '1.001');
-      await click('#walk-form [type=submit]');
-      assert.equal(await attr('#walk-amount', 'aria-invalid'), 'true');
-      await page.fill('#walk-amount', '4862.40');
-      await click('#walk-form [type=submit]');
+      assert.equal(await page.locator('input').count(), 0); // Nothing can be typed in.
+      await click('#walk-save');
+      assert.ok(await page.isDisabled('#walk-save'));
+      await page.waitForSelector('#walk-saved');
       await page.waitForFunction(() => document.querySelector('#walk-shown').textContent === '£4,862.40');
       assert.equal(await content('#walk-recent dd'), '£4,862.40');
       await capture('asof-tour-saved-' + width);
@@ -143,6 +140,18 @@ async function run() {
       assert.equal(await page.isVisible('.summary'), false);
       await ensureFit('seal ' + width);
       await capture('asof-seal-' + width);
+      if (width === 390) {
+        const check = async () => spawnSync('python3', [path.join(root,'verify_seal.py'),'/dev/stdin'], {input:await page.evaluate(() => sealedLog()), encoding:'utf8'});
+        const good = await check();
+        assert.equal(good.status, 2, good.stdout + good.stderr);
+        assert.match(good.stdout, /INTACT, NOT PINNED/);
+        assert.ok(good.stdout.includes(await content('#print code')) && good.stdout.includes('Sample Holder'));
+        await click('#forge');
+        await page.waitForSelector('#verdict.broken');
+        assert.equal((await check()).status, 1);
+        await click('#repair');
+        await page.waitForSelector('#verdict:not(.broken)');
+      }
       await click('#erase');
       await page.waitForSelector('#verdict.broken');
       await click('#repair');
@@ -174,34 +183,16 @@ async function run() {
       await page.locator('#as-of').tap();
       assert.equal(await page.isVisible('#tooltip'), false);
       await outage('£4,862.40', false, width === 390);
-      await click('#edit');
-      await focused('sample');
-      for (const invalid of ['1.001', '10000000', '', '3.50.10']) {
-        await page.fill('#sample', invalid);
-        await click('#sample-form [type="submit"]');
-        assert.equal(await attr('#sample','aria-invalid'), 'true');
-      }
-      await page.fill('#sample', '14,09');
-      await click('#sign');
-      assert.equal(await attr('#sample','aria-invalid'), null);
-      if (width === 390) await capture('asof-entry', false);
-      await click('#sample-form [type="submit"]');
-      await amount('−£14.09');
-      assert.equal(await content('#rows td:nth-child(2)'), '−£14.09');
-      await save('0');
-      await amount('£0.00');
-      await click('#feedback button');
-      await amount('−£14.09');
+      await refresh('£4,825.90');
+      assert.equal(await content('#rows td:nth-child(2)'), '£4,825.90');
+      assert.match(await content('#feedback'), /Fetched from Fernhill Bank/);
+      await refresh('£4,813.15');
       await click('#visibility');
-      await outage('−£14.09', true);
+      await outage('£4,813.15', true);
       await amount('••••••');
       assert.equal(await page.isVisible('#plot'), false);
       assert.equal(await attr('#plot','aria-valuetext'), null);
       assert.doesNotMatch(await page.innerText('#rows'), /[£$]/);
-      await click('#edit');
-      assert.equal(await attr('#sample','type'), 'password');
-      await page.keyboard.press('Escape');
-      await focused('edit');
       assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'asof.hideBalances':'true'});
       await page.reload();
       await amount('••••••');
@@ -209,7 +200,7 @@ async function run() {
       await amount('£4,862.40');
       await click('[data-index="1"]');
       await amount('$2,540.11');
-      await save('-9999999.99');
+      await page.evaluate(() => { account.samples[account.samples.length - 1] = -999999999; account.resave = true; render() });
       await amount('−$9,999,999.99');
       await ensureFit('large amount ' + width);
       await outage('−$9,999,999.99', false);

@@ -91,7 +91,7 @@ button svg, a:not(.brand) svg { flex: none; width: 19px; height: 19px; fill: non
 .sample-note, .eyebrow, .endnote, footer { color: var(--muted); font-size: 13px }
 .sample-note { display: flex; align-items: center; gap: 8px }
 .sample-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #8a8a8a }
-#edit { font-size: 15px; padding-inline: 21px 24px }
+#refresh { font-size: 15px; padding-inline: 21px 24px }
 .summary { grid-area: summary; min-width: 0 }
 .amount-row { gap: 12px }
 #amount { font-size: clamp(60px,5.9vw,82px); font-weight: 500; line-height: 1.1; letter-spacing: -.035em; white-space: nowrap }
@@ -206,21 +206,12 @@ footer a { display: inline-flex; align-items: center; min-height: 44px }
 dialog { width: min(432px,94%); background: white; color: inherit; border: none; outline: none; border-radius: 24px; max-height: 90dvh; padding: 26px 30px 30px; overscroll-behavior: contain; box-shadow: 0 20px 80px #0002 }
 dialog::backdrop { background: #10101075; backdrop-filter: blur(4px) }
 body:has(dialog[open]) { overflow: hidden }
-.dialog-head, .number-field, #guide dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.dialog-head, #guide dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .dialog-head .icon { margin-right: -10px }
 dialog h2 { font-size: 27px }
 dialog .pill { width: 100%; margin-top: 24px; font-size: 15px; height: 50px }
 dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
 #account-name { margin-top: 3px }
-#entry label { margin: 28px 0 7px; font-size: 14px; display: block; font-weight: 550 }
-.number-field { padding: 8px 10px 8px 16px; border: 1px solid #b7b7b7; border-radius: 16px }
-.number-field:focus-within { box-shadow: 0 0 0 1px var(--ink); border-color: var(--ink) }
-#sample { outline: none; background: none; font-size: 26px; font-variant-numeric: tabular-nums; width: 0; flex: 1; min-width: 0; letter-spacing: -.025em; border: 0; padding: 0 }
-#currency { font-size: 15px; color: var(--muted) }
-#sign { font-size: 22px; background: var(--soft) }
-#hint, #issue { font-size: 14px }
-#issue { color: #982318 }
-#issue:empty { display: none }
 #outage .eyebrow { font-weight: 550 }
 #outage { text-align: center; text-wrap: pretty }
 .offline-symbol { width: 62px; height: 62px; margin: 28px 0 18px }
@@ -336,8 +327,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .account[aria-pressed=true] { border-color: #bbb }
   .account small { margin-top: 1px }
   .actions { align-self: center }
-  #edit { font-size: 14px; padding: 10px 15px; min-height: 44px; gap: 5px }
-  #edit svg { width: 16px }
+  #refresh { font-size: 14px; padding: 10px 15px; min-height: 44px; gap: 5px }
   .calendar { grid-area: calendar; margin: 0 0 -6px }
   .history .select-day { padding: 0 9px }
   .history .select-day span { display: none }
@@ -378,7 +368,7 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .tools { gap: 3px }
   .tools .pill { gap: 5px; padding-inline: 12px }
   .account svg { display: none }
-  #edit { font-size: 13px; padding-inline: 11px; gap: 3px }
+  #refresh { font-size: 13px; padding-inline: 11px; gap: 3px }
   #amount, .history #amount { font-size: 9.4vw }
   #as-of { font-size: 13px }
   .amount-row { gap: 0 }
@@ -393,16 +383,13 @@ dialog p { color: var(--muted); font-size: 15px; margin-top: 10px }
   .tools .pill { font-size: 12px; padding-inline: 10px }
   .web-nav:has(.checks-mode) { justify-content: space-between; gap: 8px }
   .account { gap: 7px; font-size: 13px }
-  #edit { padding-inline: 10px }
-  #edit svg { display: none }
+  #refresh { padding-inline: 10px }
   .comparison span { display: block }
   .story .land { right: -66px }
   .story-copy { padding-inline: 16px }
   .story h2 { max-width: 155px; font-size: 22px }
   td { font-size: 13px }
   footer nav { gap: 0 13px }
-  .number-field { padding: 5px 6px 5px 12px; gap: 5px }
-  #sample { font-size: 21px }
   #outage h2 { font-size: 25px }
 }
 @media (max-width: 500px), (min-width: 861px) and (max-width: 1030px) {
@@ -463,12 +450,8 @@ body:not(:has(.tour)) .waves { display: none }
 .snapshot strong { display: block; margin: .1em 0 .16em; font-size: 2.4em; font-weight: 550; letter-spacing: -.04em; line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
 .snapshot :focus-visible { outline-color: #fff }
 #walk-line { display: block; width: 100%; height: 5.2em; margin-top: 1em; overflow: visible; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
-#walk-form .number-field { margin: .9em 0; border-color: #666; border-radius: 1em; padding: .5em .9em }
-#walk-form .number-field:focus-within { border-color: #fff; box-shadow: 0 0 0 1px #fff }
-#walk-form .pill { width: 100%; background: #fff; color: var(--ink); font-size: 15px }
-#walk-amount { outline: none; background: none; font-size: max(1.6em,16px); font-variant-numeric: tabular-nums; width: 0; flex: 1; min-width: 0; letter-spacing: -.025em; border: 0; padding: 4px 0 }
-#walk-issue { font-size: 13px; color: #ffb4a8; margin-bottom: 10px }
-#walk-issue:empty { display: none }
+#walk-empty p { margin: .5em 0 1em; font-size: 1.5em; font-weight: 550; letter-spacing: -.035em; line-height: 1.2 }
+#walk-empty .pill { width: 100%; background: #fff; color: var(--ink); font-size: 15px }
 .screen h3 { margin: 1.2em .2em .3em; font-size: 1em; font-weight: 600; letter-spacing: -.035em }
 #walk-recent div { display: flex; align-items: center; justify-content: space-between; min-height: 2.9em; margin: 0 .2em; font-size: max(.84em,12px) }
 #walk-recent div + div { border-top: 1px solid #eee }
@@ -577,7 +560,7 @@ body:not(:has(.tour)) .waves { display: none }
   .journal:not(.history,.seal,.tour) .workspace { grid-template-areas: "accounts accounts" "summary summary" "actions actions" "story story" "entries entries" !important; gap: 18px 6px }
   .journal:not(.history,.seal,.tour) .summary { display: block; padding: 22px 20px 18px; border-radius: 24px }
   .journal:not(.history,.seal,.tour) .actions { justify-content: stretch }
-  .journal:not(.history,.seal,.tour) #edit { width: 100%; min-height: 50px; font-size: 15px }
+  .journal:not(.history,.seal,.tour) #refresh { width: 100%; min-height: 50px; font-size: 15px }
   .journal:not(.history,.seal,.tour) #amount { font-size: clamp(42px,13vw,60px) }
   .journal:not(.history,.seal,.tour) #amount.long { font-size: clamp(28px,8.6vw,44px) }
   .journal:not(.history,.seal,.tour) .amount-row { justify-content: space-between }
@@ -789,15 +772,11 @@ body:not(:has(.tour)) .waves { display: none }
             <div class="status" aria-hidden="true"><b>9:41</b><i></i><svg viewBox="0 0 52 14" fill="currentColor"><path d="M0 4Q7-2 14 4L7 12zM17 12 29 1v11zM38 1h4v2h2v10h-8V3h2z"/></svg></div>
             <header class="app-bar"><svg role="img" aria-label="AsOf" viewBox="0 0 241 76"><use href="#wordmark"/></svg><small id="asof-state">On your phone</small></header>
             <div class="snapshot">
-              <form id="walk-form" autocomplete="off" novalidate>
-                <label for="walk-amount">Balance your bank shows</label>
-                <div class="number-field">
-                  <span id="walk-currency">GBP</span>
-                  <input inputmode="decimal" id="walk-amount" autocomplete="off" aria-describedby="walk-issue" required placeholder="0.00">
-                </div>
-                <p id="walk-issue" role="alert"></p>
-                <button class="pill" type="submit">Save balance</button>
-              </form>
+              <div id="walk-empty">
+                <small id="walk-empty-bank">Fernhill Bank</small>
+                <p>No balance saved today.</p>
+                <button class="pill" type="button" id="walk-save">Fetch balance</button>
+              </div>
               <div id="walk-saved" hidden>
                 <small id="walk-bank">Fernhill Bank</small>
                 <strong id="walk-shown"></strong>
@@ -825,7 +804,7 @@ body:not(:has(.tour)) .waves { display: none }
       </div>
       <div class="actions">
         <span class="sample-note">Sample data</span>
-        <button id="edit" type="button" class="pill primary" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Add balance</button>
+        <button id="refresh" type="button" class="pill primary">Refresh</button>
       </div>
       <section class="summary" aria-labelledby="label">
         <div class="summary-top">
@@ -912,7 +891,7 @@ body:not(:has(.tour)) .waves { display: none }
     </div>
     <section class="seal-view" aria-labelledby="seal-title">
       <div>
-        <h2 id="seal-title">Sealed when you <em>saved it.</em></h2>
+        <h2 id="seal-title">Sealed when it was <em>saved.</em></h2>
         <p>Change one balance and the check fails.</p>
         <div id="verdict" role="status" aria-atomic="true"><strong>Checking…</strong></div>
         <div class="cheat" role="group" aria-label="Try to cheat">
@@ -940,28 +919,10 @@ body:not(:has(.tour)) .waves { display: none }
       </div>
     </section>
     <div class="endnote">
-      <p>Fictional balances. Edits reset when you leave or reload.</p>
+      <p>Fictional balances. They reset when you leave or reload.</p>
       <button type="button" id="reset" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 1.5 6"/></svg>Reset samples</button>
     </div>
   </section>
-  <dialog id="entry" aria-labelledby="entry-title">
-    <form id="sample-form" method="dialog" autocomplete="off" novalidate>
-      <div class="dialog-head">
-        <h2 id="entry-title">Add balance</h2>
-        <button type="button" class="icon" id="cancel" aria-label="Close editor"><svg aria-hidden="true"><use href="#cross"/></svg></button>
-      </div>
-      <p id="account-name"></p>
-      <label for="sample">Sample balance</label>
-      <div class="number-field">
-        <span id="currency"></span>
-        <input autofocus inputmode="decimal" id="sample" autocomplete="off" aria-describedby="hint issue" required placeholder="0.00">
-        <button type="button" id="sign" class="icon" aria-label="Change sign">±</button>
-      </div>
-      <p id="issue" role="alert"></p>
-      <p id="hint">Use a fictional amount. Saving replaces the sample for this UTC day.</p>
-      <button class="pill primary" type="submit">Save balance <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-    </form>
-  </dialog>
   <dialog id="outage" aria-labelledby="outage-title">
     <div class="dialog-head">
       <span class="eyebrow">Outage simulation</span>
@@ -994,8 +955,8 @@ body:not(:has(.tour)) .waves { display: none }
     </div>
     <p>Everything here is fictional. Reloading resets it.</p>
     <ol>
-      <li><b>Tour</b>: save a balance, take the bank down, check the seal.</li>
-      <li><b>Journal</b>: the full sample log. Add a balance or select <b>Simulate an outage</b>.</li>
+      <li><b>Tour</b>: fetch a balance, take the bank down, check the seal.</li>
+      <li><b>Journal</b>: the full sample log. Refresh it or select <b>Simulate an outage</b>.</li>
       <li><b>Seal</b>: every signed entry. Change one and the check fails.</li>
     </ol>
     <details>
@@ -1014,8 +975,8 @@ body:not(:has(.tour)) .waves { display: none }
   <div class="prose" @@HIDE@@><small>@@TAG@@</small><h1>@@TITLE@@</h1><p>@@COPY@@</p>
 <section class="legal privacy-text">
 <details class="fold"><summary>Waitlist</summary><p>The AsOf waitlist stores your email address, signup date and waitlist number for Android and iPhone launch updates. Submitting the same email again shows the same number. It has no access to your balances. <a href="/#waitlist-privacy" rel="noreferrer">Read about the waitlist</a>.</p></details>
-<details class="fold"><summary>Sample journal</summary><p>The demo keeps edits in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser. The seal view creates a signing key in the open tab and discards it when you leave.</p></details>
-<details class="fold"><summary>Bank checks</summary><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p></details>
+<details class="fold"><summary>Sample journal</summary><p>The demo fetches fictional balances inside this page and keeps them in memory until you leave or reload. Only your choice to show or hide sample balances is remembered in this browser. The seal view creates a signing key in the open tab and discards it when you leave.</p></details>
+<details class="fold"><summary>Bank checks</summary><p>Each check uses a sandbox account. The gateway requests a sample balance and sends the amount and currency to this page. It discards the account details and tokens after the request. Finverse opens its own sign-in page for a test bank, and the gateway deletes that link after the read. Results stay in the open tab until you clear them or leave. A JSON report stays on your device only if you download it. Providers and hosting services may keep technical logs.</p></details>
 <details class="fold"><summary>On your device</summary><p>The Android app encrypts the local profile, connection details and the latest reading for each of up to 30 recorded days. It uses the country you confirm for suggestions and does not need GPS. You can erase the profile in the app. Losing the device can mean losing its history.</p></details>
 <details class="fold"><summary>Online demo</summary><p>When you choose SimpleFIN, the phone contacts its demo server directly. SimpleFIN sees your network connection and provides sample checking data. AsOf requests the balance only. Your profile stays on the phone.</p></details>
 <details class="fold"><summary>UK sandbox tests</summary><p>When enabled, TrueLayer opens a browser for Mock Bank approval. AsOf exchanges and renews access through this service. Your phone reads the account list and balances directly from TrueLayer. Plaid tests use an automatically generated sandbox account. This service receives its simulated balance, returns it to your phone and keeps no balance history. The phone holds an encrypted reference for later checks. These tests never need a real bank login.</p></details>
@@ -1024,7 +985,7 @@ body:not(:has(.tour)) .waves { display: none }
 <p>The hosting provider processes network requests and may retain technical logs. The website uses no analytics or advertising cookies. Revoke access separately with the provider.</p></details>
 </section>
 <section class="legal terms-text">
-<details class="fold"><summary>Saved balances</summary><p>AsOf is a personal record. The amount you enter can go out of date and cannot prove account ownership. Check your bank for your current balance.</p></details>
+<details class="fold"><summary>Saved balances</summary><p>AsOf is a personal record. A saved amount can go out of date and cannot prove account ownership. Check your bank for your current balance.</p></details>
 <details class="fold"><summary>Testing limits</summary><p>This experimental Android service is independent of the bank. It does not provide a bank account or initiate payments. Test connections can expire or fail. Daily checks may be delayed or missed. The results cannot establish customer identity, account ownership or a right to repayment.</p>
 <p>Do not enter real banking credentials on this site. Stop the test by disconnecting in the app and withdrawing any provider permissions.</p></details>
 </section>

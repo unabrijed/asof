@@ -3,13 +3,13 @@
 // Two fictional banks. The series are fictional amounts in pence and cents, newest entry last.
 const accounts = [
   {
-    bank: 'Fernhill Bank', country: 'GB', name: 'Everyday', currency: 'GBP', symbol: '£',
+    bank: 'Fernhill Bank', country: 'GB', name: 'Everyday', holder: 'Sample Holder', number: '00-00-00 00004821', currency: 'GBP', symbol: '£',
     samples: [404820,413700,412500,421250,414820,424450,431510,429000,434500,419220,
       416400,422250,419900,429100,443500,442900,452300,441660,439420,446160,
       448200,441990,459210,468940,466200,478420,473900,479430,475010,486240]
   },
   {
-    bank: 'Copperline Bank', country: 'US', name: 'Checking', currency: 'USD', symbol: '$',
+    bank: 'Copperline Bank', country: 'US', name: 'Checking', holder: 'Sample Holder', number: '0000000000007306', currency: 'USD', symbol: '$',
     samples: [223500,228820,225800,225200,221900,233500,231500,249410,247970,245920,
       244400,237500,239950,238660,234480,229980,229210,247300,246380,243200,
       238820,237900,248000,253400,264200,259100,268520,260940,259200,254011]
@@ -20,8 +20,6 @@ const $$ = selector => document.querySelectorAll(selector);
 const plot = $('#plot');
 const tooltip = $('#tooltip');
 const feedback = $('#feedback');
-const editor = $('#entry');
-const input = $('#sample');
 const outage = $('#outage');
 const guide = $('#guide');
 const day = 86_400_000;
@@ -32,7 +30,7 @@ const shortDate = dateFormat({ day: 'numeric', month: 'short' });
 const longDate = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' });
 const decimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumSignificantDigits: 3 });
-// Keep navigation inside the tab so clicking the wordmark preserves sample edits.
+// Keep navigation inside the tab so clicking the wordmark preserves the fetched balances.
 $('.brand').setAttribute('href', '#tour');
 let account = accounts[0];
 let days = 30;
@@ -342,7 +340,7 @@ function notify(message, undo) {
       undo();
       render();
       notify('Restored previous balance.');
-      $('#edit').focus({preventScroll:true});
+      $('#refresh').focus({preventScroll:true});
     };
     feedback.append(button);
   }
@@ -350,7 +348,7 @@ function notify(message, undo) {
   dismiss.setAttribute('aria-label', 'Dismiss message');
   dismiss.onclick = () => {
     feedback.replaceChildren();
-    $('#edit').focus({preventScroll:true});
+    $('#refresh').focus({preventScroll:true});
   };
   feedback.append(dismiss);
 }
@@ -378,60 +376,37 @@ $('#reset').onclick = () => {
   accounts.forEach(a => a.samples[a.samples.length - 1] = a.initial);
   render();
   notify('Samples reset.', () => accounts.forEach((a,i) => a.samples[a.samples.length - 1] = previous[i]));
-  $('#edit').focus();
+  $('#refresh').focus();
   window.scrollTo(0,0);
 };
 
-function parseMinor(value) {
-  const match = /^(-?)(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(value.trim());
-  if (!match) return null;
-  const minor = Number(match[2])*100 + Number((match[3] || '').padEnd(2,'0'));
-  return match[1] ? -minor : minor;
+// The sample bank takes a moment to answer, as a real one would.
+function wait(button, done) {
+  button.disabled = true;
+  button.classList.add('busy');
+  button.timer = setTimeout(() => { stop(button); done() }, 900);
 }
-const amountIssue = 'Use up to 7 digits and 2 decimal places, without thousands separators.';
-function clearIssue() {
-  input.removeAttribute('aria-invalid');
-  $('#issue').textContent = '';
+function stop(button) {
+  clearTimeout(button.timer);
+  button.disabled = false;
+  button.classList.remove('busy');
 }
-$('#edit').onclick = () => {
-  $('#account-name').textContent = account.bank + ' · ' + stamp(0,longDate);
-  $('#currency').textContent = account.currency;
-  input.type = masked ? 'password' : 'text';
-  input.value = '';
-  clearIssue();
-  editor.showModal();
-  input.focus();
-};
-input.oninput = clearIssue;
-$('#sign').onclick = () => {
-  input.value = input.value.startsWith('-') ? input.value.slice(1) : '-' + input.value;
-  clearIssue();
-  input.focus();
-};
-$('#cancel').onclick = () => editor.close();
-editor.onclose = () => {
-  input.value = '';
-  $('#edit').focus({preventScroll:true});
-};
-$('#sample-form').onsubmit = event => {
-  event.preventDefault();
-  const minor = parseMinor(input.value);
-  if (minor === null) {
-    input.setAttribute('aria-invalid','true');
-    $('#issue').textContent = amountIssue;
-    input.focus();
-    return;
-  }
-  const samples = account.samples;
-  const previous = samples.at(-1);
-  samples[samples.length - 1] = minor;
-  oldestFirst = false;
-  selectedAge = 0;
-  month = monthStart(lastDay);
-  account.resave = true;
-  editor.close();
-  render();
-  notify('Saved for ' + stamp(0) + '.', () => samples[samples.length - 1] = previous);
+// The sample account moves a little each time it is read.
+const moves = [-3650, -1275, 24000];
+$('#refresh').onclick = () => {
+  const owner = account;
+  wait($('#refresh'), () => move(() => {
+    owner.refreshes = (owner.refreshes || 0) + 1;
+    owner.samples[owner.samples.length - 1] += moves[(owner.refreshes - 1) % moves.length];
+    owner.resave = true;
+    oldestFirst = false;
+    selectedAge = 0;
+    month = monthStart(lastDay);
+    const shown = render();
+    notify('Fetched from ' + owner.bank + '.');
+    $('#refresh').focus({ preventScroll: true });
+    return shown;
+  }));
 };
 
 for (const button of $$('[data-guide]')) {
@@ -497,8 +472,13 @@ async function commitment(salt, data) {
   const key = await crypto.subtle.importKey('raw', salt, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
 }
-function balanceData(owner, minor) {
-  return text.encode(JSON.stringify({ kind: 'manual', country: owner.country, bank: owner.bank, currency: owner.currency, amount: (minor / 100).toFixed(2) }));
+// The same fields the Android app seals. The reply stands in for what a bank would have sent.
+async function balanceData(owner, minor) {
+  const amount = (minor / 100).toFixed(2);
+  const reply = hex(await sha(text.encode(JSON.stringify({ account: owner.number, currency: owner.currency, amount }))));
+  return text.encode(JSON.stringify({ kind: 'bank', environment: 'practice', country: owner.country, bank: owner.bank,
+    source: 'Practice bank', holder: owner.holder, number: owner.number, account: 'sample',
+    currency: owner.currency, amount, reply, signed: false }));
 }
 // Returns the head, or the first entry that fails. Each entry learns its own short seal for display.
 async function checkSeal(seal) {
@@ -517,7 +497,7 @@ async function appendSeal(owner, time, minor) {
   restore(seal);
   const { head } = await checkSeal(seal);
   const salt = crypto.getRandomValues(new Uint8Array(32));
-  const data = balanceData(owner, minor);
+  const data = await balanceData(owner, minor);
   const commit = await commitment(salt, data);
   const previous = Uint8Array.from(head.match(/../g), pair => parseInt(pair, 16));
   const sig = new Uint8Array(await crypto.subtle.sign(ECDSA, seal.keys.privateKey, sealedBytes(previous, seal.entries.length, time, commit)));
@@ -568,16 +548,16 @@ async function renderSeal() {
     $('#print code').textContent = result.head;
   }
   $('#print').hidden = broken;
-  // What the newest entry says. A typed entry names no holder or account: only a bank's reply can.
+  // What the newest entry says, as the bank's reply gave it.
   const newest = seal.entries.at(-1);
   $('#facts').hidden = broken;
   $('#facts').replaceChildren(...[
     ['Bank', owner.bank + ', ' + regionName.of(owner.country)],
     ['Amount', masked ? '••••••' : money(newest.minor)],
     ['Saved', sealTime.format(newest.time) + ' UTC'],
-    ['Source', 'Typed by you'],
-    ['Holder', 'Not confirmed'],
-    ['Account', 'Not confirmed']
+    ['Source', 'Fetched from the sample bank'],
+    ['Holder', owner.holder],
+    ['Account', '•• ' + owner.number.slice(-4)]
   ].flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
   $('#forge').textContent = 'Add ' + account.symbol + '1,000 to a balance';
   $('#forge').hidden = $('#erase').hidden = broken;
@@ -607,7 +587,7 @@ function restore(seal) {
 // What someone editing the saved file could do: rewrite the amount and its commitment. They cannot re-sign it.
 async function addThousand(entry) {
   entry.minor += 100000;
-  entry.data = balanceData(account, entry.minor);
+  entry.data = await balanceData(account, entry.minor);
   entry.commit = await commitment(entry.salt, entry.data);
 }
 async function tamper(change) {
@@ -649,15 +629,15 @@ $('#export-seal').onclick = () => {
 };
 // The tour follows one balance: saved on a normal day, read during an outage, then checked against its seal.
 const tourCopy = {
-  1: ['Save your ', 'balance.', 'Copy it from your bank. No login.'],
-  saved: ['Saved on ', 'your phone.', 'That’s all you do.'],
+  1: ['Save your ', 'balance.', 'AsOf reads it from your bank.'],
+  saved: ['Saved on ', 'your phone.', 'Sealed as it arrives.'],
   2: ['Your bank goes ', 'down.', 'AsOf still has it, with no connection.'],
-  3: ['Was it ', 'changed?', 'Edit it later and the seal breaks. Not in the app yet.']
+  3: ['Was it ', 'changed?', 'Edit it later and the seal breaks.']
 };
 let walk = 1, walkSaved = false, retries = 0;
 async function renderTour() {
   const owner = account;
-  const form = walk === 1 && !walkSaved;
+  const empty = walk === 1 && !walkSaved;
   const [title, accent, body] = tourCopy[walk === 1 && walkSaved ? 'saved' : walk];
   $('#tour-title').replaceChildren(title, make('em', accent));
   $('#tour-text').textContent = body;
@@ -669,18 +649,13 @@ async function renderTour() {
   $('.stage').classList.toggle('check', walk === 3);
   $('#bank-up').hidden = walk > 1;
   $('#bank-down').hidden = walk === 1;
-  $('#bank-name').textContent = $('#walk-bank').textContent = owner.bank;
+  $('#bank-name').textContent = $('#walk-bank').textContent = $('#walk-empty-bank').textContent = owner.bank;
   $('#bank-account').textContent = owner.name + ' account';
   $('#bank-amount').textContent = masked ? '••••••' : money(owner.initial);
-  $('#walk-form').hidden = !form;
-  $('#walk-saved').hidden = form;
-  $('#walk-currency').textContent = owner.currency;
-  const field = $('#walk-amount');
-  field.type = masked ? 'password' : 'text';
-  // Start from the bank's figure, so one tap saves it.
-  if (form && !field.value && document.activeElement !== field) field.value = (owner.initial / 100).toFixed(2);
+  $('#walk-empty').hidden = !empty;
+  $('#walk-saved').hidden = empty;
   $('#asof-state').textContent = walk === 1 ? 'On your phone' : 'No connection';
-  $('#tour-next').hidden = form;
+  $('#tour-next').hidden = empty;
   $('#tour-log').hidden = $('#tour-end').hidden = walk < 3;
   let entry, broken = false;
   try {
@@ -694,7 +669,7 @@ async function renderTour() {
   // The phone lists today's entry once it is saved.
   const shown = [...owner.samples.slice(0, -1), entry ? entry.minor : owner.samples.at(-1)];
   $('#walk-recent').replaceChildren(...[0, 1, 2].map(i => {
-    const age = i + (form ? 1 : 0), row = make('div', '');
+    const age = i + (empty ? 1 : 0), row = make('div', '');
     row.append(make('dt', stamp(age)), make('dd', masked ? '••••••' : money(shown.at(-1 - age))));
     return row;
   }));
@@ -714,7 +689,8 @@ function setWalk(step) {
     restore(account.seal);
     walk = step;
     retries = 0;
-    endRetry();
+    stop($('#bank-retry'));
+    stop($('#walk-save'));
     $('#bank-status').textContent = '';
     const shown = render();
     $('#tour-title').focus({ preventScroll: true });
@@ -726,40 +702,19 @@ for (const button of $$('[data-walk]')) button.onclick = () => {
   if (button.dataset.walk === '1') walkSaved = false;
   setWalk(Number(button.dataset.walk));
 };
-$('#walk-form').onsubmit = event => {
-  event.preventDefault();
-  const field = $('#walk-amount');
-  const minor = parseMinor(field.value);
-  if (minor === null) {
-    field.setAttribute('aria-invalid', 'true');
-    $('#walk-issue').textContent = amountIssue;
-    field.focus();
-    return;
-  }
-  account.samples[account.samples.length - 1] = minor;
+$('#walk-save').onclick = () => wait($('#walk-save'), () => move(() => {
+  account.samples[account.samples.length - 1] = account.initial;
   account.resave = walkSaved = true;
-  field.value = '';
-  render();
+  const shown = render();
   $('#tour-next').focus({ preventScroll: true });
-};
-$('#walk-amount').oninput = () => {
-  $('#walk-amount').removeAttribute('aria-invalid');
-  $('#walk-issue').textContent = '';
-};
-let retry;
-function endRetry() {
-  clearTimeout(retry);
-  $('#bank-retry').disabled = false;
-  $('#bank-retry').classList.remove('busy');
-}
+  return shown;
+}));
 $('#bank-retry').onclick = () => {
-  $('#bank-retry').disabled = true;
-  $('#bank-retry').classList.add('busy');
   $('#bank-status').textContent = 'Trying…';
-  retry = setTimeout(() => {
-    endRetry();
+  wait($('#bank-retry'), () => {
     $('#bank-status').textContent = 'Still down. Tried ' + (++retries) + (retries === 1 ? ' time.' : ' times.');
-  }, 900);
+    $('#bank-retry').focus({ preventScroll: true });
+  });
 };
 $('#tour-next').onclick = async () => {
   if (walk < 3) return setWalk(walk + 1);
